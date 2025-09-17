@@ -53,16 +53,6 @@ const nextConfig = {
           },
         ],
       },
-      // Allow static assets to be served without security headers
-      {
-        source: '/(.*\\.(png|jpg|jpeg|gif|svg|ico|webp))',
-        headers: [
-          {
-            key: 'Cache-Control',
-            value: 'public, max-age=31536000, immutable',
-          },
-        ],
-      },
     ]
   },
 }
