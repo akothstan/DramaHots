@@ -1,7 +1,14 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Enable experimental features for better performance
+  experimental: {
+    optimizeCss: true,
+    optimizePackageImports: ['lucide-react', 'framer-motion'],
+  },
+  
+  // Image optimization settings
   images: {
-    unoptimized: true,
+    unoptimized: true, // Keep this for external images
     remotePatterns: [
       {
         protocol: 'https',
@@ -25,15 +32,37 @@ const nextConfig = {
       },
     ],
   },
+  
+  // Compiler optimizations
+  compiler: {
+    removeConsole: process.env.NODE_ENV === 'production',
+  },
+  
   // Exclude ADDDD folder from build
   pageExtensions: ['tsx', 'ts', 'jsx', 'js'],
-  webpack: (config) => {
+  
+  // Webpack configuration
+  webpack: (config, { isServer }) => {
     config.watchOptions = {
       ...config.watchOptions,
       ignored: ['**/ADDDD/**'],
     };
+    
+    // Optimize bundle size
+    if (!isServer) {
+      config.resolve.fallback = {
+        ...config.resolve.fallback,
+        fs: false,
+        net: false,
+        tls: false,
+      };
+    }
+    
     return config;
   },
+  
+  // Output configuration for Vercel
+  output: 'standalone',
   async headers() {
     return [
       {

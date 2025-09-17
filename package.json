@@ -6,7 +6,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "build:analyze": "ANALYZE=true npm run build",
+    "build:vercel": "next build",
+    "deploy:vercel": "vercel --prod",
+    "preview": "next build && next start"
   },
   "dependencies": {
     "@types/node": "^20",
