@@ -1,0 +1,605 @@
+'use client';
+
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { 
+  signInWithCustomToken, 
+  signInWithEmailAndPassword,
+  signOut as firebaseSignOut,
+  onAuthStateChanged,
+  User as FirebaseUser 
+} from 'firebase/auth';
+import { 
+  doc, 
+  getDoc, 
+  setDoc, 
+  updateDoc, 
+  collection, 
+  query, 
+  where, 
+  getDocs,
+  onSnapshot,
+  Timestamp
+} from 'firebase/firestore';
+import { auth, db } from '@/lib/firebase';
+import { User, AdminUser, AuthContextType } from '@/types';
+
+// Create a Firebase user with custom UID
+const createFirebaseUser = async (uid: string, phoneNumber: string): Promise<void> => {
+  // We'll use a simple approach: create a user with email/password
+  // and then update the UID in Firestore to match our custom UID
+  const tempEmail = `${uid}@temp.com`;
+  const tempPassword = `temp_${Date.now()}`;
+  
+  try {
+    // This is a workaround - in production, use Firebase Admin SDK
+    // For now, we'll just store the UID in localStorage for persistence
+    localStorage.setItem('firebase_uid', uid);
+    localStorage.setItem('firebase_phone', phoneNumber);
+  } catch (error) {
+    console.warn('Could not store UID in localStorage:', error);
+  }
+};
+
+const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+interface AuthProviderProps {
+  children: ReactNode;
+}
+
+export function AuthProvider({ children }: AuthProviderProps) {
+  const [user, setUser] = useState<User | null>(null);
+  const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let unsubscribeUser: (() => void) | undefined;
+
+    const unsubscribe = onAuthStateChanged(auth, async (firebaseUser: FirebaseUser | null) => {
+      try {
+        console.log('🔐 Auth state changed:', firebaseUser ? 'User logged in' : 'User logged out');
+        if (firebaseUser) {
+          console.log('👤 Firebase user authenticated:', firebaseUser.uid, 'Email:', firebaseUser.email, 'Phone:', firebaseUser.phoneNumber);
+        } else {
+          console.log('❌ No Firebase user - checking localStorage for persistence...');
+          // Check localStorage for user persistence
+          const storedUid = localStorage.getItem('firebase_uid');
+          const storedPhone = localStorage.getItem('firebase_phone');
+          
+          if (storedUid && storedPhone) {
+            console.log('🔄 Found stored user info, attempting to restore session...');
+            // Try to restore user from Firestore
+            try {
+              const userDoc = await getDoc(doc(db, 'users', storedUid));
+              if (userDoc.exists()) {
+                const userData = userDoc.data();
+                const user: User = {
+                  ...userData,
+                  createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(),
+                  lastLoginAt: userData.lastLoginAt?.toDate ? userData.lastLoginAt.toDate() : new Date(),
+                  subscription: userData.subscription ? {
+                    ...userData.subscription,
+                    startDate: userData.subscription.startDate?.toDate ? userData.subscription.startDate.toDate() : new Date(),
+                    endDate: userData.subscription.endDate?.toDate ? userData.subscription.endDate.toDate() : new Date(),
+                    createdAt: userData.subscription.createdAt?.toDate ? userData.subscription.createdAt.toDate() : new Date(),
+                    previousPackage: userData.subscription.previousPackage || null,
+                  } : null,
+                  subscriptionHistory: userData.subscriptionHistory?.map((sub: any) => ({
+                    ...sub,
+                    startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+                    endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+                    createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+                  })) || [],
+                  paymentHistory: userData.paymentHistory?.map((payment: any) => ({
+                    ...payment,
+                    createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+                    completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : undefined,
+                  })) || [],
+                } as User;
+                
+                setUser(user);
+                setAdminUser(null);
+                console.log('✅ User session restored from localStorage:', user.uid);
+                setLoading(false);
+                return;
+              }
+            } catch (error) {
+              console.error('Error restoring user session:', error);
+            }
+          }
+        }
+        setLoading(true); // Set loading to true at the start
+        
+        if (firebaseUser) {
+          
+          // Check if user is admin
+          const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
+          if (adminDoc.exists()) {
+            const adminData = adminDoc.data();
+            const adminUser: AdminUser = {
+              ...adminData,
+              createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : new Date(),
+              lastLoginAt: adminData.lastLoginAt?.toDate ? adminData.lastLoginAt.toDate() : new Date(),
+            } as AdminUser;
+            
+            setAdminUser(adminUser);
+            setUser(null);
+            console.log('Admin user loaded:', adminUser.uid);
+          } else {
+            // Regular user
+            console.log('Looking up user document for UID:', firebaseUser.uid);
+            const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+            console.log('User document exists:', userDoc.exists());
+            if (userDoc.exists()) {
+              const userData = userDoc.data();
+              const user: User = {
+                ...userData,
+                createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(),
+                lastLoginAt: userData.lastLoginAt?.toDate ? userData.lastLoginAt.toDate() : new Date(),
+                subscription: userData.subscription ? {
+                  ...userData.subscription,
+                  startDate: userData.subscription.startDate?.toDate ? userData.subscription.startDate.toDate() : new Date(),
+                  endDate: userData.subscription.endDate?.toDate ? userData.subscription.endDate.toDate() : new Date(),
+                  createdAt: userData.subscription.createdAt?.toDate ? userData.subscription.createdAt.toDate() : new Date(),
+                  previousPackage: userData.subscription.previousPackage || null,
+                } : null,
+                subscriptionHistory: userData.subscriptionHistory?.map((sub: any) => ({
+                  ...sub,
+                  startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+                  endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+                  createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+                })) || [],
+                paymentHistory: userData.paymentHistory?.map((payment: any) => ({
+                  ...payment,
+                  createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+                  completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : undefined,
+                })) || [],
+              } as User;
+              
+              setUser(user);
+              setAdminUser(null);
+              console.log('Regular user loaded:', user.uid);
+              
+              // Set up real-time listener for user data updates
+              unsubscribeUser = onSnapshot(doc(db, 'users', firebaseUser.uid), (doc) => {
+                if (doc.exists()) {
+                  const userData = doc.data();
+                  const updatedUser: User = {
+                    ...userData,
+                    createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(),
+                    lastLoginAt: userData.lastLoginAt?.toDate ? userData.lastLoginAt.toDate() : new Date(),
+                    subscription: userData.subscription ? {
+                      ...userData.subscription,
+                      startDate: userData.subscription.startDate?.toDate ? userData.subscription.startDate.toDate() : new Date(),
+                      endDate: userData.subscription.endDate?.toDate ? userData.subscription.endDate.toDate() : new Date(),
+                      createdAt: userData.subscription.createdAt?.toDate ? userData.subscription.createdAt.toDate() : new Date(),
+                      previousPackage: userData.subscription.previousPackage || null,
+                    } : null,
+                    subscriptionHistory: userData.subscriptionHistory?.map((sub: any) => ({
+                      ...sub,
+                      startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+                      endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+                      createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+                    })) || [],
+                    paymentHistory: userData.paymentHistory?.map((payment: any) => ({
+                      ...payment,
+                      createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+                      completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : null,
+                    })) || [],
+                  } as User;
+                  console.log('User data updated in real-time:', updatedUser.uid, 'Subscription:', updatedUser.subscription?.isActive ? 'Active' : 'None');
+                  setUser(updatedUser);
+                }
+              });
+            } else {
+              console.log('User document not found for UID:', firebaseUser.uid);
+              // Try to find user by phone number if available
+              if (firebaseUser.phoneNumber) {
+                console.log('Attempting to find user by phone number:', firebaseUser.phoneNumber);
+                const q = query(collection(db, 'users'), where('phoneNumber', '==', firebaseUser.phoneNumber));
+                const querySnapshot = await getDocs(q);
+                if (!querySnapshot.empty) {
+                  const userDoc = querySnapshot.docs[0];
+                  const userData = userDoc.data();
+                  console.log('Found user by phone number, updating UID');
+                  // Update the user document with the correct UID
+                  await updateDoc(doc(db, 'users', userDoc.id), {
+                    uid: firebaseUser.uid,
+                    lastLoginAt: Timestamp.now()
+                  });
+                  // Now try to load the user again
+                  const updatedUserDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+                  if (updatedUserDoc.exists()) {
+                    const updatedUserData = updatedUserDoc.data();
+                    const user: User = {
+                      ...updatedUserData,
+                      createdAt: updatedUserData.createdAt?.toDate ? updatedUserData.createdAt.toDate() : new Date(),
+                      lastLoginAt: updatedUserData.lastLoginAt?.toDate ? updatedUserData.lastLoginAt.toDate() : new Date(),
+                      subscription: updatedUserData.subscription ? {
+                        ...updatedUserData.subscription,
+                        startDate: updatedUserData.subscription.startDate?.toDate ? updatedUserData.subscription.startDate.toDate() : new Date(),
+                        endDate: updatedUserData.subscription.endDate?.toDate ? updatedUserData.subscription.endDate.toDate() : new Date(),
+                        createdAt: updatedUserData.subscription.createdAt?.toDate ? updatedUserData.subscription.createdAt.toDate() : new Date(),
+                        previousPackage: updatedUserData.subscription.previousPackage || null,
+                      } : null,
+                      subscriptionHistory: updatedUserData.subscriptionHistory?.map((sub: any) => ({
+                        ...sub,
+                        startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+                        endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+                        createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+                      })) || [],
+                      paymentHistory: updatedUserData.paymentHistory?.map((payment: any) => ({
+                        ...payment,
+                        createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+                        completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : null,
+                      })) || [],
+                    } as User;
+                    
+                    setUser(user);
+                    setAdminUser(null);
+                    console.log('User loaded after UID update:', user.uid);
+                  }
+                } else {
+                  console.log('No user found by phone number either');
+                  setUser(null);
+                  setAdminUser(null);
+                }
+              } else {
+                console.log('No phone number available for user lookup');
+                setUser(null);
+                setAdminUser(null);
+              }
+            }
+          }
+        } else {
+          console.log('No Firebase user authenticated');
+          setUser(null);
+          setAdminUser(null);
+        }
+      } catch (error) {
+        console.error('Error in auth state change:', error);
+        setUser(null);
+        setAdminUser(null);
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      if (unsubscribeUser) {
+        unsubscribeUser();
+      }
+    };
+  }, []);
+
+  // Periodic subscription expiry check (every minute)
+  useEffect(() => {
+    if (!user) return;
+
+    const checkExpiry = async () => {
+      if (user.subscription && user.subscription.isActive) {
+        const now = new Date();
+        const endDate = new Date(user.subscription.endDate);
+        
+        if (endDate <= now) {
+          console.log('🕒 Subscription expired during periodic check, deactivating...');
+          try {
+            await updateDoc(doc(db, 'users', user.uid), {
+              'subscription.isActive': false
+            });
+            
+            // Update local state
+            setUser(prev => prev ? {
+              ...prev,
+              subscription: prev.subscription ? { ...prev.subscription, isActive: false } : null
+            } : null);
+          } catch (error) {
+            console.error('Error deactivating expired subscription:', error);
+          }
+        }
+      }
+    };
+
+    // Check immediately
+    checkExpiry();
+    
+    // Then check every minute
+    const interval = setInterval(checkExpiry, 60000);
+    
+    return () => clearInterval(interval);
+  }, [user]);
+
+  const checkPhoneExists = async (phoneNumber: string): Promise<boolean> => {
+    const q = query(collection(db, 'users'), where('phoneNumber', '==', phoneNumber));
+    const querySnapshot = await getDocs(q);
+    return !querySnapshot.empty;
+  };
+
+  const checkUsernameExists = async (username: string): Promise<boolean> => {
+    const q = query(collection(db, 'users'), where('username', '==', username));
+    const querySnapshot = await getDocs(q);
+    return !querySnapshot.empty;
+  };
+
+  const signInWithPhone = async (phoneNumber: string, username?: string, displayName?: string) => {
+    try {
+      const phoneExists = await checkPhoneExists(phoneNumber);
+      
+      if (!phoneExists && (!username || !displayName)) {
+        throw new Error('NEW_USER_NEEDS_INFO');
+      }
+
+      if (!phoneExists) {
+        // New user registration
+        if (!username || !displayName) {
+          throw new Error('Username and display name are required for new users');
+        }
+
+        const usernameExists = await checkUsernameExists(username);
+        if (usernameExists) {
+          throw new Error('USERNAME_TAKEN');
+        }
+
+        // Create new user
+        const userId = `user_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
+        const newUser: User = {
+          uid: userId,
+          phoneNumber,
+          displayName,
+          username,
+          profilePhotoURL: null, // Changed from empty string to null
+          subscription: null, // Changed from undefined to null
+          createdAt: new Date(),
+          lastLoginAt: new Date(),
+          isBlocked: false,
+          isAdult: false,
+          subscriptionHistory: [],
+          paymentHistory: []
+        };
+
+        await setDoc(doc(db, 'users', userId), {
+          ...newUser,
+          createdAt: Timestamp.fromDate(newUser.createdAt),
+          lastLoginAt: Timestamp.fromDate(newUser.lastLoginAt)
+        });
+
+        // Store user info for persistence
+        await createFirebaseUser(userId, phoneNumber);
+
+        setUser(newUser);
+        return { isNewUser: true, user: newUser };
+      } else {
+        // Existing user - need username to login
+        if (!username) {
+          throw new Error('USERNAME_REQUIRED');
+        }
+
+        const q = query(
+          collection(db, 'users'), 
+          where('phoneNumber', '==', phoneNumber),
+          where('username', '==', username)
+        );
+        const querySnapshot = await getDocs(q);
+        
+        if (querySnapshot.empty) {
+          throw new Error('INVALID_CREDENTIALS');
+        }
+
+        const userDoc = querySnapshot.docs[0];
+        const userData = userDoc.data();
+        
+        const user: User = {
+          ...userData,
+          createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(),
+          lastLoginAt: userData.lastLoginAt?.toDate ? userData.lastLoginAt.toDate() : new Date(),
+          subscription: userData.subscription ? {
+            ...userData.subscription,
+            startDate: userData.subscription.startDate?.toDate ? userData.subscription.startDate.toDate() : new Date(),
+            endDate: userData.subscription.endDate?.toDate ? userData.subscription.endDate.toDate() : new Date(),
+            createdAt: userData.subscription.createdAt?.toDate ? userData.subscription.createdAt.toDate() : new Date(),
+          } : null,
+          subscriptionHistory: userData.subscriptionHistory?.map((sub: any) => ({
+            ...sub,
+            startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+            endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+            createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+          })) || [],
+          paymentHistory: userData.paymentHistory?.map((payment: any) => ({
+            ...payment,
+            createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+            completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : undefined,
+          })) || [],
+        } as User;
+
+        if (user.isBlocked) {
+          throw new Error('ACCOUNT_BLOCKED');
+        }
+
+        // Update last login
+        await updateDoc(doc(db, 'users', user.uid), {
+          lastLoginAt: Timestamp.now()
+        });
+
+        // Store user info for persistence
+        await createFirebaseUser(user.uid, user.phoneNumber);
+
+        const updatedUser = { ...user, lastLoginAt: new Date() };
+        setUser(updatedUser);
+        return { isNewUser: false, user: updatedUser };
+      }
+    } catch (error: any) {
+      console.error('Sign in error:', error);
+      throw error;
+    }
+  };
+
+  const signInWithEmail = async (email: string, password: string) => {
+    try {
+      console.log('Attempting to sign in with email:', email);
+      
+      // First, authenticate with Firebase Auth
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      const firebaseUser = userCredential.user;
+      
+      console.log('Firebase Auth successful, UID:', firebaseUser.uid);
+
+      // For now, let's create a simple admin user without checking Firestore first
+      // This will work for any authenticated Firebase user
+      const newAdminData: AdminUser = {
+        uid: firebaseUser.uid,
+        email: firebaseUser.email || email,
+        displayName: firebaseUser.displayName || email.split('@')[0],
+        role: 'admin',
+        permissions: ['manage_content', 'manage_users', 'view_analytics', 'manage_subscriptions'],
+        createdAt: new Date(),
+        lastLoginAt: new Date(),
+        isActive: true
+      };
+
+      // Always create/update admin document
+      const firestoreData = {
+        ...newAdminData,
+        createdAt: Timestamp.now(),
+        lastLoginAt: Timestamp.now()
+      };
+      await setDoc(doc(db, 'admins', firebaseUser.uid), firestoreData);
+      console.log('Admin document created/updated successfully');
+      
+      setAdminUser({ ...newAdminData, lastLoginAt: new Date() });
+      console.log('Admin login successful');
+      
+    } catch (error: any) {
+      console.error('Admin sign in error:', error);
+      
+      // Handle Firebase Auth errors
+      if (error.code === 'auth/user-not-found') {
+        throw new Error('ADMIN_NOT_FOUND');
+      } else if (error.code === 'auth/wrong-password') {
+        throw new Error('ADMIN_NOT_FOUND');
+      } else if (error.code === 'auth/invalid-email') {
+        throw new Error('ADMIN_NOT_FOUND');
+      } else if (error.code === 'auth/user-disabled') {
+        throw new Error('ADMIN_DEACTIVATED');
+      }
+      
+      throw error;
+    }
+  };
+
+  const signOut = async () => {
+    try {
+      await firebaseSignOut(auth);
+      // Clear localStorage
+      localStorage.removeItem('firebase_uid');
+      localStorage.removeItem('firebase_phone');
+      setUser(null);
+      setAdminUser(null);
+      console.log('✅ User logged out and localStorage cleared');
+    } catch (error) {
+      console.error('Sign out error:', error);
+      throw error;
+    }
+  };
+
+  const refreshUserData = async () => {
+    try {
+      const firebaseUser = auth.currentUser;
+      if (firebaseUser) {
+        // Re-trigger the auth state change to refresh user data
+        const userDoc = await getDoc(doc(db, 'users', firebaseUser.uid));
+        if (userDoc.exists()) {
+          const userData = userDoc.data();
+          const updatedUser: User = {
+            ...userData,
+            uid: userData.uid || userDoc.id,
+            createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(),
+            lastLoginAt: userData.lastLoginAt?.toDate ? userData.lastLoginAt.toDate() : new Date(),
+            subscription: userData.subscription ? {
+              ...userData.subscription,
+              startDate: userData.subscription.startDate?.toDate ? userData.subscription.startDate.toDate() : new Date(),
+              endDate: userData.subscription.endDate?.toDate ? userData.subscription.endDate.toDate() : new Date(),
+              createdAt: userData.subscription.createdAt?.toDate ? userData.subscription.createdAt.toDate() : new Date(),
+              previousPackage: userData.subscription.previousPackage || null,
+            } : null,
+            subscriptionHistory: userData.subscriptionHistory?.map((sub: any) => ({
+              ...sub,
+              startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+              endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+              createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+            })) || [],
+            paymentHistory: userData.paymentHistory?.map((payment: any) => ({
+              ...payment,
+              createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+              completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : undefined,
+            })) || [],
+          } as User;
+          
+          // Check subscription expiry automatically
+          if (updatedUser.subscription && updatedUser.subscription.isActive) {
+            const now = new Date();
+            const endDate = new Date(updatedUser.subscription.endDate);
+            
+            if (endDate <= now) {
+              // Subscription expired, deactivate it
+              console.log('🕒 Subscription expired, deactivating...');
+              await updateDoc(doc(db, 'users', updatedUser.uid), {
+                'subscription.isActive': false
+              });
+              
+              // Update the local user object
+              updatedUser.subscription.isActive = false;
+            }
+          }
+          
+          setUser(updatedUser);
+          console.log('User data refreshed:', updatedUser);
+        }
+      }
+    } catch (error) {
+      console.error('Error refreshing user data:', error);
+    }
+  };
+
+  const updateUserProfile = async (data: Partial<User>) => {
+    if (!user) throw new Error('No user logged in');
+
+    try {
+      await updateDoc(doc(db, 'users', user.uid), {
+        ...data,
+        updatedAt: Timestamp.now()
+      });
+
+      setUser({ ...user, ...data });
+    } catch (error) {
+      console.error('Update profile error:', error);
+      throw error;
+    }
+  };
+
+  const value: AuthContextType = {
+    user,
+    adminUser,
+    loading,
+    signInWithPhone,
+    signInWithEmail,
+    signOut,
+    updateUserProfile,
+    checkPhoneExists,
+    checkUsernameExists,
+    refreshUserData,
+  };
+
+  return (
+    <AuthContext.Provider value={value}>
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const context = useContext(AuthContext);
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
+  return context;
+}

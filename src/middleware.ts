@@ -1,0 +1,65 @@
+import { NextResponse } from 'next/server';
+import type { NextRequest } from 'next/server';
+
+export function middleware(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+
+  // Allow setup page without authentication
+  if (pathname === '/setup') {
+    return NextResponse.next();
+  }
+
+  // Allow auth page without authentication
+  if (pathname === '/auth') {
+    return NextResponse.next();
+  }
+
+  // Allow home page without authentication (but content will be restricted)
+  if (pathname === '/') {
+    return NextResponse.next();
+  }
+
+  // Protected admin routes
+  if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
+    // In a real app, you would check for admin authentication here
+    // For now, we'll rely on the ProtectedRoute component
+    return NextResponse.next();
+  }
+
+  // Allow admin login page
+  if (pathname === '/admin/login') {
+    return NextResponse.next();
+  }
+
+  // Protected user routes - require authentication
+  const protectedUserRoutes = [
+    '/movies',
+    '/series', 
+    '/stories',
+    '/profile',
+    '/subscriptions',
+    '/settings'
+  ];
+
+  if (protectedUserRoutes.some(route => pathname.startsWith(route))) {
+    // In a real app, you would check for user authentication here
+    // For now, we'll rely on the ProtectedRoute component
+    return NextResponse.next();
+  }
+
+  return NextResponse.next();
+}
+
+export const config = {
+  matcher: [
+    /*
+     * Match all request paths except for the ones starting with:
+     * - api (API routes)
+     * - _next/static (static files)
+     * - _next/image (image optimization files)
+     * - favicon.ico (favicon file)
+     * - public files (public folder)
+     */
+    '/((?!api|_next/static|_next/image|favicon.ico|.*\\.png$|.*\\.jpg$|.*\\.jpeg$|.*\\.gif$|.*\\.svg$|.*\\.ico$|.*\\.webp$).*)',
+  ],
+};

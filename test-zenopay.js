@@ -1,0 +1,52 @@
+const axios = require('axios');
+
+const ZENOPAY_API_KEY = 'D52N2EYmbYKwYxZedRZBiAoWC1JwjTzJ4NIGMILPY14l_3itgqoVRIMLb6lC8eN2yRijjFjdnddFTclRLeLm4A';
+const ZENOPAY_ACCOUNT_ID = 'zp72205349';
+
+async function testZenoPayAPI() {
+  console.log('Testing ZenoPay API directly...\n');
+
+  const payload = {
+    order_id: 'TEST_' + Date.now(),
+    buyer_email: 'test@example.com',
+    buyer_name: 'Test User',
+    buyer_phone: '0788123456',
+    amount: 2000,
+    webhook_url: 'http://localhost:3001/api/webhook/zenopay',
+    account_id: ZENOPAY_ACCOUNT_ID
+  };
+
+  console.log('Payload:', JSON.stringify(payload, null, 2));
+
+  try {
+    const response = await axios.post(
+      'https://zenoapi.com/api/payments/mobile_money_tanzania',
+      payload,
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': ZENOPAY_API_KEY
+        },
+        timeout: 30000
+      }
+    );
+
+    console.log('\n✅ ZenoPay API Response:');
+    console.log('Status:', response.status);
+    console.log('Data:', JSON.stringify(response.data, null, 2));
+
+    if (response.data.status === 'success') {
+      console.log('\n🎉 USSD push should be sent to phone!');
+    } else {
+      console.log('\n❌ Payment initiation failed:', response.data.message);
+    }
+
+  } catch (error) {
+    console.log('\n❌ ZenoPay API Error:');
+    console.log('Status:', error.response?.status);
+    console.log('Data:', error.response?.data);
+    console.log('Message:', error.message);
+  }
+}
+
+testZenoPayAPI();

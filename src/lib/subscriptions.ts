@@ -1,0 +1,542 @@
+import { 
+  collection, 
+  doc, 
+  updateDoc, 
+  addDoc, 
+  query, 
+  where, 
+  getDocs,
+  getDoc,
+  Timestamp 
+} from 'firebase/firestore';
+import { db } from './firebase';
+import { 
+  User, 
+  UserSubscription, 
+  SubscriptionPackage, 
+  PaymentRequest, 
+  PaymentStatus 
+} from '@/types';
+
+// Subscription packages configuration
+export const SUBSCRIPTION_PACKAGES = {
+  FEDHA: { days: 3, price: 2000, name: 'FEDHA' },
+  CHUMA: { days: 7, price: 4000, name: 'CHUMA' },
+  DHAHABU: { days: 14, price: 5000, name: 'DHAHABU' },
+  ALMASI: { days: 30, price: 10000, name: 'ALMASI' },
+  MALKIA: { days: 180, price: 15000, name: 'MALKIA' }
+};
+
+export const getPackageHierarchy = (): SubscriptionPackage[] => {
+  return ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
+};
+
+export const isUpgrade = (currentPackage: SubscriptionPackage, newPackage: SubscriptionPackage): boolean => {
+  const hierarchy = getPackageHierarchy();
+  return hierarchy.indexOf(newPackage) > hierarchy.indexOf(currentPackage);
+};
+
+export const calculateSubscriptionEndDate = (
+  user: User, 
+  packageType: SubscriptionPackage, 
+  isRenewal: boolean = false
+): Date => {
+  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+  const now = new Date();
+  
+  if (user.subscription && user.subscription.isActive && isRenewal) {
+    // If renewing active subscription, extend from current end date
+    const currentEndDate = new Date(user.subscription.endDate);
+    if (currentEndDate > now) {
+      // Subscription still active, extend from end date
+      return new Date(currentEndDate.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+    }
+  }
+  
+  // New subscription or expired subscription
+  return new Date(now.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+};
+
+export const calculateDoubledDuration = (
+  user: User, 
+  packageType: SubscriptionPackage
+): Date => {
+  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+  const now = new Date();
+  let baseEndDate: Date;
+
+  if (user.subscription && user.subscription.isActive) {
+    const currentEndDate = new Date(user.subscription.endDate);
+    if (currentEndDate > now) {
+      // Current subscription is active, use its end date as base
+      baseEndDate = currentEndDate;
+    } else {
+      baseEndDate = now;
+    }
+  } else {
+    baseEndDate = now;
+  }
+
+  // Double the package duration
+  const doubleDuration = packageConfig.days * 2;
+  return new Date(baseEndDate.getTime() + (doubleDuration * 24 * 60 * 60 * 1000));
+};
+
+export const processSubscription = async (
+  user: User,
+  packageType: SubscriptionPackage,
+  paymentId: string,
+  isManuallyCompleted: boolean = false,
+  completedBy?: string
+): Promise<UserSubscription> => {
+  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+  const now = new Date();
+  
+  // Determine if this is a renewal or upgrade
+  const isRenewal = user.subscription && 
+    user.subscription.packageType === packageType && 
+    user.subscription.isActive;
+  
+  const isUpgradeTransaction = user.subscription && 
+    user.subscription.isActive && 
+    isUpgrade(user.subscription.packageType, packageType);
+
+  let endDate: Date;
+  let amount = packageConfig.price;
+
+  if (isRenewal && user.subscription && user.subscription.isActive) {
+    // Same package renewal - add standard duration to current end date
+    const currentEndDate = new Date(user.subscription.endDate);
+    endDate = new Date(currentEndDate.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+  } else if (isUpgradeTransaction && user.subscription) {
+    // Upgrade - add standard duration to current end date (not doubled)
+    const currentEndDate = new Date(user.subscription.endDate);
+    endDate = new Date(currentEndDate.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+  } else if (user.subscription && user.subscription.isActive) {
+    // Stacking: Add new package time to existing subscription
+    const remainingTime = user.subscription.endDate.getTime() - now.getTime();
+    const newPackageTime = packageConfig.days * 24 * 60 * 60 * 1000;
+    endDate = new Date(now.getTime() + remainingTime + newPackageTime);
+  } else {
+    // New subscription
+    endDate = calculateSubscriptionEndDate(user, packageType);
+  }
+
+  // Create new subscription record
+  const newSubscription: UserSubscription = {
+    id: `sub_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    packageType,
+    startDate: now,
+    endDate,
+    isActive: true,
+    transactionId: paymentId,
+    amount,
+    isRenewal: !!isRenewal,
+    isUpgrade: !!isUpgradeTransaction,
+    previousPackage: user.subscription?.packageType || null,
+    createdAt: now
+  };
+
+  // Update user document
+  const userRef = doc(db, 'users', user.uid);
+  const updatedSubscriptionHistory = [...(user.subscriptionHistory || []), newSubscription];
+  
+  // Deactivate previous subscription if exists
+  if (user.subscription) {
+    const updatedHistory = updatedSubscriptionHistory.map(sub => 
+      sub.id === user.subscription?.id ? { ...sub, isActive: false } : sub
+    );
+    updatedSubscriptionHistory.splice(0, updatedSubscriptionHistory.length, ...updatedHistory);
+  }
+
+  await updateDoc(userRef, {
+    subscription: {
+      ...newSubscription,
+      startDate: Timestamp.fromDate(newSubscription.startDate),
+      endDate: Timestamp.fromDate(newSubscription.endDate),
+      createdAt: Timestamp.fromDate(newSubscription.createdAt)
+    },
+    subscriptionHistory: updatedSubscriptionHistory.map(sub => ({
+      ...sub,
+      startDate: sub.startDate instanceof Date ? Timestamp.fromDate(sub.startDate) : sub.startDate,
+      endDate: sub.endDate instanceof Date ? Timestamp.fromDate(sub.endDate) : sub.endDate,
+      createdAt: sub.createdAt instanceof Date ? Timestamp.fromDate(sub.createdAt) : sub.createdAt
+    }))
+  });
+
+  return newSubscription;
+};
+
+export const checkSubscriptionExpiry = async (user: User): Promise<boolean> => {
+  if (!user.subscription || !user.subscription.isActive) {
+    return false;
+  }
+
+  const now = new Date();
+  const endDate = new Date(user.subscription.endDate);
+
+  if (endDate <= now) {
+    // Subscription expired, deactivate it
+    const userRef = doc(db, 'users', user.uid);
+    await updateDoc(userRef, {
+      'subscription.isActive': false
+    });
+    return false;
+  }
+
+  return true;
+};
+
+export const hasAccessToContent = (
+  user: User | null, 
+  requiredPackages: SubscriptionPackage[]
+): boolean => {
+  console.log('Checking access for user:', user ? user.uid : 'null');
+  
+  if (!user) {
+    console.log('No user found');
+    return false;
+  }
+
+  if (!user.subscription) {
+    console.log('No subscription found for user');
+    return false;
+  }
+
+  if (!user.subscription.isActive) {
+    console.log('Subscription is not active');
+    return false;
+  }
+
+  const now = new Date();
+  const endDate = new Date(user.subscription.endDate);
+  
+  if (endDate <= now) {
+    console.log('Subscription has expired', { endDate: endDate.toISOString(), now: now.toISOString() });
+    return false;
+  }
+
+  const hasRequiredPackage = requiredPackages.includes(user.subscription.packageType);
+  console.log('Subscription check result:', { 
+    userId: user.uid,
+    userPackage: user.subscription.packageType, 
+    requiredPackages, 
+    hasRequiredPackage,
+    isActive: user.subscription.isActive,
+    endDate: endDate.toISOString(),
+    now: now.toISOString()
+  });
+
+  return hasRequiredPackage;
+};
+
+export const getUserSubscriptionStatus = (user: User | null): {
+  isActive: boolean;
+  packageType?: SubscriptionPackage;
+  daysRemaining?: number;
+  endDate?: Date;
+} => {
+  if (!user || !user.subscription) {
+    return { isActive: false };
+  }
+
+  const now = new Date();
+  const endDate = new Date(user.subscription.endDate);
+  const daysRemaining = Math.ceil((endDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
+
+  return {
+    isActive: user.subscription.isActive && endDate > now,
+    packageType: user.subscription.packageType,
+    daysRemaining: Math.max(0, daysRemaining),
+    endDate
+  };
+};
+
+// Payment integration with ZenoPay
+export const initiatePayment = async (
+  user: User,
+  packageType: SubscriptionPackage,
+  phoneNumber: string
+): Promise<PaymentRequest> => {
+  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+  
+  const paymentRequest: Omit<PaymentRequest, 'id'> = {
+    userId: user.uid,
+    packageType,
+    amount: packageConfig.price,
+    phoneNumber,
+    status: 'pending',
+    createdAt: new Date(),
+    isManuallyCompleted: false
+  };
+
+  // Add to Firestore
+  const docRef = await addDoc(collection(db, 'payments'), {
+    ...paymentRequest,
+    createdAt: Timestamp.fromDate(paymentRequest.createdAt)
+  });
+
+  const payment: PaymentRequest = {
+    ...paymentRequest,
+    id: docRef.id
+  };
+
+  // Add payment to user's payment history immediately
+  const userRef = doc(db, 'users', user.uid);
+  const updatedPaymentHistory = [...(user.paymentHistory || []), payment];
+  
+  await updateDoc(userRef, {
+    paymentHistory: updatedPaymentHistory.map(p => ({
+      ...p,
+      createdAt: p.createdAt instanceof Date ? Timestamp.fromDate(p.createdAt) : p.createdAt,
+      completedAt: p.completedAt instanceof Date ? Timestamp.fromDate(p.completedAt) : (p.completedAt || null),
+    }))
+  });
+  
+  console.log('Payment added to user payment history');
+
+  // Call the payment API to initiate real ZenoPay payment
+  try {
+    const response = await fetch('/api/payment/initiate', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        packageType,
+        phoneNumber
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      // Update payment with order ID and USSD code
+      await updateDoc(doc(db, 'payments', payment.id), {
+        orderId: result.orderId,
+        ussdCode: result.ussdCode || '*150*00#',
+        status: 'pending'
+      });
+
+      return {
+        ...payment,
+        orderId: result.orderId,
+        ussdCode: result.ussdCode || '*150*00#'
+      };
+    } else {
+      throw new Error(result.message || 'Payment initiation failed');
+    }
+  } catch (error) {
+    console.error('Payment initiation error:', error);
+    throw error;
+  }
+};
+
+// Check payment status with ZenoPay
+export const checkPaymentStatus = async (orderId: string): Promise<{
+  status: 'success' | 'error';
+  payment_status?: 'PENDING' | 'COMPLETED' | 'FAILED';
+  message?: string;
+}> => {
+  try {
+    const response = await fetch(`/api/payment/status?order_id=${orderId}`);
+    const result = await response.json();
+    
+    return {
+      status: result.status,
+      payment_status: result.payment_status,
+      message: result.message
+    };
+  } catch (error) {
+    console.error('Payment status check error:', error);
+    return {
+      status: 'error',
+      message: 'Failed to check payment status'
+    };
+  }
+};
+
+export const completePayment = async (
+  paymentId: string,
+  isManuallyCompleted: boolean = false,
+  completedBy?: string
+): Promise<void> => {
+  console.log('Starting payment completion process:', { paymentId, isManuallyCompleted, completedBy });
+  
+  const paymentRef = doc(db, 'payments', paymentId);
+  
+  // First, update the payment status
+  await updateDoc(paymentRef, {
+    status: 'completed',
+    completedAt: Timestamp.now(),
+    isManuallyCompleted,
+    completedBy: completedBy || null
+  });
+
+  console.log('Payment status updated to completed');
+
+  // Get payment details and process subscription
+  const paymentDoc = await getDoc(paymentRef);
+  
+  if (paymentDoc.exists()) {
+    const payment = paymentDoc.data() as PaymentRequest;
+    console.log('Payment data retrieved:', payment);
+    
+    // Try to get user by userId first
+    let user: User | null = null;
+    const userRef = doc(db, 'users', payment.userId);
+    const userDoc = await getDoc(userRef);
+    
+    if (userDoc.exists()) {
+      const userData = userDoc.data();
+      user = {
+        ...userData,
+        uid: userData.uid || userDoc.id,
+        createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(),
+        lastLoginAt: userData.lastLoginAt?.toDate ? userData.lastLoginAt.toDate() : new Date(),
+        subscription: userData.subscription ? {
+          ...userData.subscription,
+          startDate: userData.subscription.startDate?.toDate ? userData.subscription.startDate.toDate() : new Date(),
+          endDate: userData.subscription.endDate?.toDate ? userData.subscription.endDate.toDate() : new Date(),
+          createdAt: userData.subscription.createdAt?.toDate ? userData.subscription.createdAt.toDate() : new Date(),
+        } : null,
+        subscriptionHistory: userData.subscriptionHistory?.map((sub: any) => ({
+          ...sub,
+          startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+          endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+          createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+        })) || [],
+        paymentHistory: userData.paymentHistory?.map((payment: any) => ({
+          ...payment,
+          createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+          completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : null,
+        })) || [],
+      } as User;
+      console.log('User found by userId:', user.uid);
+    } else {
+      // If user not found by userId, try to find by phone number
+      console.log('User not found by userId, trying to find by phone number:', payment.phoneNumber);
+      const { getUserByPhoneNumber } = await import('./admin');
+      user = await getUserByPhoneNumber(payment.phoneNumber);
+      
+      if (user) {
+        console.log('User found by phone number:', user.uid);
+        // Update the payment record with the correct userId
+        await updateDoc(paymentRef, {
+          userId: user.uid
+        });
+        console.log('Payment userId updated to:', user.uid);
+      } else {
+        console.error('User not found by phone number either:', payment.phoneNumber);
+        throw new Error(`User not found for phone number: ${payment.phoneNumber}`);
+      }
+    }
+    
+    if (user) {
+      console.log('User data retrieved:', { uid: user.uid, currentSubscription: user.subscription });
+      
+      // Add payment to user's payment history
+      const updatedPaymentHistory = [...(user.paymentHistory || []), {
+        ...payment,
+        createdAt: payment.createdAt instanceof Date ? payment.createdAt : new Date(),
+        completedAt: new Date(),
+      }];
+      
+      // Update user's payment history
+      await updateDoc(userRef, {
+        paymentHistory: updatedPaymentHistory.map(p => ({
+          ...p,
+          createdAt: p.createdAt instanceof Date ? Timestamp.fromDate(p.createdAt) : p.createdAt,
+          completedAt: p.completedAt instanceof Date ? Timestamp.fromDate(p.completedAt) : (p.completedAt || null),
+        }))
+      });
+      
+      console.log('Payment added to user payment history');
+      
+      // Process the subscription
+      const newSubscription = await processSubscription(user, payment.packageType, paymentId, isManuallyCompleted, completedBy);
+      console.log('Subscription processed successfully:', newSubscription);
+    } else {
+      console.error('User document not found for payment:', payment.userId);
+      throw new Error('User not found');
+    }
+  } else {
+    console.error('Payment document not found:', paymentId);
+    throw new Error('Payment not found');
+  }
+};
+
+export const failPayment = async (
+  paymentId: string,
+  reason: string
+): Promise<void> => {
+  // Update payment status
+  await updateDoc(doc(db, 'payments', paymentId), {
+    status: 'failed',
+    failureReason: reason,
+    completedAt: Timestamp.now()
+  });
+
+  // Get payment details and add to user's payment history
+  const paymentDoc = await getDoc(doc(db, 'payments', paymentId));
+  
+  if (paymentDoc.exists()) {
+    const payment = paymentDoc.data() as PaymentRequest;
+    
+    // Try to get user by userId first
+    let user: User | null = null;
+    const userRef = doc(db, 'users', payment.userId);
+    const userDoc = await getDoc(userRef);
+    
+    if (userDoc.exists()) {
+      const userData = userDoc.data();
+      user = {
+        ...userData,
+        uid: userData.uid || userDoc.id,
+        createdAt: userData.createdAt?.toDate ? userData.createdAt.toDate() : new Date(),
+        lastLoginAt: userData.lastLoginAt?.toDate ? userData.lastLoginAt.toDate() : new Date(),
+        subscription: userData.subscription ? {
+          ...userData.subscription,
+          startDate: userData.subscription.startDate?.toDate ? userData.subscription.startDate.toDate() : new Date(),
+          endDate: userData.subscription.endDate?.toDate ? userData.subscription.endDate.toDate() : new Date(),
+          createdAt: userData.subscription.createdAt?.toDate ? userData.subscription.createdAt.toDate() : new Date(),
+        } : null,
+        subscriptionHistory: userData.subscriptionHistory?.map((sub: any) => ({
+          ...sub,
+          startDate: sub.startDate?.toDate ? sub.startDate.toDate() : new Date(),
+          endDate: sub.endDate?.toDate ? sub.endDate.toDate() : new Date(),
+          createdAt: sub.createdAt?.toDate ? sub.createdAt.toDate() : new Date(),
+        })) || [],
+        paymentHistory: userData.paymentHistory?.map((payment: any) => ({
+          ...payment,
+          createdAt: payment.createdAt?.toDate ? payment.createdAt.toDate() : new Date(),
+          completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : null,
+        })) || [],
+      } as User;
+    } else {
+      // If user not found by userId, try to find by phone number
+      const { getUserByPhoneNumber } = await import('./admin');
+      user = await getUserByPhoneNumber(payment.phoneNumber);
+    }
+
+    if (user) {
+      // Add failed payment to user's payment history
+      const updatedPaymentHistory = [...(user.paymentHistory || []), {
+        ...payment,
+        createdAt: payment.createdAt instanceof Date ? payment.createdAt : new Date(),
+        completedAt: new Date(),
+      }];
+      
+      // Update user's payment history
+      await updateDoc(userRef, {
+        paymentHistory: updatedPaymentHistory.map(p => ({
+          ...p,
+          createdAt: p.createdAt instanceof Date ? Timestamp.fromDate(p.createdAt) : p.createdAt,
+          completedAt: p.completedAt instanceof Date ? Timestamp.fromDate(p.completedAt) : (p.completedAt || null),
+        }))
+      });
+      
+      console.log('Failed payment added to user payment history');
+    }
+  }
+};

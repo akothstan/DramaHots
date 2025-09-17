@@ -1,0 +1,414 @@
+'use client';
+
+import React, { useState, useRef, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  X,
+  ExternalLink,
+  AlertCircle,
+  RotateCcw,
+  Loader,
+  Download,
+  Maximize,
+  Minimize
+} from 'lucide-react';
+import { extractGoogleDriveFileId } from '@/lib/videoUtils';
+import { useAuth } from '@/contexts/AuthContext';
+import { watchHistoryService } from '@/lib/userFeatures';
+
+interface GoogleDriveEmbedPlayerProps {
+  isOpen: boolean;
+  onClose: () => void;
+  movie: {
+    id: string;
+    title: string;
+    googleDriveUrl: string;
+    thumbnailUrl?: string;
+  };
+}
+
+export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
+  isOpen,
+  onClose,
+  movie
+}) => {
+  const { user } = useAuth();
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showControls, setShowControls] = useState(true);
+  const [watchStartTime, setWatchStartTime] = useState<Date | null>(null);
+  const [lastProgressUpdate, setLastProgressUpdate] = useState(0);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const containerRef = useRef<HTMLDivElement>(null);
+  const controlsTimeoutRef = useRef<NodeJS.Timeout>();
+  const progressUpdateRef = useRef<NodeJS.Timeout>();
+
+  // Get Google Drive file ID
+  const fileId = extractGoogleDriveFileId(movie.googleDriveUrl);
+
+  // Generate Google Drive embed URL
+  const getEmbedUrl = () => {
+    if (!fileId) return '';
+    return `https://drive.google.com/file/d/${fileId}/preview`;
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      setIsLoading(true);
+      setError(null);
+      
+      // Auto-hide controls after 3 seconds
+      const timeout = setTimeout(() => {
+        setShowControls(false);
+      }, 3000);
+      
+      return () => clearTimeout(timeout);
+    }
+  }, [isOpen]);
+
+  const handleMouseMove = () => {
+    setShowControls(true);
+    if (controlsTimeoutRef.current) {
+      clearTimeout(controlsTimeoutRef.current);
+    }
+    controlsTimeoutRef.current = setTimeout(() => {
+      setShowControls(false);
+    }, 3000);
+  };
+
+  const handleIframeLoad = () => {
+    setIsLoading(false);
+    setError(null);
+  };
+
+  const handleIframeError = () => {
+    setIsLoading(false);
+    setError('Unable to load video. Google Drive may be blocking access or the video format is not supported.');
+  };
+
+  const handleExternalOpen = () => {
+    window.open(movie.googleDriveUrl, '_blank');
+  };
+
+  const handleDownload = async () => {
+    if (!fileId) return;
+    
+    setIsDownloading(true);
+    try {
+      const response = await fetch(`/api/download?url=${encodeURIComponent(movie.googleDriveUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
+      
+      if (response.ok) {
+        // Check if the response is actually a video file
+        const contentType = response.headers.get('content-type') || '';
+        const contentLength = response.headers.get('content-length');
+        
+        if (contentType.includes('video/') || (contentLength && parseInt(contentLength) > 10000)) {
+          // It's a real video file, proceed with download
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${movie.title}.mp4`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+        } else {
+          // Not a video file, try fallback
+          throw new Error('Response is not a video file');
+        }
+      } else {
+        // Try to get error details from response
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Download failed:', errorData);
+        
+        // Use fallback URL from response if available
+        const fallbackUrl = errorData.fallbackUrl || `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`;
+        window.open(fallbackUrl, '_blank');
+      }
+    } catch (error) {
+      console.error('Download failed:', error);
+      // Fallback to direct Google Drive download
+      const fallbackUrl = `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`;
+      window.open(fallbackUrl, '_blank');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  // Watch history tracking functions
+  const startWatchTracking = () => {
+    if (user) {
+      setWatchStartTime(new Date());
+      // Start periodic progress updates (every 30 seconds)
+      progressUpdateRef.current = setInterval(() => {
+        updateWatchProgress();
+      }, 30000);
+
+      // Also create initial watch history entry immediately
+      updateWatchProgress();
+    }
+  };
+
+  const updateWatchProgress = async () => {
+    if (!user || !watchStartTime) return;
+
+    try {
+      // For iframe videos, we can't get exact progress, so we estimate based on time watched
+      const now = new Date();
+      const watchedSeconds = (now.getTime() - watchStartTime.getTime()) / 1000;
+
+      // Estimate progress (assuming average movie is 2 hours)
+      const estimatedDuration = 7200; // 2 hours in seconds
+      const progress = Math.min((watchedSeconds / estimatedDuration) * 100, 95); // Cap at 95% for estimation
+
+      // Update more frequently for better tracking (every 1% or minimum 30 seconds)
+      if (progress > lastProgressUpdate + 1 || watchedSeconds >= 30) {
+        const historyData: any = {
+          userId: user.phoneNumber,
+          movieId: movie.id,
+          progress: progress,
+          duration: estimatedDuration,
+          completed: progress >= 90, // Consider 90%+ as completed
+          lastPosition: watchedSeconds
+        };
+
+        // Set content type as movie
+        historyData.contentType = 'movie';
+
+        await watchHistoryService.updateWatchHistory(historyData);
+        setLastProgressUpdate(progress);
+      }
+    } catch (error) {
+      // Silently handle watch progress errors
+    }
+  };
+
+  const stopWatchTracking = () => {
+    if (progressUpdateRef.current) {
+      clearInterval(progressUpdateRef.current);
+    }
+    // Final progress update when closing
+    updateWatchProgress();
+  };
+
+  // Start tracking when video loads
+  useEffect(() => {
+    if (!isLoading && !error && isOpen) {
+      startWatchTracking();
+    }
+
+    return () => {
+      stopWatchTracking();
+    };
+  }, [isLoading, error, isOpen, user]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      if (progressUpdateRef.current) {
+        clearInterval(progressUpdateRef.current);
+      }
+    };
+  }, []);
+
+  const handleRetry = () => {
+    setError(null);
+    setIsLoading(true);
+  };
+
+  const toggleFullscreen = () => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      container.requestFullscreen();
+    }
+  };
+
+  const handleClose = () => {
+    onClose();
+  };
+
+  // Fullscreen change handler
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
+  }, []);
+
+  if (!isOpen) return null;
+
+  return (
+    <AnimatePresence>
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        className="fixed inset-0 z-50 bg-black flex items-center justify-center"
+        onClick={handleClose}
+        onMouseMove={handleMouseMove}
+      >
+        <motion.div
+          initial={{ scale: 0.9, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          exit={{ scale: 0.9, opacity: 0 }}
+          className="relative w-full h-full bg-black"
+          onClick={(e) => e.stopPropagation()}
+          ref={containerRef}
+        >
+          {/* Loading State */}
+          {isLoading && (
+            <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/80">
+              <div className="text-center text-white">
+                <Loader className="w-12 h-12 animate-spin mx-auto mb-4 text-primary-400" />
+                <p className="text-lg font-medium">Loading video...</p>
+              </div>
+            </div>
+          )}
+
+          {/* Error State */}
+          {error && (
+            <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/90">
+              <div className="text-center text-white max-w-lg mx-4">
+                <div className="w-16 h-16 bg-red-600/20 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <AlertCircle className="w-8 h-8 text-red-400" />
+                </div>
+                <h3 className="text-xl font-semibold mb-2">Video Loading Failed</h3>
+                <p className="text-gray-300 mb-6">{error}</p>
+                
+                <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-4 mb-6 text-left">
+                  <h4 className="text-blue-400 font-medium mb-2">🔧 Solutions:</h4>
+                  <ul className="text-sm text-gray-300 space-y-1">
+                    <li>• Open the video directly in Google Drive</li>
+                    <li>• Upload video to YouTube (unlisted) for better compatibility</li>
+                    <li>• Use a personal Google Drive account instead of organization account</li>
+                    <li>• Check if the video file is in MP4 format</li>
+                    <li>• Try using a different browser or incognito mode</li>
+                  </ul>
+                </div>
+                
+                <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                  <button
+                    onClick={handleRetry}
+                    className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center"
+                  >
+                    <RotateCcw className="w-4 h-4 mr-2" />
+                    Try Again
+                  </button>
+                  
+                  <button
+                    onClick={handleExternalOpen}
+                    className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center"
+                  >
+                    <ExternalLink className="w-4 h-4 mr-2" />
+                    Open in Google Drive
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Google Drive Iframe - Optimized for mobile */}
+          {!error && (
+            <div className="relative w-full h-full">
+              <iframe
+                src={getEmbedUrl()}
+                className="w-full h-full"
+                frameBorder="0"
+                allowFullScreen
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                onLoad={handleIframeLoad}
+                onError={handleIframeError}
+                title={movie.title}
+                style={{
+                  // Mobile optimizations
+                  touchAction: 'manipulation',
+                  WebkitTouchCallout: 'none',
+                  WebkitUserSelect: 'none',
+                  userSelect: 'none'
+                }}
+              />
+            </div>
+          )}
+
+          {/* Controls Overlay - Mobile Optimized */}
+          <AnimatePresence>
+            {showControls && !error && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="absolute inset-0 z-10 pointer-events-none"
+              >
+                {/* Top Bar - Mobile Responsive */}
+                <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 to-transparent p-2 sm:p-4 pointer-events-auto">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-sm sm:text-xl font-bold text-white truncate">{movie.title}</h2>
+                      <p className="text-xs sm:text-sm text-gray-300">Google Drive Player</p>
+                    </div>
+                    <button
+                      onClick={handleClose}
+                      className="p-1 sm:p-2 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors ml-2"
+                    >
+                      <X className="w-4 h-4 sm:w-6 sm:h-6" />
+                    </button>
+                  </div>
+                </div>
+
+                {/* Bottom Controls - Mobile Optimized */}
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 sm:p-4 pointer-events-auto">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2 sm:gap-4">
+                      {/* Download Button - Mobile Friendly */}
+                      <button
+                        onClick={handleDownload}
+                        disabled={isDownloading}
+                        className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50 touch-manipulation"
+                        title="Download Video"
+                      >
+                        {isDownloading ? (
+                          <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                        ) : (
+                          <Download className="w-4 h-4 sm:w-5 sm:h-5" />
+                        )}
+                      </button>
+                    </div>
+
+                    <div className="flex items-center gap-2 sm:gap-4">
+                      {/* External Link - Mobile Friendly */}
+                      <button
+                        onClick={handleExternalOpen}
+                        className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                        title="Open in Google Drive"
+                      >
+                        <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5" />
+                      </button>
+
+                      {/* Fullscreen - Mobile Friendly */}
+                      <button
+                        onClick={toggleFullscreen}
+                        className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                        title="Fullscreen"
+                      >
+                        {isFullscreen ? <Minimize className="w-4 h-4 sm:w-5 sm:h-5" /> : <Maximize className="w-4 h-4 sm:w-5 sm:h-5" />}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      </motion.div>
+    </AnimatePresence>
+  );
+};

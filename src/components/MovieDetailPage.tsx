@@ -1,0 +1,391 @@
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { 
+  Play, 
+  Heart, 
+  Share2, 
+  Download, 
+  Star, 
+  Clock, 
+  Calendar,
+  Eye,
+  ArrowLeft,
+  Lock
+} from 'lucide-react';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { getUserSubscriptionStatus, hasAccessToContent } from '@/lib/subscriptions';
+import { getMovieById } from '@/lib/content';
+import { Movie, SubscriptionPackage } from '@/types';
+import { Button } from '@/components/ui/Button';
+import { Loading } from '@/components/ui/Loading';
+import { UserBackButton } from '@/components/ui/BackButton';
+import { GoogleDriveEmbedPlayer } from './GoogleDriveEmbedPlayer';
+import { useRouter } from 'next/navigation';
+
+interface MovieDetailPageProps {
+  movieId: string;
+}
+
+export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => {
+  const { t } = useLanguage();
+  const { user, refreshUserData } = useAuth();
+  const router = useRouter();
+  const [movie, setMovie] = useState<Movie | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [showVideoPlayer, setShowVideoPlayer] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const subscriptionStatus = getUserSubscriptionStatus(user);
+  const hasAccess = hasAccessToContent(user, movie?.requiredPackages || []);
+
+  useEffect(() => {
+    const fetchMovie = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        
+        if (!movieId) {
+          setError('No movie ID provided');
+          return;
+        }
+
+        console.log('Fetching movie with ID:', movieId);
+        const movieData = await getMovieById(movieId);
+        
+        if (movieData) {
+          console.log('Movie loaded successfully:', movieData.title);
+          setMovie(movieData);
+        } else {
+          console.log('Movie not found for ID:', movieId);
+          setError('Movie not found');
+        }
+      } catch (err) {
+        console.error('Error fetching movie:', err);
+        setError('Failed to load movie');
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    if (movieId) {
+      fetchMovie();
+    }
+  }, [movieId]);
+
+  // Refresh user data when component mounts to ensure latest subscription status
+  useEffect(() => {
+    if (user) {
+      console.log('Refreshing user data for movie access check');
+      refreshUserData();
+    }
+  }, [user, refreshUserData]);
+
+  // Force refresh user data every 10 seconds to catch subscription updates
+  useEffect(() => {
+    if (user) {
+      const interval = setInterval(() => {
+        console.log('Periodic user data refresh');
+        refreshUserData();
+      }, 10000);
+
+      return () => clearInterval(interval);
+    }
+  }, [user, refreshUserData]);
+
+  const handlePlay = () => {
+    if (hasAccess) {
+      setShowVideoPlayer(true);
+    } else {
+      // Redirect to subscriptions page if user doesn't have access
+      router.push('/subscriptions');
+    }
+  };
+
+  const handleDownload = async () => {
+    if (!movie || !hasAccess) return;
+    
+    setIsDownloading(true);
+    try {
+      const response = await fetch(`/api/download?url=${encodeURIComponent(movie.googleDriveUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
+      
+      if (response.ok) {
+        // Check if the response is actually a video file
+        const contentType = response.headers.get('content-type') || '';
+        const contentLength = response.headers.get('content-length');
+        
+        if (contentType.includes('video/') || (contentLength && parseInt(contentLength) > 10000)) {
+          // It's a real video file, proceed with download
+          const blob = await response.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${movie.title}.mp4`;
+          document.body.appendChild(a);
+          a.click();
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
+        } else {
+          // Not a video file, try fallback
+          throw new Error('Response is not a video file');
+        }
+      } else {
+        // Try to get error details from response
+        const errorData = await response.json().catch(() => ({}));
+        console.error('Download failed:', errorData);
+        
+        // Use fallback URL from response if available
+        const fallbackUrl = errorData.fallbackUrl || `https://drive.google.com/uc?export=download&id=${extractGoogleDriveFileId(movie.googleDriveUrl)}&confirm=t`;
+        window.open(fallbackUrl, '_blank');
+      }
+    } catch (error) {
+      console.error('Download failed:', error);
+      // Fallback to direct Google Drive download
+      const fallbackUrl = `https://drive.google.com/uc?export=download&id=${extractGoogleDriveFileId(movie.googleDriveUrl)}&confirm=t`;
+      window.open(fallbackUrl, '_blank');
+    } finally {
+      setIsDownloading(false);
+    }
+  };
+
+  const extractGoogleDriveFileId = (url: string): string | null => {
+    const patterns = [
+      /\/file\/d\/([a-zA-Z0-9-_]+)/,
+      /[?&]id=([a-zA-Z0-9-_]+)/,
+      /\/d\/([a-zA-Z0-9-_]+)/,
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) {
+        return match[1];
+      }
+    }
+    
+    return null;
+  };
+
+  const handleShare = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: movie?.title,
+          text: movie?.description,
+          url: window.location.href,
+        });
+      } catch (err) {
+        console.log('Error sharing:', err);
+      }
+    } else {
+      // Fallback to copying URL to clipboard
+      navigator.clipboard.writeText(window.location.href);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="container-mobile flex items-center justify-center min-h-96">
+        <div className="relative">
+          <div className="absolute inset-0 water-ripple"></div>
+          <Loading size="lg" text="Loading movie..." variant="splash" />
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !movie) {
+    return (
+      <div className="container-mobile flex items-center justify-center min-h-96">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-500/20 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-8 h-8 text-red-400" />
+          </div>
+          <h3 className="text-lg font-semibold text-dark-200 mb-2">
+            {error || 'Movie not found'}
+          </h3>
+          <p className="text-dark-400 mb-4">
+            {error || 'The movie you are looking for does not exist.'}
+          </p>
+          <UserBackButton />
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container-mobile space-y-6">
+      {/* Back Button */}
+      <UserBackButton />
+
+      {/* Movie Header */}
+      <div className="relative">
+        {/* Movie Thumbnail */}
+        <div className="aspect-video w-full rounded-lg overflow-hidden bg-dark-800">
+          {movie.thumbnailUrl ? (
+            <img
+              src={movie.thumbnailUrl}
+              alt={movie.title}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full bg-dark-700 flex items-center justify-center">
+              <Play size={48} className="text-dark-500" />
+            </div>
+          )}
+          
+          {/* Play Button Overlay */}
+          <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
+            <motion.button
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+              onClick={handlePlay}
+              disabled={!hasAccess}
+              className={`w-20 h-20 rounded-full flex items-center justify-center transition-all duration-200 ${
+                hasAccess 
+                  ? 'bg-primary-500 hover:bg-primary-600 text-white' 
+                  : 'bg-gray-500 text-gray-300 cursor-not-allowed'
+              }`}
+            >
+              {hasAccess ? <Play size={32} /> : <Lock size={32} />}
+            </motion.button>
+          </div>
+
+          {/* Access Status */}
+          {!hasAccess && (
+            <div className="absolute top-4 right-4">
+              <div className="bg-red-500/20 text-red-400 px-3 py-1 rounded-full text-sm font-medium">
+                Subscription Required
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Movie Info */}
+      <div className="space-y-4">
+        <div>
+          <h1 className="text-2xl font-bold text-dark-100 mb-2">{movie.title}</h1>
+          <p className="text-dark-300 leading-relaxed">{movie.description}</p>
+        </div>
+
+        {/* Movie Stats */}
+        <div className="flex flex-wrap gap-4 text-sm text-dark-400">
+          <div className="flex items-center gap-1">
+            <Star className="w-4 h-4 text-yellow-400" />
+            <span>{movie.rating || 0}/5</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Clock className="w-4 h-4" />
+            <span>{Math.floor(movie.duration / 60)}h {movie.duration % 60}m</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Calendar className="w-4 h-4" />
+            <span>{new Date(movie.releaseDate).getFullYear()}</span>
+          </div>
+          <div className="flex items-center gap-1">
+            <Eye className="w-4 h-4" />
+            <span>{movie.views.toLocaleString()} views</span>
+          </div>
+        </div>
+
+        {/* Genres */}
+        <div className="flex flex-wrap gap-2">
+          {movie.genre.map((g, idx) => (
+            <span key={idx} className="bg-primary-500/20 text-primary-400 px-3 py-1 rounded-full text-sm">
+              {g}
+            </span>
+          ))}
+        </div>
+
+        {/* Cast & Director */}
+        <div className="space-y-2">
+          <div>
+            <span className="text-dark-400 text-sm">Director: </span>
+            <span className="text-dark-200">{movie.director}</span>
+          </div>
+          {movie.cast.length > 0 && (
+            <div>
+              <span className="text-dark-400 text-sm">Cast: </span>
+              <span className="text-dark-200">{movie.cast.join(', ')}</span>
+            </div>
+          )}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-3 pt-4">
+          <Button
+            onClick={handlePlay}
+            disabled={!hasAccess}
+            className="flex-1 bg-primary-500 hover:bg-primary-600 text-white disabled:bg-gray-500 disabled:cursor-not-allowed"
+          >
+            <Play className="w-4 h-4 mr-2" />
+            {hasAccess ? 'Play Movie' : 'Subscribe to Play'}
+          </Button>
+          
+          {hasAccess && (
+            <Button
+              onClick={handleDownload}
+              disabled={isDownloading}
+              variant="outline"
+              className="flex-1"
+            >
+              {isDownloading ? (
+                <div className="w-4 h-4 mr-2 animate-spin border-2 border-primary-500 border-t-transparent rounded-full" />
+              ) : (
+                <Download className="w-4 h-4 mr-2" />
+              )}
+              Download
+            </Button>
+          )}
+          
+          <Button
+            onClick={handleShare}
+            variant="outline"
+            className="flex-1"
+          >
+            <Share2 className="w-4 h-4 mr-2" />
+            Share
+          </Button>
+        </div>
+
+        {/* Subscription Required Message */}
+        {!hasAccess && (
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-lg p-4">
+            <div className="flex items-start gap-3">
+              <Lock className="w-5 h-5 text-yellow-400 mt-0.5" />
+              <div>
+                <h4 className="font-semibold text-yellow-400 mb-1">Subscription Required</h4>
+                <p className="text-yellow-300 text-sm mb-3">
+                  You need a {movie.requiredPackages.join(' or ')} subscription to watch this movie.
+                </p>
+                <Button
+                  onClick={() => router.push('/subscriptions')}
+                  className="bg-yellow-500 hover:bg-yellow-600 text-white"
+                >
+                  View Subscription Plans
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Video Player Modal */}
+      {showVideoPlayer && movie && (
+        <GoogleDriveEmbedPlayer
+          isOpen={showVideoPlayer}
+          onClose={() => setShowVideoPlayer(false)}
+          movie={{
+            id: movie.id,
+            title: movie.title,
+            googleDriveUrl: movie.googleDriveUrl,
+            thumbnailUrl: movie.thumbnailUrl
+          }}
+        />
+      )}
+    </div>
+  );
+};
