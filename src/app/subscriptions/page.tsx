@@ -331,19 +331,19 @@ export default function SubscriptionsPage() {
           </div>
 
           {/* Phone Number Display/Input */}
-          <div className="glass-effect rounded-lg p-6 mb-6">
+            <div className="glass-effect rounded-lg p-6 mb-6">
             <h3 className="text-lg font-semibold text-dark-100 mb-4">
               {user ? 'Payment Phone Number' : 'Test Mode - Enter Phone Number'}
             </h3>
-            <div className="flex space-x-3">
-              <input
-                type="tel"
-                value={phoneNumber}
-                onChange={(e) => setPhoneNumber(e.target.value)}
-                placeholder="Enter phone number (06XXXXXXXX or 07XXXXXXXX)"
-                className="flex-1 px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus:outline-none focus:border-primary-500"
+              <div className="flex space-x-3">
+                <input
+                  type="tel"
+                  value={phoneNumber}
+                  onChange={(e) => setPhoneNumber(e.target.value)}
+                  placeholder="Enter phone number (06XXXXXXXX or 07XXXXXXXX)"
+                  className="flex-1 px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus:outline-none focus:border-primary-500"
                 disabled={user && user.phoneNumber ? true : false}
-              />
+                />
               {!user && (
                 <button
                   onClick={() => setPhoneNumber('0788672140')}
@@ -352,7 +352,7 @@ export default function SubscriptionsPage() {
                   Reset
                 </button>
               )}
-            </div>
+              </div>
             {user && user.phoneNumber ? (
               <p className="text-sm text-dark-400 mt-2">
                 Using your registered phone number: {user.phoneNumber}
@@ -362,7 +362,7 @@ export default function SubscriptionsPage() {
                 This is for testing purposes. In production, users will be authenticated.
               </p>
             )}
-          </div>
+            </div>
 
           {/* Current Subscription Status */}
           {subscriptionStatus.isActive && (
@@ -539,7 +539,7 @@ export default function SubscriptionsPage() {
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
                         <img 
-                          src="/M-pesa.png" 
+                          src="/m-pesa.png" 
                           alt="M-Pesa" 
                           className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
                         />
@@ -548,7 +548,7 @@ export default function SubscriptionsPage() {
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
                         <img 
-                          src="/Airtel money.png" 
+                          src="/airtel-money.png" 
                           alt="Airtel Money" 
                           className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
                         />
@@ -557,7 +557,7 @@ export default function SubscriptionsPage() {
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
                         <img 
-                          src="/Halopesa.png" 
+                          src="/halopesa.png" 
                           alt="HaloPesa" 
                           className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
                         />
@@ -566,7 +566,7 @@ export default function SubscriptionsPage() {
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
                         <img 
-                          src="/Mixx by Yas.png" 
+                          src="/mixx-by-yas.png" 
                           alt="Mixx by Yas" 
                           className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
                         />

@@ -202,6 +202,7 @@ const translations = {
   noPaymentHistory: { en: 'No Payment History', sw: 'Hakuna Historia ya Malipo' },
   noPaymentsYet: { en: 'You haven\'t made any payments yet', sw: 'Hujafanya malipo yoyote bado' },
   viewPaymentHistory: { en: 'View Payment History', sw: 'Angalia Historia ya Malipo' },
+  payments: { en: 'Payments', sw: 'Malipo' },
   needToTestPayments: { en: 'Need to test payments?', sw: 'Unahitaji kujaribu malipo?' },
   createTestUser: { en: 'Create Test User', sw: 'Tengeneza Mtumiaji wa Majaribio' },
   noSubscriptionHistory: { en: 'No Subscription History', sw: 'Hakuna Historia ya Michango' },

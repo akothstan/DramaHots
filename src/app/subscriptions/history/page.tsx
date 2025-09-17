@@ -260,7 +260,7 @@ Thank you for using RahaPremium!
                       </div>
                       <div className="flex items-center space-x-2 text-sm text-dark-300">
                         <span className="text-dark-500">ID:</span>
-                        <span className="font-mono">{payment.id.substring(0, 8)}...</span>
+                        <span className="font-mono">{payment.id ? payment.id.substring(0, 8) + '...' : 'N/A'}</span>
                       </div>
                     </div>
 
