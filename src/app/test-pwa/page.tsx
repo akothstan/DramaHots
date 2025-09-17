@@ -52,24 +52,28 @@ export default function TestPWAPage() {
 
     window.addEventListener('appinstalled', handleAppInstalled);
 
-    // Get browser info
-    setBrowserInfo({
-      userAgent: navigator.userAgent,
-      platform: navigator.platform,
-      isIOS: /iPad|iPhone|iPod/.test(navigator.userAgent),
-      isSafari: /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent),
-      isChrome: /Chrome/.test(navigator.userAgent),
-      isFirefox: /Firefox/.test(navigator.userAgent),
-      isEdge: /Edg/.test(navigator.userAgent),
-    });
+    // Get browser info (only on client side)
+    if (typeof window !== 'undefined') {
+      setBrowserInfo({
+        userAgent: navigator.userAgent,
+        platform: navigator.platform,
+        isIOS: /iPad|iPhone|iPod/.test(navigator.userAgent),
+        isSafari: /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent),
+        isChrome: /Chrome/.test(navigator.userAgent),
+        isFirefox: /Firefox/.test(navigator.userAgent),
+        isEdge: /Edg/.test(navigator.userAgent),
+      });
+    }
 
-    // Check PWA criteria
-    setPwaCriteria({
-      hasManifest: !!document.querySelector('link[rel="manifest"]'),
-      hasServiceWorker: 'serviceWorker' in navigator,
-      isHTTPS: location.protocol === 'https:' || location.hostname === 'localhost',
-      hasIcons: !!document.querySelector('link[rel="icon"]'),
-    });
+    // Check PWA criteria (only on client side)
+    if (typeof window !== 'undefined') {
+      setPwaCriteria({
+        hasManifest: !!document.querySelector('link[rel="manifest"]'),
+        hasServiceWorker: 'serviceWorker' in navigator,
+        isHTTPS: location.protocol === 'https:' || location.hostname === 'localhost',
+        hasIcons: !!document.querySelector('link[rel="icon"]'),
+      });
+    }
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -257,7 +261,9 @@ export default function TestPWAPage() {
               </div>
               <div>
                 <span className="font-medium text-dark-200">Protocol:</span>
-                <span className="ml-2 text-dark-400">{location.protocol}</span>
+                <span className="ml-2 text-dark-400">
+                  {typeof window !== 'undefined' ? location.protocol : 'N/A'}
+                </span>
               </div>
             </div>
           </div>
