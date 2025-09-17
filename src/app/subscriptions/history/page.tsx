@@ -204,6 +204,7 @@ Thank you for using RahaPremium!
                     </p>
                     <WhatsAppButton 
                       variant="payment" 
+                      payment={payment}
                       size="sm"
                     />
                   </div>

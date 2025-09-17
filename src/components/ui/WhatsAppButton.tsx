@@ -5,9 +5,20 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { MessageCircle, Download, Share2, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 
+interface PaymentRequest {
+  id: string;
+  packageType: string;
+  amount: number;
+  phoneNumber: string;
+  status: string;
+  createdAt: Date | string;
+  completedAt?: Date | string;
+}
+
 interface WhatsAppButtonProps {
   variant?: 'payment' | 'general';
   paymentId?: string;
+  payment?: PaymentRequest;
   className?: string;
   size?: 'sm' | 'md' | 'lg';
   iconOnly?: boolean;
@@ -16,6 +27,7 @@ interface WhatsAppButtonProps {
 export default function WhatsAppButton({ 
   variant = 'general', 
   paymentId,
+  payment,
   className = '',
   size = 'md',
   iconOnly = false
@@ -57,9 +69,45 @@ export default function WhatsAppButton({
   };
 
   const handleDownloadReceipt = () => {
-    // This would trigger the receipt download functionality
-    // For now, we'll just show an alert
-    alert(t('downloadReceipt') + ' - ' + (paymentId || 'N/A'));
+    if (!payment) {
+      alert('No payment data available for receipt generation');
+      return;
+    }
+
+    const receiptData = {
+      transactionId: payment.id,
+      packageType: payment.packageType,
+      amount: payment.amount,
+      phoneNumber: payment.phoneNumber,
+      status: payment.status,
+      date: payment.createdAt,
+      completedDate: payment.completedAt
+    };
+
+    const receiptContent = `
+RAHAPREMIUM RECEIPT
+==================
+Transaction ID: ${receiptData.transactionId}
+Package: ${receiptData.packageType}
+Amount: TSH ${receiptData.amount.toLocaleString()}
+Phone: ${receiptData.phoneNumber}
+Status: ${receiptData.status.toUpperCase()}
+Date: ${new Date(receiptData.date).toLocaleString()}
+${receiptData.completedDate ? `Completed: ${new Date(receiptData.completedDate).toLocaleString()}` : ''}
+
+Thank you for using RahaPremium!
+==================
+    `;
+
+    const blob = new Blob([receiptContent], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `RahaPremium_Receipt_${payment.id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
   };
 
   const getSizeClasses = () => {
