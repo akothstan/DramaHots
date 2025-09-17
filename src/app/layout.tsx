@@ -22,6 +22,7 @@ export const metadata: Metadata = {
   },
   icons: {
     icon: [
+      { url: '/logo.png', sizes: 'any', type: 'image/png' },
       { url: '/icon-192x192.png', sizes: '192x192', type: 'image/png' },
     ],
   },
@@ -44,6 +45,8 @@ export default function RootLayout({
   return (
     <html lang="sw" className="dark" data-scroll-behavior="smooth">
       <head>
+        <link rel="icon" href="/logo.png" type="image/png" />
+        <link rel="shortcut icon" href="/logo.png" type="image/png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
