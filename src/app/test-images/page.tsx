@@ -6,7 +6,7 @@ export default function TestImagesPage() {
   return (
     <div className="min-h-screen bg-dark-900 p-8">
       <div className="max-w-4xl mx-auto">
-        <h1 className="text-3xl font-bold text-white mb-8">Image Test Page</h1>
+        <h1 className="text-3xl font-bold text-white mb-8">Image Test Page - Auto Deploy Test</h1>
         
         <div className="grid grid-cols-2 gap-8">
           <div className="bg-dark-800 p-6 rounded-lg">
