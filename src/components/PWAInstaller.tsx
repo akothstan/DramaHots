@@ -32,7 +32,8 @@ export default function PWAInstaller() {
     }
 
     // Check if app is already installed
-    if (window.matchMedia('(display-mode: standalone)').matches) {
+    if (window.matchMedia('(display-mode: standalone)').matches || 
+        (window.navigator as any).standalone === true) {
       setIsInstalled(true);
       return;
     }
@@ -42,12 +43,12 @@ export default function PWAInstaller() {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       
-      // Show install prompt after a delay (don't be too aggressive)
+      // Show install prompt after a shorter delay
       setTimeout(() => {
         if (!localStorage.getItem('pwa-install-dismissed')) {
           setShowInstallPrompt(true);
         }
-      }, 10000); // Show after 10 seconds
+      }, 3000); // Show after 3 seconds
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -61,6 +62,16 @@ export default function PWAInstaller() {
     };
 
     window.addEventListener('appinstalled', handleAppInstalled);
+
+    // For iOS Safari - show manual install instructions
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+    const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+    
+    if (isIOS && isSafari && !localStorage.getItem('pwa-install-dismissed')) {
+      setTimeout(() => {
+        setShowInstallPrompt(true);
+      }, 5000);
+    }
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -92,8 +103,18 @@ export default function PWAInstaller() {
     localStorage.setItem('pwa-install-dismissed', 'true');
   };
 
-  // Don't show if already installed or no prompt available
-  if (isInstalled || !deferredPrompt) {
+  // Check if we should show iOS instructions
+  const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+  const isSafari = /Safari/.test(navigator.userAgent) && !/Chrome/.test(navigator.userAgent);
+  const showIOSInstructions = isIOS && isSafari && !deferredPrompt;
+
+  // Don't show if already installed
+  if (isInstalled) {
+    return null;
+  }
+
+  // Show iOS instructions even without deferredPrompt
+  if (!showInstallPrompt && !showIOSInstructions) {
     return null;
   }
 
@@ -116,22 +137,36 @@ export default function PWAInstaller() {
                 <h3 className="text-sm font-semibold text-dark-100 mb-1">
                   Install RahaPremium
                 </h3>
-                <p className="text-xs text-dark-400 mb-3">
-                  Add to your home screen for quick access and offline viewing
-                </p>
+                
+                {showIOSInstructions ? (
+                  <div className="text-xs text-dark-400 mb-3">
+                    <p className="mb-2">To install this app on your iPhone:</p>
+                    <ol className="list-decimal list-inside space-y-1 text-xs">
+                      <li>Tap the Share button <span className="font-semibold">⎋</span> at the bottom</li>
+                      <li>Scroll down and tap <span className="font-semibold">"Add to Home Screen"</span></li>
+                      <li>Tap <span className="font-semibold">"Add"</span> to confirm</li>
+                    </ol>
+                  </div>
+                ) : (
+                  <p className="text-xs text-dark-400 mb-3">
+                    Add to your home screen for quick access and offline viewing
+                  </p>
+                )}
                 
                 <div className="flex space-x-2">
-                  <button
-                    onClick={handleInstallClick}
-                    className="bg-primary-gradient text-white text-xs font-medium px-3 py-2 rounded-lg hover:shadow-lg transition-all duration-200"
-                  >
-                    Install
-                  </button>
+                  {!showIOSInstructions && (
+                    <button
+                      onClick={handleInstallClick}
+                      className="bg-primary-gradient text-white text-xs font-medium px-3 py-2 rounded-lg hover:shadow-lg transition-all duration-200"
+                    >
+                      Install
+                    </button>
+                  )}
                   <button
                     onClick={handleDismiss}
                     className="text-dark-400 hover:text-dark-200 text-xs font-medium px-3 py-2 rounded-lg transition-colors duration-200"
                   >
-                    Not now
+                    {showIOSInstructions ? 'Got it' : 'Not now'}
                   </button>
                 </div>
               </div>
