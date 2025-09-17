@@ -539,30 +539,46 @@ export default function SubscriptionsPage() {
                   <div className="grid grid-cols-2 gap-4">
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
-                        <div className="text-2xl font-bold text-green-500 group-hover:scale-105 transition-transform duration-300">
-                          M-PESA
-                        </div>
+                        <Image 
+                          src="https://i.imgur.com/1AHMXor.png" 
+                          alt="M-Pesa" 
+                          width={120}
+                          height={48}
+                          className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
+                        />
                       </div>
                     </div>
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
-                        <div className="text-xl font-bold text-red-500 group-hover:scale-105 transition-transform duration-300">
-                          Airtel Money
-                        </div>
+                        <Image 
+                          src="https://i.imgur.com/CYjaaqn.png" 
+                          alt="Airtel Money" 
+                          width={120}
+                          height={48}
+                          className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
+                        />
                       </div>
                     </div>
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
-                        <div className="text-lg font-bold text-green-600 group-hover:scale-105 transition-transform duration-300">
-                          HaloPesa
-                        </div>
+                        <Image 
+                          src="https://i.imgur.com/kkIOCWr.png" 
+                          alt="HaloPesa" 
+                          width={120}
+                          height={48}
+                          className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
+                        />
                       </div>
                     </div>
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
-                        <div className="text-lg font-bold text-blue-500 group-hover:scale-105 transition-transform duration-300">
-                          Mixx by Yas
-                        </div>
+                        <Image 
+                          src="https://i.imgur.com/4FXMidT.png" 
+                          alt="Mixx by Yas" 
+                          width={120}
+                          height={48}
+                          className="max-h-12 max-w-full object-contain filter brightness-110 group-hover:scale-105 transition-transform duration-300" 
+                        />
                       </div>
                     </div>
                   </div>
