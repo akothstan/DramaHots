@@ -573,7 +573,7 @@ export default function SubscriptionsPage() {
                     <div className="group p-4 bg-gradient-to-br from-dark-800/60 to-dark-900/60 rounded-xl border border-dark-600 hover:border-primary-400/60 hover:shadow-lg hover:shadow-primary-500/10 transition-all duration-300 cursor-pointer">
                       <div className="flex items-center justify-center h-16">
                         <Image 
-                          src="https://i.imgur.com/4FXMidT.png" 
+                          src="https://i.ibb.co/v67xwCzR/x.jpg" 
                           alt="Mixx by Yas" 
                           width={120}
                           height={48}
