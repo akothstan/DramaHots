@@ -1,12 +1,5 @@
 {
-  "buildCommand": "npm run build",
-  "outputDirectory": ".next",
   "framework": "nextjs",
-  "functions": {
-    "src/app/api/**/*.ts": {
-      "runtime": "nodejs18.x"
-    }
-  },
   "headers": [
     {
       "source": "/manifest.json",
@@ -55,14 +48,5 @@
         }
       ]
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/gateway",
-      "destination": "https://your-gateway-server.vercel.app/api/gateway"
-    }
-  ],
-  "env": {
-    "NODE_ENV": "production"
-  }
+  ]
 }
