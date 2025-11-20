@@ -22,13 +22,29 @@ export default function PWAInstaller() {
     // Register service worker
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker
-        .register('/sw.js')
+        .register('/sw.js', {
+          scope: '/',
+        })
         .then((registration) => {
-          console.log('SW registered: ', registration);
+          console.log('✅ Service Worker registered successfully:', registration);
+          
+          // Check for updates
+          registration.addEventListener('updatefound', () => {
+            const newWorker = registration.installing;
+            if (newWorker) {
+              newWorker.addEventListener('statechange', () => {
+                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                  console.log('New service worker available');
+                }
+              });
+            }
+          });
         })
         .catch((registrationError) => {
-          console.log('SW registration failed: ', registrationError);
+          console.error('❌ Service Worker registration failed:', registrationError);
         });
+    } else {
+      console.warn('⚠️ Service Workers are not supported in this browser');
     }
 
     // Check if app is already installed
