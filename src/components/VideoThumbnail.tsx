@@ -47,18 +47,22 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
-  // Determine if thumbnailUrl is actually a video URL
+  // Determine if thumbnailUrl is actually a video URL or image URL
   const thumbnailIsVideo = thumbnailUrl ? isVideoUrl(thumbnailUrl) : false;
   const thumbnailIsImage = thumbnailUrl ? isImageUrl(thumbnailUrl) : false;
 
   // Get Google Drive file ID and create video URL
   const fileId = extractGoogleDriveFileId(videoUrl);
-  const videoSrc = fileId 
+  const googleDriveVideoSrc = fileId 
     ? `https://drive.google.com/uc?export=download&id=${fileId}`
-    : videoUrl;
+    : null;
 
-  // If thumbnailUrl is a video URL, use it as video source
-  const actualVideoSrc = thumbnailIsVideo ? thumbnailUrl! : videoSrc;
+  // Priority: 1. Google Drive video URL, 2. videoUrl if it's a direct video, 3. thumbnailUrl if it's a video
+  const actualVideoSrc = googleDriveVideoSrc || 
+                         (videoUrl && isVideoUrl(videoUrl) ? videoUrl : null) ||
+                         (thumbnailIsVideo ? thumbnailUrl! : null);
+  
+  // Thumbnail image URL (only if it's actually an image)
   const actualThumbnailUrl = thumbnailIsImage ? thumbnailUrl : undefined;
 
   // Try to play video when component mounts
@@ -94,22 +98,8 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
     setUseVideo(false);
   };
 
-  // If we have an image thumbnail URL and video failed or user prefers image, show image
-  if (actualThumbnailUrl && (!useVideo || videoError)) {
-    return (
-      <img
-        src={actualThumbnailUrl}
-        alt={alt}
-        className={className}
-        onError={(e) => {
-          // If image also fails, show fallback
-          e.currentTarget.style.display = 'none';
-        }}
-      />
-    );
-  }
-
   // Try video thumbnail first (if we have a video source and video hasn't errored)
+  // Always prioritize video from Google Drive URL
   if (useVideo && !videoError && actualVideoSrc) {
     const isHLS = actualVideoSrc.includes('.m3u8');
     
@@ -153,6 +143,21 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
           />
         )}
       </>
+    );
+  }
+
+  // If we have an image thumbnail URL and video failed, show image as fallback
+  if (actualThumbnailUrl && videoError) {
+    return (
+      <img
+        src={actualThumbnailUrl}
+        alt={alt}
+        className={className}
+        onError={(e) => {
+          // If image also fails, show fallback
+          e.currentTarget.style.display = 'none';
+        }}
+      />
     );
   }
 
