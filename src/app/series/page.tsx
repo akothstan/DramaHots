@@ -106,7 +106,7 @@ export default function SeriesPage() {
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-12 pr-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus-ring"
-                    placeholder="Search series..."
+                    placeholder={t('searchSeries')}
                   />
                 </div>
                 <div className="flex gap-2">

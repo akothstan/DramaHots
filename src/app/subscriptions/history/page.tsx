@@ -197,10 +197,7 @@ Thank you for using RahaPremium!
                       {t('paymentNotActivated')}
                     </h3>
                     <p className="text-dark-300 text-sm mb-4">
-                      {language === 'sw' 
-                        ? 'Kama umefanya malipo lakini michango yako haijawashwa, tafadhali wasiliana na msimamizi kupitia WhatsApp. Utahitaji kushiriki risiti yako ya malipo.'
-                        : 'If you have made a payment but your subscription has not been activated, please contact the admin via WhatsApp. You will need to share your payment receipt.'
-                      }
+                      {t('paymentNotActivatedMessage')}
                     </p>
                     <WhatsAppButton 
                       variant="payment" 
@@ -224,7 +221,7 @@ Thank you for using RahaPremium!
               ) : (
                 payments.map((payment, index) => (
                   <motion.div
-                    key={payment.id}
+                    key={payment.id || `payment-${index}-${payment.createdAt?.getTime() || Date.now()}`}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.1 }}
@@ -237,10 +234,10 @@ Thank you for using RahaPremium!
                         </div>
                         <div>
                           <h3 className="text-lg font-semibold text-dark-100">
-                            {payment.packageType} Package
+                            {payment.packageType ? `${payment.packageType} Package` : payment.gameId ? 'Game Payment' : 'Payment'}
                           </h3>
                           <p className="text-dark-400 text-sm">
-                            {new Date(payment.createdAt).toLocaleDateString('en-GB')}
+                            {payment.createdAt ? new Date(payment.createdAt).toLocaleDateString('en-GB') : 'N/A'}
                           </p>
                         </div>
                       </div>
@@ -268,7 +265,7 @@ Thank you for using RahaPremium!
                     {payment.isManuallyCompleted && (
                       <div className="mb-4 p-3 bg-blue-500/20 border border-blue-500/50 rounded-lg">
                         <p className="text-blue-400 text-sm">
-                          ✓ Manually completed by admin
+                          ✓ {t('manuallyCompletedByAdmin')}
                         </p>
                       </div>
                     )}
@@ -287,7 +284,7 @@ Thank you for using RahaPremium!
                         className="button-secondary text-sm px-4 py-2 flex items-center space-x-2"
                       >
                         <Download size={16} />
-                        <span>Download Receipt</span>
+                        <span>{t('downloadReceipt')}</span>
                       </button>
                     </div>
                   </motion.div>
@@ -312,7 +309,7 @@ Thank you for using RahaPremium!
               ) : (
                 subscriptions.map((subscription, index) => (
                   <motion.div
-                    key={subscription.id}
+                    key={subscription.id || `subscription-${index}-${subscription.createdAt?.getTime() || Date.now()}`}
                     initial={{ opacity: 0, y: 20 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: index * 0.1 }}
@@ -347,7 +344,7 @@ Thank you for using RahaPremium!
                         <p className={`text-sm font-medium ${
                           subscription.isActive ? 'text-green-400' : 'text-gray-400'
                         }`}>
-                          {subscription.isActive ? 'Active' : 'Expired'}
+                          {subscription.isActive ? t('active') : t('expired')}
                         </p>
                       </div>
                     </div>

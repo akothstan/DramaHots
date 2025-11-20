@@ -3,8 +3,11 @@ import { Inter } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '@/contexts/LanguageContext';
 import { AuthProvider } from '@/contexts/AuthContext';
+import { PlatformControlProvider } from '@/contexts/PlatformControlContext';
+import { ThemeProvider } from '@/contexts/ThemeContext';
 import PWAInstaller from '@/components/PWAInstaller';
 import { AuthLoading } from '@/components/AuthLoading';
+import MaintenanceGate from '@/components/MaintenanceGate';
 
 const inter = Inter({ subsets: ['latin'] });
 
@@ -43,28 +46,51 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="sw" className="dark" data-scroll-behavior="smooth">
+    <html lang="sw" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+              (function() {
+                const theme = localStorage.getItem('theme') || 'dark';
+                const getSystemTheme = () => {
+                  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+                };
+                const resolvedTheme = theme === 'system' ? getSystemTheme() : theme;
+                document.documentElement.classList.add(resolvedTheme);
+              })();
+            `,
+          }}
+        />
+        <link rel="manifest" href="/manifest.json" />
         <link rel="icon" href="/logo.png" type="image/png" />
         <link rel="shortcut icon" href="/logo.png" type="image/png" />
+        <link rel="apple-touch-icon" href="/icon-192x192.png" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="RahaPremium" />
         <meta name="application-name" content="RahaPremium" />
         <meta name="msapplication-TileColor" content="#1e40af" />
+        <meta name="msapplication-TileImage" content="/icon-192x192.png" />
         <meta name="theme-color" content="#1e40af" />
       </head>
       <body className={`${inter.className} antialiased`}>
-        <LanguageProvider>
-          <AuthProvider>
-            <AuthLoading />
-            <div className="min-h-screen bg-main-gradient">
-              {children}
-            </div>
-            <PWAInstaller />
-          </AuthProvider>
-        </LanguageProvider>
+        <ThemeProvider>
+          <LanguageProvider>
+            <PlatformControlProvider>
+              <AuthProvider>
+                <AuthLoading />
+                <MaintenanceGate>
+                  <div className="min-h-screen bg-main-gradient">
+                    {children}
+                  </div>
+                </MaintenanceGate>
+                <PWAInstaller />
+              </AuthProvider>
+            </PlatformControlProvider>
+          </LanguageProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

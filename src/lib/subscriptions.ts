@@ -230,6 +230,39 @@ export const hasAccessToContent = (
   return hasRequiredPackage;
 };
 
+// Check game-specific access (checks both subscription and individual game access)
+export const hasAccessToGame = async (
+  user: User | null,
+  gameId: string,
+  requiredPackages: SubscriptionPackage[]
+): Promise<boolean> => {
+  if (!user) {
+    return false;
+  }
+
+  // First check if user has individual game access
+  try {
+    const { getUserGameAccess } = await import('./games');
+    const accessResult = await getUserGameAccess(user.uid, gameId);
+    
+    if (accessResult.success && accessResult.data) {
+      const access = accessResult.data;
+      const now = new Date();
+      
+      // Check if game access is active and not expired
+      if (access.isActive && access.endDate > now) {
+        console.log('User has active game-specific access:', { gameId, endDate: access.endDate });
+        return true;
+      }
+    }
+  } catch (error) {
+    console.error('Error checking game access:', error);
+  }
+
+  // Fallback to subscription-based access (for backward compatibility)
+  return hasAccessToContent(user, requiredPackages);
+};
+
 export const getUserSubscriptionStatus = (user: User | null): {
   isActive: boolean;
   packageType?: SubscriptionPackage;
@@ -267,7 +300,8 @@ export const initiatePayment = async (
     phoneNumber,
     status: 'pending',
     createdAt: new Date(),
-    isManuallyCompleted: false
+    isManuallyCompleted: false,
+    paymentType: 'subscription'
   };
 
   // Add to Firestore
@@ -332,6 +366,87 @@ export const initiatePayment = async (
   }
 };
 
+// Game payment integration with ZenoPay
+export const initiateGamePayment = async (
+  user: User,
+  gameId: string,
+  phoneNumber: string,
+  amount: number
+): Promise<PaymentRequest> => {
+  const paymentRequest: Omit<PaymentRequest, 'id'> = {
+    userId: user.uid,
+    gameId,
+    amount,
+    phoneNumber,
+    status: 'pending',
+    createdAt: new Date(),
+    isManuallyCompleted: false,
+    paymentType: 'game'
+  };
+
+  // Add to Firestore
+  const docRef = await addDoc(collection(db, 'payments'), {
+    ...paymentRequest,
+    createdAt: Timestamp.fromDate(paymentRequest.createdAt)
+  });
+
+  const payment: PaymentRequest = {
+    ...paymentRequest,
+    id: docRef.id
+  };
+
+  // Add payment to user's payment history immediately
+  const userRef = doc(db, 'users', user.uid);
+  const updatedPaymentHistory = [...(user.paymentHistory || []), payment];
+  
+  await updateDoc(userRef, {
+    paymentHistory: updatedPaymentHistory.map(p => ({
+      ...p,
+      createdAt: p.createdAt instanceof Date ? Timestamp.fromDate(p.createdAt) : p.createdAt,
+      completedAt: p.completedAt instanceof Date ? Timestamp.fromDate(p.completedAt) : (p.completedAt || null),
+    }))
+  });
+  
+  console.log('Game payment added to user payment history');
+
+  // Call the game payment API to initiate real ZenoPay payment
+  try {
+    const response = await fetch('/api/payment/initiate-game', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        gameId,
+        amount,
+        phoneNumber
+      })
+    });
+
+    const result = await response.json();
+
+    if (result.success) {
+      // Update payment with order ID and USSD code
+      await updateDoc(doc(db, 'payments', payment.id), {
+        orderId: result.orderId,
+        ussdCode: result.ussdCode || '*150*00#',
+        status: 'pending'
+      });
+
+      return {
+        ...payment,
+        orderId: result.orderId,
+        ussdCode: result.ussdCode || '*150*00#'
+      };
+    } else {
+      throw new Error(result.message || 'Game payment initiation failed');
+    }
+  } catch (error) {
+    console.error('Game payment initiation error:', error);
+    throw error;
+  }
+};
+
 // Check payment status with ZenoPay
 export const checkPaymentStatus = async (orderId: string): Promise<{
   status: 'success' | 'error';
@@ -375,7 +490,7 @@ export const completePayment = async (
 
   console.log('Payment status updated to completed');
 
-  // Get payment details and process subscription
+  // Get payment details and process subscription or game access
   const paymentDoc = await getDoc(paymentRef);
   
   if (paymentDoc.exists()) {
@@ -453,9 +568,63 @@ export const completePayment = async (
       
       console.log('Payment added to user payment history');
       
-      // Process the subscription
-      const newSubscription = await processSubscription(user, payment.packageType, paymentId, isManuallyCompleted, completedBy);
-      console.log('Subscription processed successfully:', newSubscription);
+      // Check if this is a game payment or subscription payment
+      if (payment.paymentType === 'game' || payment.gameId) {
+        // Process game access
+        console.log('Processing game payment:', { gameId: payment.gameId });
+        if (!payment.gameId) {
+          throw new Error('Game ID is required for game payments');
+        }
+        
+        // Import game access functions
+        const { createGameAccess } = await import('./games');
+        
+        // Get the game to determine duration based on required package
+        const { getGameById } = await import('./games');
+        const gameResult = await getGameById(payment.gameId);
+        
+        if (!gameResult.success || !gameResult.data) {
+          throw new Error('Game not found');
+        }
+        
+        const game = gameResult.data;
+        
+        // Determine duration based on the highest required package
+        // Use the package duration from SUBSCRIPTION_PACKAGES
+        let durationDays = 3; // Default to FEDHA duration
+        if (game.requiredPackages && game.requiredPackages.length > 0) {
+          // Get the highest package (last in hierarchy)
+          const hierarchy = getPackageHierarchy();
+          const highestPackage = game.requiredPackages.reduce((highest, pkg) => {
+            const highestIndex = hierarchy.indexOf(highest);
+            const currentIndex = hierarchy.indexOf(pkg);
+            return currentIndex > highestIndex ? pkg : highest;
+          }, game.requiredPackages[0]);
+          
+          durationDays = SUBSCRIPTION_PACKAGES[highestPackage].days;
+        }
+        
+        // Create game access
+        const accessResult = await createGameAccess(
+          user.uid,
+          payment.gameId,
+          paymentId,
+          durationDays
+        );
+        
+        if (!accessResult.success) {
+          throw new Error(accessResult.error || 'Failed to create game access');
+        }
+        
+        console.log('Game access created successfully:', accessResult.id);
+      } else if (payment.packageType) {
+        // Process the subscription
+        const newSubscription = await processSubscription(user, payment.packageType, paymentId, isManuallyCompleted, completedBy);
+        console.log('Subscription processed successfully:', newSubscription);
+      } else {
+        console.error('Invalid payment - no package type or game ID');
+        throw new Error('Invalid payment type');
+      }
     } else {
       console.error('User document not found for payment:', payment.userId);
       throw new Error('User not found');

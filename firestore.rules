@@ -6,5 +6,26 @@ service cloud.firestore {
     match /{document=**} {
       allow read, write: if true;
     }
+    
+    // Feedback collection rules
+    match /feedbacks/{feedbackId} {
+      // Anyone can read feedbacks (visible to all users)
+      allow read: if true;
+      
+      // Authenticated users can create feedbacks
+      allow create: if request.auth != null;
+      
+      // Users can update their own feedbacks, admins can update any
+      allow update: if request.auth != null && (
+        request.auth.uid == resource.data.userId ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+      
+      // Users can delete their own feedbacks, admins can delete any
+      allow delete: if request.auth != null && (
+        request.auth.uid == resource.data.userId ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
   }
 }

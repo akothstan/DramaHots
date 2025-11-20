@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Home, Film, Tv, BookOpen, CreditCard, Settings, Shield, AlertTriangle } from 'lucide-react';
+import { X, Home, Film, Tv, BookOpen, CreditCard, Settings, Shield, AlertTriangle, Gamepad2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
@@ -14,14 +14,19 @@ interface SideMenuProps {
 
 export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
   const { t } = useLanguage();
-  const { user, adminUser } = useAuth();
+  const { user, adminUser, loading: authLoading } = useAuth();
+
+  // Determine if adult content icon should be visible
+  // Only show when auth has finished loading AND user has verified age (to prevent flicker)
+  const shouldShowAdultIcon = !authLoading && user && user.isAdult;
 
   const menuItems = [
     { icon: Home, label: t('home'), href: '/' },
     { icon: Film, label: t('movies'), href: '/movies' },
     { icon: Tv, label: t('series'), href: '/series' },
     { icon: BookOpen, label: t('stories'), href: '/stories' },
-    { icon: AlertTriangle, label: t('adultContent'), href: '/adult', adultOnly: true, warning: true },
+    { icon: Gamepad2, label: t('games'), href: '/games' },
+    ...(shouldShowAdultIcon ? [{ icon: AlertTriangle, label: t('adultContent'), href: '/adult', adultOnly: true, warning: true }] : []),
     { icon: CreditCard, label: t('subscriptions'), href: '/subscriptions' },
     { icon: Shield, label: t('admin'), href: '/admin', adminOnly: true },
     { icon: Settings, label: t('settings'), href: '/settings' },
@@ -81,13 +86,10 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
                       return null;
                     }
 
-                    // Skip adult content if user hasn't verified age
-                    if (item.adultOnly && (!user || !user.isAdult)) {
-                      return null;
-                    }
+                    // Adult content items are already filtered out in menuItems array, so no need to check here
 
                     // For protected routes, redirect to auth if not logged in
-                    const isProtectedRoute = ['/movies', '/series', '/stories', '/subscriptions', '/settings'].includes(item.href);
+                    const isProtectedRoute = ['/movies', '/series', '/stories', '/games', '/subscriptions', '/settings'].includes(item.href);
                     const shouldRedirectToAuth = isProtectedRoute && !user && !adminUser;
 
                     return (

@@ -258,7 +258,7 @@ export default function AdultContentPage() {
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-dark-400" size={20} />
                   <input
                     type="text"
-                    placeholder="Search adult content..."
+                    placeholder={t('searchAdultContent')}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="w-full pl-10 pr-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
@@ -275,7 +275,7 @@ export default function AdultContentPage() {
                         : 'bg-dark-800 text-dark-300 hover:bg-dark-700'
                     }`}
                   >
-                    All Genres
+                    {t('allGenres')}
                   </button>
                   {getAllGenres().map((genre) => (
                     <button
@@ -492,75 +492,119 @@ export default function AdultContentPage() {
         </div>
 
         {/* Age Verification Modal */}
-        {showAgeVerification && (
-          <div className="modal-overlay">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="modal-content max-w-md"
-            >
-              <div className="text-center mb-6">
-                <div className="w-16 h-16 bg-red-gradient rounded-full flex items-center justify-center mx-auto mb-4">
-                  <Calendar size={32} className="text-white" />
-                </div>
-                <h3 className="text-xl font-bold text-dark-100 mb-2">
-                  Age Verification
-                </h3>
-                <p className="text-dark-400 text-sm">
-                  Please confirm your date of birth to access adult content
-                </p>
-              </div>
-
-              {ageVerificationError && (
-                <div className="mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-lg text-red-400 text-sm">
-                  {ageVerificationError}
-                </div>
-              )}
-
-              <div className="space-y-4 mb-6">
-                <div>
-                  <label className="form-label">
-                    Date of Birth
-                  </label>
-                  <input
-                    type="date"
-                    value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
-                    className="form-input"
-                    max={new Date().toISOString().split('T')[0]}
-                    required
-                  />
-                </div>
-
-                <div className="p-4 bg-yellow-500/20 border border-yellow-500/50 rounded-lg">
-                  <div className="flex items-start space-x-2">
-                    <AlertTriangle size={16} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-                    <p className="text-yellow-400 text-xs">
-                      By proceeding, you confirm that you are 18 years or older and 
-                      wish to view adult content. This information is used solely 
-                      for age verification purposes.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex space-x-3">
+        <AnimatePresence>
+          {showAgeVerification && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                transition={{ type: "spring", duration: 0.5 }}
+                className="relative w-full max-w-md glass-effect rounded-2xl overflow-hidden shadow-2xl border border-red-500/30"
+              >
+                {/* Decorative gradient background */}
+                <div className="absolute inset-0 bg-gradient-to-br from-red-500/10 via-pink-500/10 to-orange-500/10"></div>
+                
+                {/* Close button */}
                 <button
                   onClick={closeAgeVerification}
-                  className="button-secondary flex-1"
+                  className="absolute top-4 right-4 z-10 w-8 h-8 flex items-center justify-center rounded-full bg-dark-800/80 hover:bg-dark-700 text-dark-300 hover:text-white transition-all duration-200"
                 >
-                  Cancel
+                  <X size={18} />
                 </button>
-                <button
-                  onClick={handleAgeVerification}
-                  className="button-primary flex-1"
-                >
-                  Verify Age
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
+
+                <div className="relative z-10 p-6 sm:p-8">
+                  {/* Header */}
+                  <div className="text-center mb-6">
+                    <motion.div
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ delay: 0.2, type: "spring" }}
+                      className="w-20 h-20 bg-gradient-to-br from-red-500 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4 shadow-lg shadow-red-500/30"
+                    >
+                      <Shield size={36} className="text-white" />
+                    </motion.div>
+                    <h3 className="text-2xl font-bold text-gradient mb-2">
+                      {t('ageVerificationRequired')}
+                    </h3>
+                    <p className="text-dark-300 text-sm">
+                      {t('ageVerificationDescription')}
+                    </p>
+                  </div>
+
+                  {/* Error Message */}
+                  {ageVerificationError && (
+                    <motion.div
+                      initial={{ opacity: 0, y: -10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      className="mb-4 p-4 bg-red-500/20 border border-red-500/50 rounded-lg"
+                    >
+                      <div className="flex items-start space-x-2">
+                        <XCircle size={18} className="text-red-400 flex-shrink-0 mt-0.5" />
+                        <p className="text-red-400 text-sm">{ageVerificationError}</p>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {/* Form */}
+                  <div className="space-y-5 mb-6">
+                    <div>
+                      <label className="block text-sm font-medium text-dark-200 mb-2">
+                        {t('dateOfBirth') || 'Date of Birth'}
+                      </label>
+                      <input
+                        type="date"
+                        value={birthDate}
+                        onChange={(e) => setBirthDate(e.target.value)}
+                        className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-500 focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent transition-all duration-200"
+                        max={new Date().toISOString().split('T')[0]}
+                        required
+                      />
+                    </div>
+
+                    {/* Warning Notice */}
+                    <motion.div
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      transition={{ delay: 0.3 }}
+                      className="p-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border border-yellow-500/50 rounded-lg"
+                    >
+                      <div className="flex items-start space-x-3">
+                        <AlertTriangle size={20} className="text-yellow-400 flex-shrink-0 mt-0.5" />
+                        <div>
+                          <p className="text-yellow-300 text-sm font-medium mb-1">
+                            Important Notice
+                          </p>
+                          <p className="text-yellow-200/90 text-xs leading-relaxed">
+                            By proceeding, you confirm that you are 18 years or older and 
+                            wish to view adult content. This information is used solely 
+                            for age verification purposes and will be kept confidential.
+                          </p>
+                        </div>
+                      </div>
+                    </motion.div>
+                  </div>
+
+                  {/* Action Buttons */}
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <button
+                      onClick={closeAgeVerification}
+                      className="flex-1 px-6 py-3 bg-dark-800 hover:bg-dark-700 text-dark-200 rounded-lg font-medium transition-all duration-200 border border-dark-600 hover:border-dark-500"
+                    >
+                      {t('cancel') || 'Cancel'}
+                    </button>
+                    <button
+                      onClick={handleAgeVerification}
+                      className="flex-1 px-6 py-3 bg-gradient-to-r from-red-500 to-pink-600 hover:from-red-600 hover:to-pink-700 text-white rounded-lg font-medium transition-all duration-200 shadow-lg shadow-red-500/30 hover:shadow-red-500/50"
+                    >
+                      {t('verifyAge') || 'Verify Age'}
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
       </MainLayout>
     </ProtectedRoute>
   );

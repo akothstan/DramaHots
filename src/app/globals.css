@@ -12,6 +12,10 @@
   @apply bg-dark-800;
 }
 
+html.light ::-webkit-scrollbar-track {
+  background-color: #e2e8f0;
+}
+
 ::-webkit-scrollbar-thumb {
   @apply bg-primary-600 rounded-full;
 }
@@ -28,6 +32,105 @@ html {
 body {
   @apply bg-main-gradient text-dark-50 font-sans antialiased;
   min-height: 100vh;
+}
+
+/* Light theme overrides */
+html.light body {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
+  color: #1e293b;
+}
+
+html.light .glass-effect {
+  background: rgba(255, 255, 255, 0.9);
+  border-color: rgba(203, 213, 225, 0.5);
+}
+
+html.light .text-dark-100 {
+  color: #0f172a;
+}
+
+html.light .text-dark-200 {
+  color: #1e293b;
+}
+
+html.light .text-dark-300 {
+  color: #334155;
+}
+
+html.light .text-dark-400 {
+  color: #64748b;
+}
+
+html.light .text-dark-500 {
+  color: #94a3b8;
+}
+
+html.light .text-dark-600 {
+  color: #cbd5e1;
+}
+
+html.light .bg-dark-800 {
+  background-color: #f1f5f9;
+}
+
+html.light .bg-dark-700 {
+  background-color: #e2e8f0;
+}
+
+html.light .bg-dark-900 {
+  background-color: #ffffff;
+}
+
+html.light .border-dark-600 {
+  border-color: #cbd5e1;
+}
+
+html.light .border-dark-700 {
+  border-color: #e2e8f0;
+}
+
+html.light .bg-dark-600 {
+  background-color: #cbd5e1;
+}
+
+html.light .bg-dark-500 {
+  background-color: #94a3b8;
+}
+
+html.light .hover\:bg-dark-800:hover {
+  background-color: #f1f5f9;
+}
+
+html.light .hover\:bg-dark-700:hover {
+  background-color: #e2e8f0;
+}
+
+html.light .hover\:bg-dark-600:hover {
+  background-color: #cbd5e1;
+}
+
+html.light .hover\:text-dark-100:hover {
+  color: #0f172a;
+}
+
+html.light .hover\:text-dark-200:hover {
+  color: #1e293b;
+}
+
+html.light .hover\:border-dark-500:hover {
+  border-color: #94a3b8;
+}
+
+html.light .hover\:border-dark-600:hover {
+  border-color: #cbd5e1;
+}
+
+html.light .bg-main-gradient {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
+}
+
+html.light .min-h-screen {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%);
 }
 
 /* Custom utilities */
@@ -53,6 +156,17 @@ body {
 
 .button-secondary {
   @apply bg-dark-800 text-dark-100 font-semibold py-3 px-6 rounded-lg border border-dark-600 transition-all duration-300 hover:bg-dark-700 hover:border-dark-500 active:scale-95;
+}
+
+html.light .button-secondary {
+  background-color: #f1f5f9;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+html.light .button-secondary:hover {
+  background-color: #e2e8f0;
+  border-color: #94a3b8;
 }
 
 .button-danger {
@@ -371,9 +485,21 @@ body {
   @apply text-dark-400 hover:text-dark-200;
 }
 
+html.light .mobile-nav-item:not(.active) {
+  color: #64748b;
+}
+
+html.light .mobile-nav-item:not(.active):hover {
+  color: #1e293b;
+}
+
 /* Header styles */
 .header-mobile {
   @apply fixed top-0 left-0 right-0 z-40 glass-effect border-b border-dark-700/50 safe-area-top;
+}
+
+html.light .header-mobile {
+  border-bottom-color: rgba(203, 213, 225, 0.5);
 }
 
 /* Content spacing for fixed header and navigation */
@@ -399,13 +525,36 @@ body {
   @apply w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus-ring transition-colors duration-200;
 }
 
+html.light .form-input {
+  background-color: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+html.light .form-input::placeholder {
+  color: #94a3b8;
+}
+
+html.light .form-input:focus {
+  border-color: #3b82f6;
+  background-color: #ffffff;
+}
+
 .form-label {
   @apply block text-sm font-medium text-dark-200 mb-2;
+}
+
+html.light .form-label {
+  color: #1e293b;
 }
 
 /* Modal styles */
 .modal-overlay {
   @apply fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm;
+}
+
+html.light .modal-overlay {
+  background-color: rgba(0, 0, 0, 0.5);
 }
 
 .modal-content {
@@ -675,4 +824,337 @@ body {
 
 .auto-scroll-container:hover .auto-scroll-indicator::after {
   animation-play-state: paused;
+}
+
+/* Comprehensive Light Theme Overrides for Tailwind Utility Classes */
+html.light [class*="bg-dark-"] {
+  /* These will be overridden by more specific selectors below */
+}
+
+html.light [class*="text-dark-"] {
+  /* These will be overridden by more specific selectors below */
+}
+
+html.light [class*="border-dark-"] {
+  /* These will be overridden by more specific selectors below */
+}
+
+/* More specific overrides using attribute selectors */
+html.light [class~="bg-dark-50"] { background-color: #f8fafc !important; }
+html.light [class~="bg-dark-100"] { background-color: #f1f5f9 !important; }
+html.light [class~="bg-dark-200"] { background-color: #e2e8f0 !important; }
+html.light [class~="bg-dark-300"] { background-color: #cbd5e1 !important; }
+html.light [class~="bg-dark-400"] { background-color: #94a3b8 !important; }
+html.light [class~="bg-dark-500"] { background-color: #64748b !important; }
+html.light [class~="bg-dark-600"] { background-color: #cbd5e1 !important; }
+html.light [class~="bg-dark-700"] { background-color: #e2e8f0 !important; }
+html.light [class~="bg-dark-800"] { background-color: #f1f5f9 !important; }
+html.light [class~="bg-dark-900"] { background-color: #ffffff !important; }
+html.light [class~="bg-dark-950"] { background-color: #ffffff !important; }
+
+html.light [class~="text-dark-50"] { color: #0f172a !important; }
+html.light [class~="text-dark-100"] { color: #0f172a !important; }
+html.light [class~="text-dark-200"] { color: #1e293b !important; }
+html.light [class~="text-dark-300"] { color: #334155 !important; }
+html.light [class~="text-dark-400"] { color: #64748b !important; }
+html.light [class~="text-dark-500"] { color: #475569 !important; }
+html.light [class~="text-dark-600"] { color: #334155 !important; }
+html.light [class~="text-dark-700"] { color: #1e293b !important; }
+html.light [class~="text-dark-800"] { color: #0f172a !important; }
+html.light [class~="text-dark-900"] { color: #020617 !important; }
+html.light [class~="text-dark-950"] { color: #020617 !important; }
+
+html.light [class~="border-dark-50"] { border-color: #f8fafc !important; }
+html.light [class~="border-dark-100"] { border-color: #f1f5f9 !important; }
+html.light [class~="border-dark-200"] { border-color: #e2e8f0 !important; }
+html.light [class~="border-dark-300"] { border-color: #cbd5e1 !important; }
+html.light [class~="border-dark-400"] { border-color: #94a3b8 !important; }
+html.light [class~="border-dark-500"] { border-color: #64748b !important; }
+html.light [class~="border-dark-600"] { border-color: #cbd5e1 !important; }
+html.light [class~="border-dark-700"] { border-color: #e2e8f0 !important; }
+html.light [class~="border-dark-800"] { border-color: #f1f5f9 !important; }
+html.light [class~="border-dark-900"] { border-color: #ffffff !important; }
+html.light [class~="border-dark-950"] { border-color: #ffffff !important; }
+
+/* Hover states */
+html.light [class~="hover:bg-dark-800"]:hover { background-color: #f1f5f9 !important; }
+html.light [class~="hover:bg-dark-700"]:hover { background-color: #e2e8f0 !important; }
+html.light [class~="hover:bg-dark-600"]:hover { background-color: #cbd5e1 !important; }
+html.light [class~="hover:text-dark-100"]:hover { color: #0f172a !important; }
+html.light [class~="hover:text-dark-200"]:hover { color: #1e293b !important; }
+html.light [class~="hover:border-dark-500"]:hover { border-color: #94a3b8 !important; }
+html.light [class~="hover:border-dark-600"]:hover { border-color: #cbd5e1 !important; }
+
+/* Theme switcher dropdown light theme */
+html.light .glass-effect {
+  background: rgba(255, 255, 255, 0.95);
+  border-color: rgba(203, 213, 225, 0.5);
+}
+
+html.light [class*="bg-primary-500/20"] {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+}
+
+/* Primary color text overrides for light mode */
+html.light [class~="text-primary-50"] { color: #1e40af !important; }
+html.light [class~="text-primary-100"] { color: #1e40af !important; }
+html.light [class~="text-primary-200"] { color: #2563eb !important; }
+html.light [class~="text-primary-300"] { color: #3b82f6 !important; }
+html.light [class~="text-primary-400"] { color: #3b82f6 !important; }
+html.light [class*="text-primary-400"] { color: #3b82f6 !important; }
+html.light [class~="text-primary-500"] { color: #2563eb !important; }
+html.light [class~="text-primary-600"] { color: #1d4ed8 !important; }
+html.light [class~="text-primary-700"] { color: #1e40af !important; }
+html.light [class~="text-primary-800"] { color: #1e3a8a !important; }
+html.light [class~="text-primary-900"] { color: #172554 !important; }
+html.light [class~="text-primary-950"] { color: #172554 !important; }
+
+/* Accent color text overrides for light mode */
+html.light [class~="text-accent-50"] { color: #a21caf !important; }
+html.light [class~="text-accent-100"] { color: #a21caf !important; }
+html.light [class~="text-accent-200"] { color: #c026d3 !important; }
+html.light [class~="text-accent-300"] { color: #c026d3 !important; }
+html.light [class~="text-accent-400"] { color: #d946ef !important; }
+html.light [class~="text-accent-500"] { color: #c026d3 !important; }
+html.light [class~="text-accent-600"] { color: #a21caf !important; }
+html.light [class~="text-accent-700"] { color: #86198f !important; }
+html.light [class~="text-accent-800"] { color: #701a75 !important; }
+html.light [class~="text-accent-900"] { color: #4a044e !important; }
+html.light [class~="text-accent-950"] { color: #4a044e !important; }
+
+/* Red color text overrides for light mode (warnings, errors) */
+html.light [class~="text-red-50"] { color: #dc2626 !important; }
+html.light [class~="text-red-100"] { color: #dc2626 !important; }
+html.light [class~="text-red-200"] { color: #dc2626 !important; }
+html.light [class~="text-red-300"] { color: #dc2626 !important; }
+html.light [class~="text-red-400"] { color: #dc2626 !important; }
+html.light [class~="text-red-500"] { color: #dc2626 !important; }
+html.light [class~="text-red-600"] { color: #b91c1c !important; }
+html.light [class~="text-red-700"] { color: #991b1b !important; }
+html.light [class~="text-red-800"] { color: #7f1d1d !important; }
+html.light [class~="text-red-900"] { color: #7f1d1d !important; }
+html.light [class~="text-red-950"] { color: #450a0a !important; }
+
+/* Yellow/Orange color text overrides for light mode (warnings, notices) */
+html.light [class~="text-yellow-50"] { color: #ca8a04 !important; }
+html.light [class~="text-yellow-100"] { color: #ca8a04 !important; }
+html.light [class~="text-yellow-200"] { color: #ca8a04 !important; }
+html.light [class~="text-yellow-300"] { color: #ca8a04 !important; }
+html.light [class~="text-yellow-400"] { color: #ca8a04 !important; }
+html.light [class~="text-yellow-500"] { color: #eab308 !important; }
+html.light [class~="text-yellow-600"] { color: #ca8a04 !important; }
+html.light [class~="text-yellow-700"] { color: #a16207 !important; }
+html.light [class~="text-yellow-800"] { color: #854d0e !important; }
+html.light [class~="text-yellow-900"] { color: #713f12 !important; }
+html.light [class~="text-yellow-950"] { color: #422006 !important; }
+
+/* Orange color text overrides for light mode */
+html.light [class~="text-orange-50"] { color: #ea580c !important; }
+html.light [class~="text-orange-100"] { color: #ea580c !important; }
+html.light [class~="text-orange-200"] { color: #ea580c !important; }
+html.light [class~="text-orange-300"] { color: #ea580c !important; }
+html.light [class~="text-orange-400"] { color: #f97316 !important; }
+html.light [class~="text-orange-500"] { color: #ea580c !important; }
+html.light [class~="text-orange-600"] { color: #c2410c !important; }
+html.light [class~="text-orange-700"] { color: #9a3412 !important; }
+html.light [class~="text-orange-800"] { color: #7c2d12 !important; }
+html.light [class~="text-orange-900"] { color: #7c2d12 !important; }
+html.light [class~="text-orange-950"] { color: #431407 !important; }
+
+/* Green color text overrides for light mode */
+html.light [class~="text-green-50"] { color: #16a34a !important; }
+html.light [class~="text-green-100"] { color: #16a34a !important; }
+html.light [class~="text-green-200"] { color: #16a34a !important; }
+html.light [class~="text-green-300"] { color: #16a34a !important; }
+html.light [class~="text-green-400"] { color: #22c55e !important; }
+html.light [class~="text-green-500"] { color: #16a34a !important; }
+html.light [class~="text-green-600"] { color: #15803d !important; }
+html.light [class~="text-green-700"] { color: #15803d !important; }
+html.light [class~="text-green-800"] { color: #166534 !important; }
+html.light [class~="text-green-900"] { color: #14532d !important; }
+html.light [class~="text-green-950"] { color: #052e16 !important; }
+
+/* Blue color text overrides for light mode */
+html.light [class~="text-blue-50"] { color: #2563eb !important; }
+html.light [class~="text-blue-100"] { color: #2563eb !important; }
+html.light [class~="text-blue-200"] { color: #2563eb !important; }
+html.light [class~="text-blue-300"] { color: #3b82f6 !important; }
+html.light [class~="text-blue-400"] { color: #3b82f6 !important; }
+html.light [class~="text-blue-500"] { color: #2563eb !important; }
+html.light [class~="text-blue-600"] { color: #1d4ed8 !important; }
+html.light [class~="text-blue-700"] { color: #1e40af !important; }
+html.light [class~="text-blue-800"] { color: #1e3a8a !important; }
+html.light [class~="text-blue-900"] { color: #1e3a8a !important; }
+html.light [class~="text-blue-950"] { color: #172554 !important; }
+
+/* Gray color text overrides for light mode */
+html.light [class~="text-gray-50"] { color: #1e293b !important; }
+html.light [class~="text-gray-100"] { color: #1e293b !important; }
+html.light [class~="text-gray-200"] { color: #334155 !important; }
+html.light [class~="text-gray-300"] { color: #475569 !important; }
+html.light [class~="text-gray-400"] { color: #64748b !important; }
+html.light [class~="text-gray-500"] { color: #64748b !important; }
+html.light [class~="text-gray-600"] { color: #475569 !important; }
+html.light [class~="text-gray-700"] { color: #334155 !important; }
+html.light [class~="text-gray-800"] { color: #1e293b !important; }
+html.light [class~="text-gray-900"] { color: #0f172a !important; }
+html.light [class~="text-gray-950"] { color: #020617 !important; }
+
+/* Ensure icons are visible in light mode - override common icon colors */
+html.light svg[class*="text-primary-"] {
+  color: inherit !important;
+}
+
+html.light svg[class*="text-accent-"] {
+  color: inherit !important;
+}
+
+html.light svg[class*="text-red-"] {
+  color: inherit !important;
+}
+
+html.light svg[class*="text-yellow-"] {
+  color: inherit !important;
+}
+
+/* Fix for text with opacity in light mode */
+html.light [class*="text-yellow-200/90"] {
+  color: #ca8a04 !important;
+  opacity: 0.9;
+}
+
+html.light [class*="text-yellow-300"] {
+  color: #ca8a04 !important;
+}
+
+/* Ensure placeholder text is visible */
+html.light input::placeholder,
+html.light textarea::placeholder {
+  color: #94a3b8 !important;
+}
+
+html.light [class*="placeholder-dark-"]::placeholder {
+  color: #94a3b8 !important;
+}
+
+/* Additional fixes for maintenance and warning pages */
+html.light .bg-main-gradient {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 50%, #cbd5e1 100%) !important;
+}
+
+/* Ensure all text in glass-effect containers is visible */
+html.light .glass-effect {
+  color: #1e293b !important;
+}
+
+/* Only apply default color to elements without specific color classes */
+html.light .glass-effect p:not([class*="text-"]),
+html.light .glass-effect span:not([class*="text-"]),
+html.light .glass-effect div:not([class*="text-"]),
+html.light .glass-effect h1:not([class*="text-"]),
+html.light .glass-effect h2:not([class*="text-"]),
+html.light .glass-effect h3:not([class*="text-"]),
+html.light .glass-effect h4:not([class*="text-"]),
+html.light .glass-effect h5:not([class*="text-"]),
+html.light .glass-effect h6:not([class*="text-"]) {
+  color: inherit;
+}
+
+/* Fix for buttons with primary colors in light mode */
+html.light [class*="bg-primary-500/10"] {
+  background-color: rgba(59, 130, 246, 0.1) !important;
+}
+
+html.light [class*="bg-primary-500/40"] {
+  background-color: rgba(59, 130, 246, 0.3) !important;
+}
+
+html.light [class*="bg-primary-500/30"] {
+  background-color: rgba(59, 130, 246, 0.25) !important;
+}
+
+/* Fix for red background overlays in light mode */
+html.light [class*="bg-red-500/5"] {
+  background-color: rgba(239, 68, 68, 0.08) !important;
+}
+
+html.light [class*="bg-red-500/20"] {
+  background-color: rgba(239, 68, 68, 0.2) !important;
+}
+
+html.light [class*="bg-red-500/50"] {
+  background-color: rgba(239, 68, 68, 0.4) !important;
+}
+
+/* Fix for yellow/orange background overlays in light mode */
+html.light [class*="bg-yellow-500/20"] {
+  background-color: rgba(234, 179, 8, 0.15) !important;
+}
+
+html.light [class*="bg-yellow-500/50"] {
+  background-color: rgba(234, 179, 8, 0.3) !important;
+}
+
+html.light [class*="bg-orange-500/20"] {
+  background-color: rgba(249, 115, 22, 0.15) !important;
+}
+
+html.light [class*="bg-orange-500/50"] {
+  background-color: rgba(249, 115, 22, 0.3) !important;
+}
+
+/* Fix for blue background overlays in light mode */
+html.light [class*="bg-blue-500/20"] {
+  background-color: rgba(59, 130, 246, 0.15) !important;
+}
+
+html.light [class*="bg-blue-500/50"] {
+  background-color: rgba(59, 130, 246, 0.3) !important;
+}
+
+html.light [class*="bg-blue-600/20"] {
+  background-color: rgba(37, 99, 235, 0.15) !important;
+}
+
+html.light [class*="bg-blue-700/50"] {
+  background-color: rgba(30, 64, 175, 0.3) !important;
+}
+
+html.light [class*="bg-blue-900/20"] {
+  background-color: rgba(30, 58, 138, 0.15) !important;
+}
+
+/* Fix for green background overlays in light mode */
+html.light [class*="bg-green-500/20"] {
+  background-color: rgba(34, 197, 94, 0.15) !important;
+}
+
+html.light [class*="bg-green-500/50"] {
+  background-color: rgba(34, 197, 94, 0.3) !important;
+}
+
+html.light [class*="bg-green-600/20"] {
+  background-color: rgba(22, 163, 74, 0.15) !important;
+}
+
+/* Fix hover states for red colors */
+html.light [class~="hover:text-red-300"]:hover {
+  color: #dc2626 !important;
+}
+
+html.light [class~="hover:text-red-400"]:hover {
+  color: #dc2626 !important;
+}
+
+/* Ensure white text on colored backgrounds remains white */
+html.light .text-white {
+  color: #ffffff !important;
+}
+
+/* Fix for gradient text in light mode */
+html.light .text-gradient {
+  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Home, Users, Shield, Film, Tv, BookOpen, CreditCard, Settings, BarChart3, AlertCircle } from 'lucide-react';
+import { X, Home, Users, Shield, Film, Tv, BookOpen, CreditCard, Settings, BarChart3, AlertCircle, Gamepad2, MessageSquare } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
@@ -44,6 +44,12 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       description: 'Movies, series, and stories'
     },
     {
+      icon: Gamepad2,
+      label: 'Game Management',
+      href: '/admin/games',
+      description: 'Manage games and downloads'
+    },
+    {
       icon: CreditCard,
       label: 'Payment Management',
       href: '/admin/payments',
@@ -54,6 +60,12 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       label: 'Analytics',
       href: '/admin/analytics',
       description: 'Reports and insights'
+    },
+    {
+      icon: MessageSquare,
+      label: 'Community Feedback',
+      href: '/admin/feedback',
+      description: 'Manage user feedback and comments'
     },
     {
       icon: Settings,

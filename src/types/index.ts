@@ -12,6 +12,7 @@ export interface User {
   isAdult: boolean;
   subscriptionHistory: UserSubscription[];
   paymentHistory: PaymentRequest[];
+  gameAccesses?: GameAccess[]; // User's game access records
 }
 
 export interface UserSubscription {
@@ -59,6 +60,8 @@ export interface Movie {
   rating: number; // 1-5 stars
   cast: string[];
   director: string;
+  searchKeywords?: string[];
+  syncedAt?: Date | null;
 }
 
 export interface Series {
@@ -78,6 +81,8 @@ export interface Series {
   rating: number;
   cast: string[];
   seasons: Season[];
+  searchKeywords?: string[];
+  syncedAt?: Date | null;
 }
 
 export interface Season {
@@ -128,9 +133,40 @@ export interface Story {
   isActive: boolean;
   isAdult: boolean;
   rating: number;
+  searchKeywords?: string[];
+  syncedAt?: Date | null;
 }
 
 export type VideoQuality = 'SD' | 'HD' | 'FHD' | '4K';
+
+// Game types
+export interface Game {
+  id: string;
+  title: string;
+  description: string;
+  thumbnailUrl: string;
+  howToSetVideoLink: string; // Video link for "how to set" tutorial
+  downloadLink: string; // External download link
+  requiredPackages: SubscriptionPackage[]; // Required subscription packages to access game
+  createdAt: Date;
+  updatedAt: Date;
+  views: number;
+  isActive: boolean;
+  language: 'en' | 'sw';
+  genre?: string[];
+  searchKeywords?: string[];
+}
+
+export interface GameAccess {
+  id: string;
+  userId: string;
+  gameId: string;
+  paymentId: string;
+  startDate: Date;
+  endDate: Date;
+  isActive: boolean;
+  createdAt: Date;
+}
 
 // Admin types
 export interface AdminUser {
@@ -156,7 +192,8 @@ export type AdminPermission =
 export interface PaymentRequest {
   id: string;
   userId: string;
-  packageType: SubscriptionPackage;
+  packageType?: SubscriptionPackage; // Optional for game payments
+  gameId?: string; // For game payments
   amount: number;
   phoneNumber: string;
   status: PaymentStatus;
@@ -169,6 +206,7 @@ export interface PaymentRequest {
   completedAt?: Date;
   isManuallyCompleted: boolean;
   completedBy?: string; // admin uid who completed manually
+  paymentType?: 'subscription' | 'game'; // Type of payment (optional for backward compatibility)
 }
 
 export type PaymentStatus = 'pending' | 'completed' | 'failed' | 'cancelled';
@@ -219,4 +257,36 @@ export interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: string) => string;
+}
+
+// Feedback types
+export interface Feedback {
+  id: string;
+  userId: string;
+  userName: string; // Display name (not username - username is confidential)
+  userPhotoURL?: string | null;
+  content: string;
+  createdAt: Date;
+  updatedAt?: Date;
+  likes: string[]; // Array of user IDs who liked
+  loves: string[]; // Array of user IDs who loved
+  replies: FeedbackReply[];
+  isEdited: boolean;
+  isDeleted: boolean;
+}
+
+export interface FeedbackReply {
+  id: string;
+  feedbackId: string;
+  userId: string;
+  userName: string; // Display name (not username)
+  userPhotoURL?: string | null;
+  content: string;
+  createdAt: Date;
+  updatedAt?: Date;
+  likes: string[]; // Array of user IDs who liked
+  loves: string[]; // Array of user IDs who loved
+  isEdited: boolean;
+  isDeleted: boolean;
+  isAdmin?: boolean; // Whether the reply is from an admin
 }

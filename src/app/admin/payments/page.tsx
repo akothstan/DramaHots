@@ -4,6 +4,8 @@ import React, { useState, useEffect } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { usePlatformControls } from '@/contexts/PlatformControlContext';
 import { 
   CreditCard, 
   Search, 
@@ -45,6 +47,8 @@ interface Payment {
 
 export default function AdminPaymentsPage() {
   const { t } = useLanguage();
+  const { adminUser } = useAuth();
+  const { toggles: platformToggles, loading: platformToggleLoading } = usePlatformControls();
   const [payments, setPayments] = useState<Payment[]>([]);
   const [filteredPayments, setFilteredPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +58,15 @@ export default function AdminPaymentsPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+
+  const manualPaymentsEnabled = platformToggles.manualPayments;
+  const manualActionsDisabled = platformToggleLoading || !manualPaymentsEnabled;
+  const manualActionBlockedMessage = platformToggleLoading
+    ? 'Platform controls are syncing. Please try again shortly.'
+    : 'Manual payment approvals are disabled in System Settings.';
+  const manualBannerDescription = platformToggleLoading
+    ? 'Manual payment actions are temporarily paused while platform controls sync. Please try again in a moment.'
+    : 'Manual payment approvals are turned off in System Settings. Enable them to allow admins to complete or cancel payments manually.';
 
   // Load payments from database
   const loadPayments = async () => {
@@ -115,7 +128,17 @@ export default function AdminPaymentsPage() {
     setFilteredPayments(filtered);
   };
 
-  const handleCompletePayment = async (paymentId: string) => {
+  const handleCompletePayment = async (paymentId: string): Promise<boolean> => {
+    if (manualActionsDisabled) {
+      alert(manualActionBlockedMessage);
+      return false;
+    }
+
+    if (!adminUser?.uid) {
+      alert('Admin session not detected. Please sign in again to approve payments.');
+      return false;
+    }
+
     setActionLoading(paymentId);
     try {
       const response = await fetch(`/api/admin/payments/${paymentId}/complete`, {
@@ -123,7 +146,7 @@ export default function AdminPaymentsPage() {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ adminId: 'admin-user' }) // In production, use real admin ID
+        body: JSON.stringify({ adminId: adminUser.uid })
       });
 
       if (response.ok) {
@@ -142,20 +165,35 @@ export default function AdminPaymentsPage() {
         
         // Refresh payments list immediately
         loadPayments();
+        return true;
       } else {
-        const errorData = await response.json();
-        console.error('Failed to complete payment:', errorData);
-        alert(`${t('paymentFailedGeneric')}: ${errorData.error || response.statusText}`);
+        let errorMessage = response.statusText;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch (parseError) {
+          console.warn('Unable to parse complete payment error response', parseError);
+        }
+        console.error('Failed to complete payment:', errorMessage);
+        alert(`${t('paymentFailedGeneric')}: ${errorMessage}`);
       }
     } catch (error) {
       console.error('Error completing payment:', error);
       alert(t('paymentFailedGeneric'));
+      return false;
     } finally {
       setActionLoading(null);
     }
+
+    return false;
   };
 
-  const handleCancelPayment = async (paymentId: string) => {
+  const handleCancelPayment = async (paymentId: string): Promise<boolean> => {
+    if (manualActionsDisabled) {
+      alert(manualActionBlockedMessage);
+      return false;
+    }
+
     setActionLoading(paymentId);
     try {
       const response = await fetch(`/api/admin/payments/${paymentId}/cancel`, {
@@ -172,14 +210,28 @@ export default function AdminPaymentsPage() {
             ? { ...payment, status: 'cancelled' as const }
             : payment
         ));
+        loadPayments();
+        return true;
       } else {
-        console.error('Failed to cancel payment:', response.statusText);
+        let errorMessage = response.statusText;
+        try {
+          const errorData = await response.json();
+          errorMessage = errorData.error || errorMessage;
+        } catch (parseError) {
+          console.warn('Unable to parse cancel payment error response', parseError);
+        }
+        console.error('Failed to cancel payment:', errorMessage);
+        alert(`${t('paymentFailedGeneric')}: ${errorMessage}`);
       }
     } catch (error) {
       console.error('Error cancelling payment:', error);
+      alert(t('paymentFailedGeneric'));
+      return false;
     } finally {
       setActionLoading(null);
     }
+
+    return false;
   };
 
   const getStatusColor = (status: string) => {
@@ -253,6 +305,22 @@ export default function AdminPaymentsPage() {
               <span>{refreshing ? 'Refreshing...' : 'Refresh'}</span>
             </button>
           </div>
+
+          {(platformToggleLoading || !manualPaymentsEnabled) && (
+            <div className="glass-effect rounded-lg p-4 border border-yellow-500/30 flex items-start space-x-3">
+              <div className="w-10 h-10 rounded-full bg-yellow-500/20 text-yellow-300 flex items-center justify-center">
+                <AlertCircle size={20} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-yellow-200">
+                  {platformToggleLoading ? 'Syncing platform controls…' : 'Manual payment approvals disabled'}
+                </p>
+                <p className="text-xs text-yellow-100/90 mt-1">
+                  {manualBannerDescription}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Stats Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -430,17 +498,21 @@ export default function AdminPaymentsPage() {
                         {payment.status === 'pending' && (
                           <>
                             <button
-                              onClick={() => handleCompletePayment(payment.id)}
-                              disabled={actionLoading === payment.id}
-                              className="touch-button text-green-400 hover:text-green-300 transition-colors duration-200 disabled:opacity-50"
+                              onClick={async () => {
+                                await handleCompletePayment(payment.id);
+                              }}
+                              disabled={manualActionsDisabled || actionLoading === payment.id}
+                              className="touch-button text-green-400 hover:text-green-300 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Complete Payment"
                             >
                               <Check size={20} />
                             </button>
                             <button
-                              onClick={() => handleCancelPayment(payment.id)}
-                              disabled={actionLoading === payment.id}
-                              className="touch-button text-red-400 hover:text-red-300 transition-colors duration-200 disabled:opacity-50"
+                              onClick={async () => {
+                                await handleCancelPayment(payment.id);
+                              }}
+                              disabled={manualActionsDisabled || actionLoading === payment.id}
+                              className="touch-button text-red-400 hover:text-red-300 transition-colors duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
                               title="Cancel Payment"
                             >
                               <X size={20} />
@@ -550,11 +622,14 @@ export default function AdminPaymentsPage() {
                     {selectedPayment.status === 'pending' && (
                       <>
                         <button
-                          onClick={() => {
-                            handleCompletePayment(selectedPayment.id);
-                            setShowPaymentModal(false);
+                          onClick={async () => {
+                            const success = await handleCompletePayment(selectedPayment.id);
+                            if (success) {
+                              setShowPaymentModal(false);
+                            }
                           }}
-                          className="button-primary flex-1"
+                          disabled={manualActionsDisabled || actionLoading === selectedPayment.id}
+                          className="button-primary flex-1 disabled:opacity-60 disabled:cursor-not-allowed"
                         >
                           Complete Payment
                         </button>

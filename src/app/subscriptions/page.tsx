@@ -162,7 +162,7 @@ export default function SubscriptionsPage() {
     try {
       // Check if user is authenticated
       if (!user) {
-        alert('Please log in first to make a payment. You will be redirected to the login page.');
+        alert(t('pleaseLogInFirst'));
         window.location.href = '/auth';
         return;
       }
@@ -170,7 +170,7 @@ export default function SubscriptionsPage() {
       // Format and validate phone number
       const formattedPhone = formatPhoneNumber(phoneNumber);
       if (!validatePhoneNumber(formattedPhone)) {
-        alert('Please enter a valid 10-digit phone number (06XXXXXXXX or 07XXXXXXXX)');
+        alert(t('validPhoneNumber'));
         setLoading(false);
         return;
       }
@@ -526,14 +526,14 @@ export default function SubscriptionsPage() {
 
               <div className="space-y-4 mb-6">
                 <div className="p-4 bg-dark-800/50 rounded-lg">
-                  <p className="text-sm text-dark-400 mb-2">Phone Number:</p>
+                  <p className="text-sm text-dark-400 mb-2">{t('phoneNumberLabel')}</p>
                   <p className="text-dark-100 font-semibold">{paymentRequest.phoneNumber}</p>
                 </div>
 
                 {/* Payment Operators Section */}
                 <div className="space-y-4">
                   <div className="text-center">
-                    <p className="text-sm text-dark-300 font-semibold tracking-wide">Supported Payment Methods</p>
+                    <p className="text-sm text-dark-300 font-semibold tracking-wide">{t('supportedPaymentMethods')}</p>
                     <div className="w-16 h-0.5 bg-gradient-to-r from-transparent via-primary-500 to-transparent mx-auto mt-2"></div>
                   </div>
                   <div className="grid grid-cols-2 gap-4">
@@ -686,7 +686,7 @@ export default function SubscriptionsPage() {
 
               <div className="space-y-4 mb-6">
                 <div className="p-4 bg-dark-800/50 rounded-lg">
-                  <p className="text-sm text-dark-400 mb-2">Test User Details:</p>
+                  <p className="text-sm text-dark-400 mb-2">{t('testUserDetails')}</p>
                   <p className="text-dark-100 font-semibold">Phone: +255788672140</p>
                   <p className="text-dark-100 font-semibold">Username: testuser</p>
                   <p className="text-dark-100 font-semibold">Name: Test User</p>

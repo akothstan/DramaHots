@@ -34,7 +34,7 @@ const translations = {
   minRead: { en: 'min read', sw: 'dakika za kusoma' },
   readAmazingStories: { en: 'Read amazing stories from East Africa', sw: 'Soma simulizi za kuvutia kutoka Afrika Mashariki' },
   subscriptions: { en: 'My Subscriptions', sw: 'Subscription Zangu' },
-  admin: { en: 'Admin Panel', sw: 'Paneli ya Msimamizi' },
+  admin: { en: 'Admin Panel', sw: 'Paneli ya Admini' },
 
   // Authentication
   login: { en: 'Login', sw: 'Ingia' },
@@ -126,7 +126,7 @@ const translations = {
   // Payment Process
   paymentRequestSent: { en: 'Payment request sent to your phone. Please complete the payment.', sw: 'Ombi la malipo limetumwa kwa simu yako. Tafadhali kamilisha malipo.' },
   checkingPaymentStatus: { en: 'Checking payment status...', sw: 'Inakaguliwa hali ya malipo...' },
-  paymentCompletedSuccessfully: { en: 'Payment completed successfully! Processing subscription...', sw: 'Malipo yamekamilika kikamilifu! Inachakatwa michango...' },
+  paymentCompletedSuccessfully: { en: 'Payment completed successfully! Processing subscription...', sw: 'Malipo yamekamilika kikamilifu! Inachakatwa subscription...' },
   paymentProcessing: { en: 'Payment is being processed...', sw: 'Malipo yanachakatwa...' },
   paymentTimeout: { en: 'Payment timeout. Please try again.', sw: 'Muda wa malipo umeisha. Tafadhali jaribu tena.' },
   
@@ -134,7 +134,7 @@ const translations = {
   checkPhonePrompt: { en: 'Check your phone for payment prompt', sw: 'Angalia simu yako kwa ujumbe wa malipo' },
   enterPinPrompt: { en: 'Enter your PIN when prompted', sw: 'Ingiza PIN yako unapoulizwa' },
   waitForConfirmation: { en: 'Wait for confirmation', sw: 'Subiri uthibitisho' },
-  subscriptionWillActivate: { en: 'Your subscription will be activated automatically upon successful payment', sw: 'Michango yako yatawashwa kiotomatiki baada ya malipo yanayofanikiwa' },
+  subscriptionWillActivate: { en: 'Your subscription will be activated automatically upon successful payment', sw: 'Subscription yako yatawashwa kiotomatiki baada ya malipo yanayofanikiwa' },
   checkingPaymentStatusAuto: { en: 'Checking payment status automatically...', sw: 'Inakaguliwa hali ya malipo kiotomatiki...' },
   
   // Payment Warnings
@@ -148,10 +148,10 @@ const translations = {
   renewal: { en: 'Renewal', sw: 'Ufuatiliaji' },
   upgrade: { en: 'Upgrade', sw: 'Kupandisha' },
   from: { en: 'From', sw: 'Kutoka' },
-  currentlyActive: { en: 'Currently active subscription', sw: 'Michango inayotumika sasa' },
+  currentlyActive: { en: 'Currently active subscription', sw: 'Subscription inayotumika sasa' },
   
   // Admin Panel
-  adminPanel: { en: 'Admin Panel', sw: 'Paneli ya Msimamizi' },
+  adminPanel: { en: 'Admin Panel', sw: 'Paneli ya Admini' },
   manageUsers: { en: 'Manage Users', sw: 'Simamia Watumiaji' },
   managePayments: { en: 'Manage Payments', sw: 'Simamia Malipo' },
   manageContent: { en: 'Manage Content', sw: 'Simamia Maudhui' },
@@ -189,13 +189,14 @@ const translations = {
   liveCountdown: { en: 'Live Countdown', sw: 'Hesabu ya Muda ya Moja kwa Moja' },
   
   // WhatsApp Contact
-  contactAdmin: { en: 'Contact Admin', sw: 'Wasiliana na Msimamizi' },
+  contactAdmin: { en: 'Contact Admin', sw: 'Wasiliana na Admini' },
   whatsappSupport: { en: 'WhatsApp Support', sw: 'Msaada wa WhatsApp' },
-  paymentIssueMessage: { en: 'Hello Admin, I have made a payment but my subscription has not been activated. Please help me resolve this issue. I will share my payment receipt with you.', sw: 'Hujambo Msimamizi, nimefanya malipo lakini subscription yangu haipo active. Tafadhali nisaidie kutatua tatizo hili. Nitaunganisha risiti yangu ya malipo na wewe.' },
-  generalContactMessage: { en: 'Hello Admin, I need assistance with my account. Please help me.', sw: 'Hujambo Msimamizi, ninahitaji msaada kuhusu akaunti yangu. Tafadhali nisaidie.' },
-  shareReceipt: { en: 'Share Receipt with Admin', sw: 'Shiriki Risiti na Msimamizi' },
-  contactForHelp: { en: 'Contact Admin for Help', sw: 'Wasiliana na Msimamizi kwa Msaada' },
+  paymentIssueMessage: { en: 'Hello Admin, I have made a payment but my subscription has not been activated. Please help me resolve this issue. I will share my payment receipt with you.', sw: 'Hujambo Admini, nimefanya malipo lakini subscription yangu haipo active. Tafadhali nisaidie kutatua tatizo hili. Nitaunganisha risiti yangu ya malipo na wewe.' },
+  generalContactMessage: { en: 'Hello Admin, I need assistance with my account. Please help me.', sw: 'Hujambo Admini, ninahitaji msaada kuhusu akaunti yangu. Tafadhali nisaidie.' },
+  shareReceipt: { en: 'Share Receipt with Admin', sw: 'share risiti yako ya malipo na admin' },
+  contactForHelp: { en: 'Contact Admin for Help', sw: 'Wasiliana na Admini kwa Msaada' },
   paymentNotActivated: { en: 'Payment made but subscription not activated?', sw: 'Umelipa lakini subscription haipo active?' },
+  paymentNotActivatedMessage: { en: 'If you have made a payment but your subscription has not been activated, please contact the admin via WhatsApp. You will need to share your payment receipt.', sw: 'Kama umefanya malipo lakini subscription yako haijawashwa, tafadhali wasiliana na admini kupitia WhatsApp. Utahitajika kushare risiti yako ya malipo.' },
   needHelp: { en: 'Need Help?', sw: 'Unahitaji Msaada?' },
   
   // Error Messages
@@ -205,8 +206,8 @@ const translations = {
   payments: { en: 'Payments', sw: 'Malipo' },
   needToTestPayments: { en: 'Need to test payments?', sw: 'Unahitaji kujaribu malipo?' },
   createTestUser: { en: 'Create Test User', sw: 'Tengeneza Mtumiaji wa Majaribio' },
-  noSubscriptionHistory: { en: 'No Subscription History', sw: 'Hakuna Historia ya Michango' },
-  noSubscriptionsYet: { en: 'You don\'t have any subscriptions yet', sw: 'Huna michango yoyote bado' },
+  noSubscriptionHistory: { en: 'No Subscription History', sw: 'Hakuna Historia ya Subscription' },
+  noSubscriptionsYet: { en: 'You don\'t have any subscriptions yet', sw: 'Huna subscription yoyote bado' },
   testUserCreated: { en: 'Test user created successfully! You can now make payments.', sw: 'Mtumiaji wa majaribio ameundwa kikamilifu! Sasa unaweza kufanya malipo.' },
   errorCreatingTestUser: { en: 'Error creating test user. Please try again.', sw: 'Hitilafu katika kuunda mtumiaji wa majaribio. Tafadhali jaribu tena.' },
   paymentInitiationFailed: { en: 'Payment initiation failed. Please try again.', sw: 'Kuanzisha malipo kumeshindwa. Tafadhali jaribu tena.' },
@@ -220,8 +221,7 @@ const translations = {
   enjoyHighQualityContent: { en: 'Enjoy high-quality movies, series, and stories from East Africa', sw: 'Furahia filamu, mifululizo, na simulizi za hali ya juu kutoka Afrika Mashariki' },
   
   // Warnings and Messages
-  subscriptionRequired: { en: 'Subscription Required', sw: 'Unahitaji Kulipia' },
-  subscriptionExpired: { en: 'Your subscription has expired', sw: 'Michango yako imeisha' },
+  subscriptionExpired: { en: 'Your subscription has expired', sw: 'Subscription yako imeisha' },
   pleaseSubscribe: { en: 'Please subscribe to access this content', sw: 'Tafadhali lipia ili kuona maudhui haya' },
   accountBlocked: { en: 'Your account has been blocked', sw: 'Akaunti yako imezuiliwa' },
   loginRequired: { en: 'Please log in to access content', sw: 'Tafadhali ingia ili kuona maudhui' },
@@ -237,13 +237,13 @@ const translations = {
   enterUsername: { en: 'Enter your username to login', sw: 'Ingiza jina la mtumiaji ili kuingia' },
   createAccount: { en: 'Create Account', sw: 'Tengeneza Akaunti' },
   completeRegistration: { en: 'Complete your registration', sw: 'Kamilisha usajili wako' },
-  adminLogin: { en: 'Admin Login', sw: 'Kuingia kwa Msimamizi' },
-  enterAdminCredentials: { en: 'Enter your admin credentials', sw: 'Ingiza taarifa za msimamizi' },
+  adminLogin: { en: 'Admin Login', sw: 'Kuingia kwa Admini' },
+  enterAdminCredentials: { en: 'Enter your admin credentials', sw: 'Ingiza taarifa za admini' },
   userLogin: { en: 'User Login', sw: 'Kuingia kwa Mtumiaji' },
   premiumEntertainment: { en: 'Premium Entertainment Platform', sw: 'Jukwaa la Burudani la Hali ya Juu' },
   continue: { en: 'Continue', sw: 'Endelea' },
   phoneFormat: { en: 'Format: 0612345678 or 0712345678', sw: 'Muundo: 0612345678 au 0712345678' },
-  phoneNumberWarning: { en: '⚠️ Important: You cannot change your phone number after signing up unless you contact admin. All payments will be made using this phone number.', sw: '⚠️ Muhimu: Hutaweza kubadilisha nambari ya simu baada ya kujisajili isipokuwa ukimwita msimamizi. Malipo yote yatafanywa kwa kutumia nambari hii ya simu.' },
+  phoneNumberWarning: { en: '⚠️ Important: You cannot change your phone number after signing up unless you contact admin. All payments will be made using this phone number.', sw: '⚠️ Muhimu: Hutaweza kubadilisha nambari ya simu baada ya kujisajili isipokuwa ukimwita admini. Malipo yote yatafanywa kwa kutumia nambari hii ya simu.' },
   enterFullName: { en: 'Enter your full name', sw: 'Ingiza jina lako kamili' },
   chooseUsername: { en: 'Choose a unique username', sw: 'Chagua jina la kipekee la mtumiaji' },
   usernameNote: { en: 'Username will be used for future logins. Choose carefully.', sw: 'Jina la mtumiaji litatumika kwa kuingia baadaye. Chagua kwa uangalifu.' },
@@ -257,13 +257,13 @@ const translations = {
   usernameMinLength: { en: 'Username must be at least 3 characters long', sw: 'Jina la mtumiaji lazima liwe na angalau herufi 3' },
   usernameAlreadyTaken: { en: 'Username already taken. Please choose another one.', sw: 'Jina la mtumiaji limetumika. Tafadhali chagua jingine.' },
   registrationFailed: { en: 'Registration failed. Please try again.', sw: 'Usajili umeshindwa. Tafadhali jaribu tena.' },
-  adminNotFound: { en: 'Admin account not found.', sw: 'Akaunti ya msimamizi haijapatikana.' },
-  adminDeactivated: { en: 'Admin account has been deactivated.', sw: 'Akaunti ya msimamizi imezimwa.' },
-  adminLoginFailed: { en: 'Admin login failed. Please check your credentials.', sw: 'Kuingia kwa msimamizi kumeshindwa. Tafadhali kagua taarifa zako.' },
+  adminNotFound: { en: 'Admin account not found.', sw: 'Akaunti ya admini haijapatikana.' },
+  adminDeactivated: { en: 'Admin account has been deactivated.', sw: 'Akaunti ya admini imezimwa.' },
+  adminLoginFailed: { en: 'Admin login failed. Please check your credentials.', sw: 'Kuingia kwa admini kumeshindwa. Tafadhali kagua taarifa zako.' },
   
   // Success Messages
   profileUpdated: { en: 'Profile updated successfully', sw: 'Wasifu umesasishwa kikamilifu' },
-  subscriptionActivated: { en: 'Subscription activated', sw: 'Michango yamewashwa' },
+  subscriptionActivated: { en: 'Subscription activated', sw: 'Subscription yamewashwa' },
   paymentCompleted: { en: 'Payment completed successfully', sw: 'Malipo yamekamilika kikamilifu' },
   
   // Adult Content
@@ -294,6 +294,14 @@ const translations = {
   step4: { en: '4. Adult content will appear in navigation', sw: '4. Maudhui ya watu wazima yataonekana kwenye urambazaji' },
   goToProfile: { en: 'Go to Profile', sw: 'Nenda Wasifu' },
   adultContentNote: { en: 'Note: You must be 18+ years old to access adult content', sw: 'Kumbuka: Lazima uwe na miaka 18+ ili kufikia maudhui ya watu wazima' },
+  
+  // Theme/Appearance
+  appearance: { en: 'Appearance', sw: 'Muonekano' },
+  appearanceDescription: { en: 'Choose your preferred theme', sw: 'Chagua muonekano unapopendelea' },
+  light: { en: 'Light', sw: 'Mwanga' },
+  dark: { en: 'Dark', sw: 'Giza' },
+  system: { en: 'System', sw: 'Mfumo' },
+  systemDescription: { en: 'Follow system settings', sw: 'Fuata mipangilio ya mfumo' },
   
   // Search functionality
   searchPlaceholder: { en: 'Search for movies, series, and stories...', sw: 'Tafuta filamu, mifululizo, na simulizi...' },
@@ -339,6 +347,123 @@ const translations = {
   adultContent: { en: '+18 Adults', sw: '+18 Wakubwa' },
   adultContentShort: { en: '+18', sw: '+18' },
   matureContentForAdults: { en: 'Mature content for adults 18 years and older. Age verification required.', sw: 'Maudhui ya watu wazima wenye miaka 18 na zaidi. Uthibitisho wa umri unahitajika.' },
+  
+  // Games
+  games: { en: 'Games', sw: 'Michezo' },
+  game: { en: 'Game', sw: 'Mchezo' },
+  noGamesAvailable: { en: 'No Games Available', sw: 'Hakuna Michezo Inayopatikana' },
+  gameDetails: { en: 'Game Details', sw: 'Maelezo ya Mchezo' },
+  howToSet: { en: 'How to Set', sw: 'Jinsi ya Kuseti' },
+  download: { en: 'Download', sw: 'Pakua' },
+  downloadGame: { en: 'Download Game', sw: 'Pakua Mchezo' },
+  gamePrice: { en: 'Price', sw: 'Bei' },
+  gameDuration: { en: 'Access Duration', sw: 'Muda wa Ufikiaji' },
+  daysAccess: { en: 'days access', sw: 'siku za ufikiaji' },
+  payToDownload: { en: 'Pay to Download', sw: 'Lipa Ili Kupakua' },
+  payAndDownload: { en: 'Pay & Download', sw: 'Lipia na Pakua' },
+  gameAccessExpired: { en: 'Your access to this game has expired', sw: 'Ufikiaji wako wa mchezo huu umeisha' },
+  gameAccessActive: { en: 'You have active access to this game', sw: 'Una ufikiaji hai wa mchezo huu' },
+  accessExpiresOn: { en: 'Access expires on', sw: 'Ufikiaji unaisha tarehe' },
+  renewAccess: { en: 'Renew Access', sw: 'Sasisha Ufikiaji' },
+  watchTutorial: { en: 'Watch Tutorial', sw: 'Angalia Jinsi ya Kuseti' },
+  downloadNow: { en: 'Download Now', sw: 'Pakua Sasa' },
+  gameThumbnail: { en: 'Game Thumbnail', sw: 'Picha ya Mchezo' },
+  howToSetVideo: { en: 'How to Set Video Link', sw: 'Video Jinsi ya Kuseti Game Lako' },
+  downloadLink: { en: 'Download Link', sw: 'Kiungo cha Kupakua' },
+  gameTitle: { en: 'Game Title', sw: 'Jina la Mchezo' },
+  gameDescription: { en: 'Game Description', sw: 'Maelezo ya Mchezo' },
+  accessDuration: { en: 'Access Duration (days)', sw: 'Muda wa Ufikiaji (siku)' },
+  manageGames: { en: 'Manage Games', sw: 'Simamia Michezo' },
+  addGame: { en: 'Add Game', sw: 'Ongeza Mchezo' },
+  editGame: { en: 'Edit Game', sw: 'Hariri Mchezo' },
+  deleteGame: { en: 'Delete Game', sw: 'Futa Mchezo' },
+  gameManagement: { en: 'Game Management', sw: 'Usimamizi wa Michezo' },
+  totalGames: { en: 'Total Games', sw: 'Jumla ya Michezo' },
+  activeGames: { en: 'Active Games', sw: 'Michezo Hai' },
+  inactiveGames: { en: 'Inactive Games', sw: 'Michezo Zisizo Hai' },
+  gameNotFound: { en: 'Game not found', sw: 'Mchezo haujapatikana' },
+  gameNotFoundMessage: { en: 'The game you\'re looking for doesn\'t exist or has been removed.', sw: 'Mchezo unayoutafuta haupo au umefutwa.' },
+  paymentForGame: { en: 'Payment for Game', sw: 'Malipo ya Mchezo' },
+  gamePaymentSuccess: { en: 'Payment successful! Your game access has been activated.', sw: 'Malipo yamefanikiwa! Ufikiaji wako wa mchezo umeamilishwa.' },
+  gamePaymentFailed: { en: 'Payment failed. Please try again.', sw: 'Malipo yameshindwa. Tafadhali jaribu tena.' },
+  gameAccessGranted: { en: 'Access granted! You can now download the game.', sw: 'Ufikiaji umetolewa! Sasa unaweza kupakua mchezo.' },
+  gameAccessExpiringSoon: { en: 'Your game access is expiring soon', sw: 'Ufikiaji wako wa mchezo unaisha hivi karibuni' },
+  
+  // Game payment and access messages
+  requiredSubscription: { en: 'Required Subscription:', sw: 'Subscription Inayohitajika:' },
+  checkingAccess: { en: 'Checking access...', sw: 'Inakaguliwa ufikiaji...' },
+  youHaveAccessToThisGame: { en: 'You have access to this game', sw: 'Una ufikiaji wa mchezo huu' },
+  paymentRequired: { en: 'Payment Required', sw: 'Malipo Yanahitajika' },
+  gameRequiresOneTimePayment: { en: 'This game requires a one-time payment of TSH', sw: 'Mchezo huu unahitaji malipo ya mara moja ya TSH' },
+  requiredSubscriptionType: { en: 'Required subscription type:', sw: 'Aina ya subscription inayohitajika:' },
+  payForThisGame: { en: 'Pay for This Game', sw: 'Lipia Hili Gemu' },
+  payForGame: { en: 'Pay for Game', sw: 'Lipia Gemu' },
+  gameLabel: { en: 'Game:', sw: 'Gemu:' },
+  amountLabel: { en: 'Amount:', sw: 'Kiasi:' },
+  processing: { en: 'Processing...', sw: 'Inachakatwa...' },
+  paymentStatusLabel: { en: 'Payment Status:', sw: 'Hali ya Malipo:' },
+  waitingForPayment: { en: 'Waiting for payment...', sw: 'Inasubiri malipo...' },
+  ussdCodeLabel: { en: 'USSD Code:', sw: 'Nambari ya USSD:' },
+  checkPaymentStatus: { en: 'Check Payment Status', sw: 'Kagua Hali ya Malipo' },
+  close: { en: 'Close', sw: 'Funga' },
+  unableToLoadDownloadPage: { en: 'Unable to Load Download Page', sw: 'Haikuweza Kupakia Ukurasa wa Kupakua' },
+  downloadLinkCannotBeDisplayed: { en: 'This download link cannot be displayed in the app. Click the button below to open it in a new tab.', sw: 'Kiungo hiki cha kupakua hakiwezi kuonyeshwa kwenye programu. Bofya kitufe hapa chini ili kukifungua kwenye tabo mpya.' },
+  openDownloadLink: { en: 'Open Download Link', sw: 'Fungua Kiungo cha Kupakua' },
+  loadingDownloadPage: { en: 'Loading download page...', sw: 'Inapakia ukurasa wa kupakua...' },
+  openInNewTab: { en: 'Open in New Tab', sw: 'Fungua kwenye Tabo Mpya' },
+  paymentRequestSent: { en: 'Payment request sent. Please check your phone.', sw: 'Ombi la malipo limetumwa. Tafadhali angalia simu yako.' },
+  paymentInitiationFailed: { en: 'Payment initiation failed. Please try again.', sw: 'Kuanzisha malipo kumeshindwa. Tafadhali jaribu tena.' },
+  
+  // Search placeholders
+  searchAdultContent: { en: 'Search adult content...', sw: 'Tafuta maudhui ya watu wazima...' },
+  searchContent: { en: 'Search content...', sw: 'Tafuta maudhui...' },
+  searchSeries: { en: 'Search series...', sw: 'Tafuta series...' },
+  
+  // Status labels
+  pending: { en: 'Pending', sw: 'Inasubiri' },
+  completed: { en: 'Completed', sw: 'Imekamilika' },
+  cancelled: { en: 'Cancelled', sw: 'Imefutwa' },
+  
+  // Common messages
+  linkCopiedToClipboard: { en: 'Link copied to clipboard!', sw: 'Kiungo kimeigwa kwenye clipboard!' },
+  pleaseLogInFirst: { en: 'Please log in first to make a payment. You will be redirected to the login page.', sw: 'Tafadhali ingia kwanza ili kufanya malipo. Utaelekezwa kwenye ukurasa wa kuingia.' },
+  supportedPaymentMethods: { en: 'Supported Payment Methods', sw: 'Njia za Malipo Zinazosaidiwa' },
+  phoneNumberLabel: { en: 'Phone Number:', sw: 'Nambari ya Simu:' },
+  testUserDetails: { en: 'Test User Details:', sw: 'Maelezo ya Mtumiaji wa Jaribio:' },
+  manuallyCompletedByAdmin: { en: 'Manually completed by admin', sw: 'Imekamilika kwa mikono na admini' },
+  downloadReceipt: { en: 'Download Receipt', sw: 'Pakua Risiti' },
+  
+  // All Genres
+  allGenres: { en: 'All Genres', sw: 'Aina Zote' },
+  
+  // Subscription required
+  subscriptionRequired: { en: 'Subscription Required', sw: 'Subscription Inahitajika' },
+  
+  // Feedback Section
+  communityFeedback: { en: 'Community Feedback', sw: 'Maoni ya Jamii' },
+  shareYourThoughts: { en: 'Share your thoughts and ideas', sw: 'Shiriki mawazo na maoni yako' },
+  writeYourFeedback: { en: 'Write your feedback...', sw: 'Andika maoni yako...' },
+  loginToComment: { en: 'Login to comment', sw: 'Ingia ili kutoa maoni' },
+  post: { en: 'Post', sw: 'Tuma' },
+  reply: { en: 'Reply', sw: 'Jibu' },
+  replies: { en: 'Replies', sw: 'Majibu' },
+  edited: { en: '(edited)', sw: '(imehaririwa)' },
+  justNow: { en: 'Just now', sw: 'Sasa hivi' },
+  minutesAgo: { en: 'm ago', sw: ' dakika zilizopita' },
+  hoursAgo: { en: 'h ago', sw: ' masaa yaliyopita' },
+  daysAgo: { en: 'd ago', sw: ' siku zilizopita' },
+  noFeedbackYet: { en: 'No feedback yet. Be the first to share!', sw: 'Hakuna maoni bado. Kuwa wa kwanza kushiriki!' },
+  writeReply: { en: 'Write a reply...', sw: 'Andika jibu...' },
+  feedbackSectionDisabled: { en: 'Feedback Section Disabled', sw: 'Sehemu ya Maoni Imezimwa' },
+  feedbackDisabledMessage: { en: 'The feedback and comment section is currently disabled. Please check back later or contact support if you have any questions.', sw: 'Sehemu ya maoni na maoni imezimwa kwa sasa. Tafadhali rudi baadaye au wasiliana na msaada ikiwa una maswali yoyote.' },
+  newFeedbackDisabled: { en: 'Adding new feedback is currently disabled by admin', sw: 'Kuongeza maoni mapya kumezimwa kwa sasa na admini' },
+  viewExistingComments: { en: 'You can view existing comments below', sw: 'Unaweza kuona maoni yaliyopo hapa chini' },
+  loadingFeedback: { en: 'Loading feedback...', sw: 'Inapakia maoni...' },
+  admin: { en: 'Admin', sw: 'Admini' },
+  failedToSubmitComment: { en: 'Failed to submit comment. Please try again.', sw: 'Kushindwa kutuma maoni. Tafadhali jaribu tena.' },
+  failedToSubmitReply: { en: 'Failed to submit reply. Please try again.', sw: 'Kushindwa kutuma jibu. Tafadhali jaribu tena.' },
+  failedToEditComment: { en: 'Failed to edit comment. Please try again.', sw: 'Kushindwa kuhariri maoni. Tafadhali jaribu tena.' },
+  failedToEditReply: { en: 'Failed to edit reply. Please try again.', sw: 'Kushindwa kuhariri jibu. Tafadhali jaribu tena.' },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

@@ -1,15 +1,17 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Home, Search, Settings, AlertTriangle } from 'lucide-react';
+import { Home, Search, Settings, AlertTriangle, Gamepad2, MessageSquare } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { usePlatformControls } from '@/contexts/PlatformControlContext';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 
 export default function BottomNavigation() {
   const { t } = useLanguage();
-  const { user, adminUser } = useAuth();
+  const { user, adminUser, loading: authLoading } = useAuth();
+  const { toggles, loading: togglesLoading } = usePlatformControls();
   const pathname = usePathname();
   const [isClient, setIsClient] = useState(false);
 
@@ -17,11 +19,21 @@ export default function BottomNavigation() {
     setIsClient(true);
   }, []);
 
+  // Determine if feedback icon should be visible
+  // Only show when feedback is enabled AND toggles have finished loading (to prevent flicker)
+  const shouldShowFeedbackIcon = !togglesLoading && toggles.feedbackEnabled;
+
+  // Determine if adult content icon should be visible
+  // Only show when auth has finished loading, on client, AND user has verified age (to prevent flicker)
+  const shouldShowAdultIcon = !authLoading && isClient && user && user.isAdult;
+
   const navItems = [
     { icon: Settings, label: t('settings'), href: '/settings', requireAuth: true },
     { icon: Search, label: t('search'), href: '/search', requireAuth: true },
     { icon: Home, label: t('home'), href: '/' },
-    { icon: AlertTriangle, label: t('adultContentShort'), href: '/adult', requireAuth: true, adultOnly: true, warning: true },
+    ...(shouldShowFeedbackIcon ? [{ icon: MessageSquare, label: 'Feedback', href: '/feedback' }] : []),
+    { icon: Gamepad2, label: t('games'), href: '/games', requireAuth: true },
+    ...(shouldShowAdultIcon ? [{ icon: AlertTriangle, label: t('adultContentShort'), href: '/adult', requireAuth: true, adultOnly: true, warning: true }] : []),
   ];
 
   return (
@@ -32,10 +44,7 @@ export default function BottomNavigation() {
           const isActive = pathname === item.href;
           const shouldRedirectToAuth = item.requireAuth && !user && !adminUser;
           
-          // Skip adult content if user hasn't verified age (only on client)
-          if (isClient && item.adultOnly && (!user || !user.isAdult)) {
-            return null;
-          }
+          // Adult content items are already filtered out in navItems array, so no need to check here
 
           // Build className string consistently
           const baseClass = 'mobile-nav-item';

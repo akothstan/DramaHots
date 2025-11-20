@@ -133,7 +133,7 @@ export default function StoryDetailPage({ params }: StoryDetailPageProps) {
     } else {
       // Fallback: copy to clipboard
       navigator.clipboard.writeText(window.location.href);
-      alert('Link copied to clipboard!');
+      alert(t('linkCopiedToClipboard'));
     }
   };
 

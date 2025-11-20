@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import AdminLayout from '@/components/AdminLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import ContentForm from '@/components/admin/ContentForm';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { usePlatformControls } from '@/contexts/PlatformControlContext';
 import { 
   Film, 
   Tv, 
@@ -25,7 +27,10 @@ import {
   Play,
   RefreshCw,
   AlertCircle,
-  X
+  X,
+  CloudLightning,
+  Gamepad2,
+  DollarSign
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -47,15 +52,88 @@ import {
   getContentTypeIcon,
   getContentTypeColor
 } from '@/lib/content-management';
+import {
+  subscribeToGames,
+  addGame,
+  updateGame,
+  deleteGame
+} from '@/lib/games';
 import SeasonsManager from '@/components/admin/SeasonsManager';
+import GameForm from '@/components/admin/GameForm';
 import { Loading } from '@/components/ui/Loading';
-import { Movie, Series, Story } from '@/types';
+import { Movie, Series, Story, Game } from '@/types';
 
-type ContentItem = Movie | Series | Story;
+type ContentItem = Movie | Series | Story | Game;
+
+type ContentSyncSummaryResponse = {
+  moviesChecked: number;
+  moviesUpdated: number;
+  seriesChecked: number;
+  seriesUpdated: number;
+  storiesChecked: number;
+  storiesUpdated: number;
+  totalChecked: number;
+  totalUpdated: number;
+  durationMs: number;
+};
+
+type ContentSyncStatusResponse = {
+  status: 'idle' | 'running';
+  runningSince: string | null;
+  lastRunAt: string | null;
+  lastRunSource: 'auto' | 'manual' | null;
+  lastRunBy: string | null;
+  lastRunSummary: ContentSyncSummaryResponse | null;
+  lastError: string | null;
+};
+
+const AUTO_SYNC_INTERVAL_MS = 1000 * 60 * 60 * 2; // 2 hours
+
+const formatDateTime = (iso: string | null) => {
+  if (!iso) return 'Never';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Unknown';
+  return date.toLocaleString();
+};
+
+const formatSyncDuration = (durationMs: number) => {
+  if (!durationMs || Number.isNaN(durationMs)) return '—';
+  if (durationMs < 1000) {
+    return `${durationMs} ms`;
+  }
+  const seconds = Math.round(durationMs / 1000);
+  if (seconds < 60) {
+    return `${seconds} sec`;
+  }
+  const minutes = Math.round(seconds / 60);
+  if (minutes < 60) {
+    return `${minutes} min`;
+  }
+  const hours = Math.round(minutes / 60);
+  return `${hours} hr`;
+};
+
+const formatRelativeFutureTime = (date: Date | null) => {
+  if (!date) return 'soon';
+  const diffMs = date.getTime() - Date.now();
+  if (diffMs <= 0) return 'soon';
+  const diffMinutes = Math.round(diffMs / 60000);
+  if (diffMinutes < 60) {
+    return `in ${diffMinutes} minute${diffMinutes === 1 ? '' : 's'}`;
+  }
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) {
+    return `in ${diffHours} hour${diffHours === 1 ? '' : 's'}`;
+  }
+  const diffDays = Math.round(diffHours / 24);
+  return `in ${diffDays} day${diffDays === 1 ? '' : 's'}`;
+};
 
 export default function AdminContentPage() {
   const { t } = useLanguage();
-  const [activeTab, setActiveTab] = useState<'movies' | 'series' | 'stories'>('movies');
+  const { adminUser } = useAuth();
+  const { toggles: platformToggles } = usePlatformControls();
+  const [activeTab, setActiveTab] = useState<'movies' | 'series' | 'stories' | 'games'>('movies');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'inactive' | 'draft'>('all');
@@ -64,6 +142,7 @@ export default function AdminContentPage() {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [series, setSeries] = useState<Series[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
+  const [games, setGames] = useState<Game[]>([]);
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   
@@ -75,6 +154,106 @@ export default function AdminContentPage() {
   // Action states
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  // Content sync states
+  const [contentSyncStatus, setContentSyncStatus] = useState<ContentSyncStatusResponse | null>(null);
+  const [contentSyncLoading, setContentSyncLoading] = useState(false);
+  const [contentSyncError, setContentSyncError] = useState<string | null>(null);
+  const contentSyncStatusRef = useRef<ContentSyncStatusResponse | null>(null);
+  const syncInFlightRef = useRef(false);
+  const autoSyncTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  const fetchContentSyncStatus = useCallback(async () => {
+    try {
+      const response = await fetch('/api/admin/content/sync');
+      const payload = await response.json();
+
+      if (response.ok && payload.success) {
+        setContentSyncStatus(payload.status);
+        contentSyncStatusRef.current = payload.status;
+        setContentSyncError(null);
+      } else {
+        if (payload?.status) {
+          setContentSyncStatus(payload.status);
+          contentSyncStatusRef.current = payload.status;
+        }
+        setContentSyncError(payload?.error || 'Failed to load content sync status.');
+      }
+    } catch (err) {
+      console.error('Error fetching content sync status:', err);
+      setContentSyncError(err instanceof Error ? err.message : 'Failed to load content sync status.');
+    }
+  }, []);
+
+  const triggerContentSync = useCallback(
+    async (
+      source: 'manual' | 'auto',
+      options: { silent?: boolean; skipIfRunning?: boolean } = {}
+    ) => {
+      const status = contentSyncStatusRef.current;
+
+      if (options.skipIfRunning && status?.status === 'running') {
+        return;
+      }
+
+      if (syncInFlightRef.current) {
+        if (!options.silent && !options.skipIfRunning) {
+          setContentSyncError('Content sync is already running.');
+        }
+        return;
+      }
+
+      syncInFlightRef.current = true;
+
+      if (!options.silent) {
+        setContentSyncLoading(true);
+        setContentSyncError(null);
+      }
+
+      try {
+        const response = await fetch('/api/admin/content/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            source,
+            requestedBy: adminUser?.uid ?? null
+          })
+        });
+
+        const payload = await response.json();
+
+        if (response.ok && payload.success) {
+          setContentSyncStatus(payload.status);
+          contentSyncStatusRef.current = payload.status;
+          if (!options.silent) {
+            setContentSyncError(null);
+          }
+        } else {
+          if (payload?.status) {
+            setContentSyncStatus(payload.status);
+            contentSyncStatusRef.current = payload.status;
+          }
+          if (!options.silent) {
+            setContentSyncError(payload?.error || 'Failed to synchronise content.');
+          }
+        }
+      } catch (err) {
+        console.error('Content sync request failed:', err);
+        if (!options.silent) {
+          setContentSyncError(err instanceof Error ? err.message : 'Failed to synchronise content.');
+        }
+      } finally {
+        syncInFlightRef.current = false;
+        if (!options.silent) {
+          setContentSyncLoading(false);
+        }
+        fetchContentSyncStatus();
+      }
+    },
+    [adminUser?.uid, fetchContentSyncStatus]
+  );
   
   // Seasons management
   const [showSeasonsManager, setShowSeasonsManager] = useState(false);
@@ -110,18 +289,76 @@ export default function AdminContentPage() {
       setStories(data);
     });
 
+    const unsubscribeGames = subscribeToGames((data) => {
+      setGames(data);
+    });
+
     return () => {
       unsubscribeMovies();
       unsubscribeSeries();
       unsubscribeStories();
+      unsubscribeGames();
     };
   }, []);
+
+  useEffect(() => {
+    fetchContentSyncStatus();
+    const interval = setInterval(fetchContentSyncStatus, 60000);
+    return () => clearInterval(interval);
+  }, [fetchContentSyncStatus]);
+
+  useEffect(() => {
+    if (!platformToggles.autoContentSync) {
+      if (autoSyncTimeoutRef.current) {
+        clearTimeout(autoSyncTimeoutRef.current);
+        autoSyncTimeoutRef.current = null;
+      }
+      return;
+    }
+
+    const scheduleAutoSync = () => {
+      if (autoSyncTimeoutRef.current) {
+        clearTimeout(autoSyncTimeoutRef.current);
+        autoSyncTimeoutRef.current = null;
+      }
+
+      const status = contentSyncStatusRef.current;
+      const now = Date.now();
+      let delay = 0;
+
+      if (status?.status === 'running') {
+        delay = AUTO_SYNC_INTERVAL_MS;
+      } else if (status?.lastRunAt) {
+        const lastRunTime = new Date(status.lastRunAt).getTime();
+        if (!Number.isNaN(lastRunTime)) {
+          const elapsed = now - lastRunTime;
+          delay = elapsed >= AUTO_SYNC_INTERVAL_MS ? 0 : AUTO_SYNC_INTERVAL_MS - elapsed;
+        }
+      }
+
+      autoSyncTimeoutRef.current = setTimeout(async () => {
+        if (!platformToggles.autoContentSync) return;
+        await triggerContentSync('auto', { silent: true, skipIfRunning: true });
+        scheduleAutoSync();
+      }, Math.max(0, delay));
+    };
+
+    scheduleAutoSync();
+
+    return () => {
+      if (autoSyncTimeoutRef.current) {
+        clearTimeout(autoSyncTimeoutRef.current);
+        autoSyncTimeoutRef.current = null;
+      }
+    };
+  }, [platformToggles.autoContentSync, triggerContentSync, contentSyncStatus?.lastRunAt, contentSyncStatus?.status]);
 
   const getCurrentContent = (): ContentItem[] => {
     switch (activeTab) {
       case 'movies': return movies;
       case 'series': return series;
       case 'stories': return stories;
+      case 'games': return games;
       default: return [];
     }
   };
@@ -158,6 +395,8 @@ export default function AdminContentPage() {
         result = await deleteMovie(item.id);
       } else if (activeTab === 'series') {
         result = await deleteSeries(item.id);
+      } else if (activeTab === 'games') {
+        result = await deleteGame(item.id);
       } else {
         result = await deleteStory(item.id);
       }
@@ -190,6 +429,12 @@ export default function AdminContentPage() {
           result = await updateSeries(editingItem.id, formData);
         } else {
           result = await addSeries(formData);
+        }
+      } else if (activeTab === 'games') {
+        if (editingItem) {
+          result = await updateGame(editingItem.id, formData);
+        } else {
+          result = await addGame(formData);
         }
       } else {
         if (editingItem) {
@@ -242,11 +487,26 @@ export default function AdminContentPage() {
       count: stories.length,
       color: 'text-green-400',
       bgColor: 'bg-green-500/20'
+    },
+    {
+      id: 'games' as const,
+      label: 'Games',
+      icon: Gamepad2,
+      count: games.length,
+      color: 'text-purple-400',
+      bgColor: 'bg-purple-500/20'
     }
   ];
 
   const getContentDuration = (item: ContentItem) => {
+    // Check if it's a game (has downloadLink and requiredPackages)
+    if ('downloadLink' in item && 'requiredPackages' in item) {
+      // Games don't have duration - they use subscription packages
+      return '';
+    }
+    
     if ('duration' in item) {
+      // It's a movie - duration is in minutes
       return formatDuration(item.duration);
     } else if ('estimatedReadTime' in item) {
       return formatReadTime(item.estimatedReadTime);
@@ -256,11 +516,34 @@ export default function AdminContentPage() {
     return '';
   };
 
-  const getContentType = (item: ContentItem): 'movie' | 'series' | 'story' => {
-    if ('duration' in item) return 'movie';
+  const getContentType = (item: ContentItem): 'movie' | 'series' | 'story' | 'game' => {
+    // Check for game first (has downloadLink and requiredPackages)
+    if ('downloadLink' in item && 'requiredPackages' in item) return 'game';
     if ('totalSeasons' in item) return 'series';
+    if ('duration' in item) return 'movie';
     return 'story';
   };
+
+  const isSyncRunning = contentSyncStatus?.status === 'running';
+  const lastRunSummary = contentSyncStatus?.lastRunSummary ?? null;
+  const lastRunAtLabel = formatDateTime(contentSyncStatus?.lastRunAt || null);
+  const lastRunSource = contentSyncStatus?.lastRunSource ?? null;
+  const nextAutoRunDate = platformToggles.autoContentSync
+    ? (() => {
+        if (isSyncRunning) {
+          return new Date(Date.now() + AUTO_SYNC_INTERVAL_MS);
+        }
+        if (contentSyncStatus?.lastRunAt) {
+          const lastRun = new Date(contentSyncStatus.lastRunAt);
+          if (!Number.isNaN(lastRun.getTime())) {
+            return new Date(lastRun.getTime() + AUTO_SYNC_INTERVAL_MS);
+          }
+        }
+        return null;
+      })()
+    : null;
+  const nextAutoRunLabel = nextAutoRunDate ? formatRelativeFutureTime(nextAutoRunDate) : 'soon';
+  const canRunManualSync = !contentSyncLoading && !isSyncRunning;
 
   if (loading) {
     return (
@@ -300,6 +583,83 @@ export default function AdminContentPage() {
               <Plus size={20} />
               <span>Add Content</span>
             </button>
+          </div>
+
+          {/* Auto Content Sync Status */}
+          <div className="glass-effect rounded-lg p-4 space-y-3 sm:space-y-0 sm:flex sm:items-start sm:justify-between">
+            <div className="flex-1 space-y-3">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-primary-500/20 text-primary-300 rounded-lg flex items-center justify-center">
+                  <CloudLightning size={20} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-dark-100">
+                    Auto Content Sync
+                  </p>
+                  <p className="text-xs text-dark-400">
+                    {platformToggles.autoContentSync
+                      ? 'Keeps Google Drive playlists and metadata refreshed every 2 hours.'
+                      : 'Auto sync is disabled. Enable it in System Settings to refresh metadata automatically.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="text-xs text-dark-500 space-y-1">
+                <p>
+                  Last run: {lastRunAtLabel}
+                  {lastRunSource ? ` (${lastRunSource})` : ''}
+                </p>
+                {lastRunSummary && (
+                  <p>
+                    Updated {lastRunSummary.totalUpdated}/{lastRunSummary.totalChecked} items · {formatSyncDuration(lastRunSummary.durationMs)}
+                  </p>
+                )}
+                {platformToggles.autoContentSync && (
+                  <p>
+                    Next auto run {nextAutoRunDate ? nextAutoRunLabel : 'soon'}
+                  </p>
+                )}
+                {contentSyncStatus?.lastError && (
+                  <p className="text-red-400">
+                    Last error: {contentSyncStatus.lastError}
+                  </p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-col items-stretch sm:items-end gap-2 sm:ml-6">
+              <div className="flex items-center gap-2">
+                <span
+                  className={`text-xs px-2 py-1 rounded-full ${
+                    platformToggles.autoContentSync
+                      ? 'bg-green-500/20 text-green-300'
+                      : 'bg-dark-800 text-dark-400'
+                  }`}
+                >
+                  {platformToggles.autoContentSync ? 'Auto mode ON' : 'Auto mode OFF'}
+                </span>
+                {isSyncRunning && (
+                  <span className="text-xs text-primary-300 flex items-center gap-1">
+                    <RefreshCw size={14} className="animate-spin" />
+                    Running…
+                  </span>
+                )}
+              </div>
+
+              <button
+                onClick={() => triggerContentSync('manual')}
+                disabled={!canRunManualSync}
+                className="button-primary px-4 py-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                {contentSyncLoading ? 'Syncing...' : 'Run Sync Now'}
+              </button>
+
+              {contentSyncError && (
+                <p className="text-xs text-red-400 max-w-xs text-right">
+                  {contentSyncError}
+                </p>
+              )}
+            </div>
           </div>
 
           {/* Error Message */}
@@ -356,7 +716,7 @@ export default function AdminContentPage() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="w-full pl-12 pr-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus-ring"
-                  placeholder="Search content..."
+                  placeholder={t('searchContent')}
                 />
               </div>
               <div className="flex gap-2">
@@ -475,9 +835,24 @@ export default function AdminContentPage() {
                       </div>
 
                       <div className="flex items-center justify-between text-sm text-dark-400 mb-3">
-                        <div className="flex items-center space-x-1">
-                          <Clock size={14} />
-                          <span>{getContentDuration(item)}</span>
+                        <div className="flex items-center space-x-1 flex-wrap gap-1">
+                          {contentType === 'game' && 'requiredPackages' in item ? (
+                            <>
+                              {item.requiredPackages.slice(0, 2).map((pkg) => (
+                                <span key={pkg} className="px-2 py-0.5 bg-primary-500/20 text-primary-400 rounded text-xs">
+                                  {pkg}
+                                </span>
+                              ))}
+                              {item.requiredPackages.length > 2 && (
+                                <span className="text-xs">+{item.requiredPackages.length - 2}</span>
+                              )}
+                            </>
+                          ) : (
+                            <>
+                              <Clock size={14} />
+                              <span>{getContentDuration(item)}</span>
+                            </>
+                          )}
                         </div>
                         <div className="flex items-center space-x-1">
                           <Users size={14} />
@@ -579,17 +954,30 @@ export default function AdminContentPage() {
           )}
 
           {/* Content Form Modal */}
-          <ContentForm
-            isOpen={showForm}
-            onClose={() => {
-              setShowForm(false);
-              setEditingItem(null);
-            }}
-            onSubmit={handleFormSubmit}
-            type={activeTab === 'movies' ? 'movie' : activeTab === 'series' ? 'series' : 'story'}
-            editData={editingItem}
-            loading={formLoading}
-          />
+          {activeTab === 'games' ? (
+            <GameForm
+              isOpen={showForm}
+              onClose={() => {
+                setShowForm(false);
+                setEditingItem(null);
+              }}
+              onSubmit={handleFormSubmit}
+              editData={editingItem as Game | null}
+              loading={formLoading}
+            />
+          ) : (
+            <ContentForm
+              isOpen={showForm}
+              onClose={() => {
+                setShowForm(false);
+                setEditingItem(null);
+              }}
+              onSubmit={handleFormSubmit}
+              type={activeTab === 'movies' ? 'movie' : activeTab === 'series' ? 'series' : 'story'}
+              editData={editingItem}
+              loading={formLoading}
+            />
+          )}
 
           {/* Seasons Manager Modal */}
           {selectedSeries && (

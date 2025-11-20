@@ -21,6 +21,7 @@ import {
   Timestamp
 } from 'firebase/firestore';
 import { auth, db } from '@/lib/firebase';
+import { usePlatformControls } from './PlatformControlContext';
 import { User, AdminUser, AuthContextType } from '@/types';
 
 // Create a Firebase user with custom UID
@@ -50,6 +51,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const [user, setUser] = useState<User | null>(null);
   const [adminUser, setAdminUser] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const { toggles: platformToggles, loading: platformControlsLoading } = usePlatformControls();
 
   useEffect(() => {
     let unsubscribeUser: (() => void) | undefined;
@@ -330,6 +332,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       if (!phoneExists) {
+        if (platformControlsLoading) {
+          throw new Error('REGISTRATION_UNAVAILABLE');
+        }
+
+        if (!platformToggles.registrations) {
+          throw new Error('REGISTRATION_DISABLED');
+        }
+
         // New user registration
         if (!username || !displayName) {
           throw new Error('Username and display name are required for new users');

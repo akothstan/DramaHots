@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { failPaymentManually } from '@/lib/admin';
+import { isManualPaymentsEnabled } from '@/lib/admin-settings';
 
 export async function POST(
   request: NextRequest,
@@ -14,6 +15,18 @@ export async function POST(
         success: false,
         error: 'Cancellation reason is required'
       }, { status: 400 });
+    }
+
+    const manualPaymentsEnabled = await isManualPaymentsEnabled();
+
+    if (!manualPaymentsEnabled) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: 'Manual payment approvals are disabled in system settings'
+        },
+        { status: 403 }
+      );
     }
 
     await failPaymentManually(paymentId, reason);

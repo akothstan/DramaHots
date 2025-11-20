@@ -68,6 +68,8 @@ export const getMovies = async () => {
       return {
         id: doc.id,
         ...data,
+        searchKeywords: Array.isArray(data.searchKeywords) ? data.searchKeywords : [],
+        syncedAt: data.syncedAt?.toDate ? data.syncedAt.toDate() : data.syncedAt ?? null,
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
         updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(),
         releaseDate: data.releaseDate?.toDate ? data.releaseDate.toDate() : new Date()
@@ -88,6 +90,8 @@ export const subscribeToMovies = (callback: (movies: Movie[]) => void) => {
       return {
         id: doc.id,
         ...data,
+        searchKeywords: Array.isArray(data.searchKeywords) ? data.searchKeywords : [],
+        syncedAt: data.syncedAt?.toDate ? data.syncedAt.toDate() : data.syncedAt ?? null,
         createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : new Date(),
         updatedAt: data.updatedAt?.toDate ? data.updatedAt.toDate() : new Date(),
         releaseDate: data.releaseDate?.toDate ? data.releaseDate.toDate() : new Date()
@@ -155,6 +159,8 @@ export const getSeries = async () => {
         return {
           id: doc.id,
           ...seriesData,
+          searchKeywords: Array.isArray(seriesData.searchKeywords) ? seriesData.searchKeywords : [],
+          syncedAt: seriesData.syncedAt?.toDate ? seriesData.syncedAt.toDate() : seriesData.syncedAt ?? null,
           totalSeasons,
           createdAt: seriesData.createdAt?.toDate() || new Date(),
           updatedAt: seriesData.updatedAt?.toDate() || new Date()
@@ -184,6 +190,8 @@ export const subscribeToSeries = (callback: (series: Series[]) => void) => {
         return {
           id: doc.id,
           ...seriesData,
+          searchKeywords: Array.isArray(seriesData.searchKeywords) ? seriesData.searchKeywords : [],
+          syncedAt: seriesData.syncedAt?.toDate ? seriesData.syncedAt.toDate() : seriesData.syncedAt ?? null,
           totalSeasons,
           createdAt: seriesData.createdAt?.toDate() || new Date(),
           updatedAt: seriesData.updatedAt?.toDate() || new Date()
@@ -242,6 +250,8 @@ export const getStories = async () => {
     const stories = querySnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
+      searchKeywords: Array.isArray(doc.data().searchKeywords) ? doc.data().searchKeywords : [],
+      syncedAt: doc.data().syncedAt?.toDate ? doc.data().syncedAt.toDate() : doc.data().syncedAt ?? null,
       createdAt: doc.data().createdAt?.toDate() || new Date(),
       updatedAt: doc.data().updatedAt?.toDate() || new Date()
     })) as Story[];
@@ -258,6 +268,8 @@ export const subscribeToStories = (callback: (stories: Story[]) => void) => {
     const stories = querySnapshot.docs.map(doc => ({
       id: doc.id,
       ...doc.data(),
+      searchKeywords: Array.isArray(doc.data().searchKeywords) ? doc.data().searchKeywords : [],
+      syncedAt: doc.data().syncedAt?.toDate ? doc.data().syncedAt.toDate() : doc.data().syncedAt ?? null,
       createdAt: doc.data().createdAt?.toDate() || new Date(),
       updatedAt: doc.data().updatedAt?.toDate() || new Date()
     })) as Story[];
@@ -314,20 +326,22 @@ export const formatReadTime = (minutes: number) => {
   return `${minutes} min read`;
 };
 
-export const getContentTypeIcon = (type: 'movie' | 'series' | 'story') => {
+export const getContentTypeIcon = (type: 'movie' | 'series' | 'story' | 'game') => {
   switch (type) {
     case 'movie': return '🎬';
     case 'series': return '📺';
     case 'story': return '📖';
+    case 'game': return '🎮';
     default: return '📄';
   }
 };
 
-export const getContentTypeColor = (type: 'movie' | 'series' | 'story') => {
+export const getContentTypeColor = (type: 'movie' | 'series' | 'story' | 'game') => {
   switch (type) {
     case 'movie': return 'text-red-400 bg-red-500/20';
     case 'series': return 'text-blue-400 bg-blue-500/20';
     case 'story': return 'text-green-400 bg-green-500/20';
+    case 'game': return 'text-purple-400 bg-purple-500/20';
     default: return 'text-gray-400 bg-gray-500/20';
   }
 };
