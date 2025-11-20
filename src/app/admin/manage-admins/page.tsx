@@ -39,8 +39,10 @@ export default function ManageAdminsPage() {
   const [newAdmin, setNewAdmin] = useState({
     email: '',
     displayName: '',
+    password: '',
     role: 'admin'
   });
+  const [addingAdmin, setAddingAdmin] = useState(false);
 
   useEffect(() => {
     loadAdmins();
@@ -67,40 +69,50 @@ export default function ManageAdminsPage() {
 
   const handleAddAdmin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newAdmin.email || !newAdmin.displayName) return;
+    if (!newAdmin.email || !newAdmin.displayName || !newAdmin.password) {
+      alert('Please fill in all fields including password');
+      return;
+    }
+
+    if (newAdmin.password.length < 6) {
+      alert('Password must be at least 6 characters long');
+      return;
+    }
+
+    setAddingAdmin(true);
 
     try {
-      // Check if admin already exists
-      const existingQuery = query(collection(db, 'admins'), where('email', '==', newAdmin.email));
-      const existingSnapshot = await getDocs(existingQuery);
-      
-      if (!existingSnapshot.empty) {
-        alert('Admin with this email already exists!');
-        return;
+      // Call API to create admin in Firebase Auth and Firestore
+      const response = await fetch('/api/admin/create-admin', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          email: newAdmin.email,
+          password: newAdmin.password,
+          displayName: newAdmin.displayName,
+          role: newAdmin.role,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || 'Failed to create admin');
       }
 
-      // Create new admin document
-      const adminData = {
-        email: newAdmin.email,
-        displayName: newAdmin.displayName,
-        role: newAdmin.role,
-        permissions: ['manage_content', 'manage_users', 'view_analytics', 'manage_subscriptions'],
-        createdAt: Timestamp.now(),
-        lastLoginAt: Timestamp.now(),
-        isActive: true
-      };
-
-      await addDoc(collection(db, 'admins'), adminData);
-      
       // Reset form and reload
-      setNewAdmin({ email: '', displayName: '', role: 'admin' });
+      setNewAdmin({ email: '', displayName: '', password: '', role: 'admin' });
       setShowAddForm(false);
       loadAdmins();
       
-      alert('Admin added successfully! They can now login with their Firebase Auth credentials.');
-    } catch (error) {
+      alert(`Admin created successfully! ${newAdmin.email} can now login at /admin/login`);
+    } catch (error: any) {
       console.error('Error adding admin:', error);
-      alert('Error adding admin. Please try again.');
+      alert(`Error adding admin: ${error.message || 'Please try again.'}`);
+    } finally {
+      setAddingAdmin(false);
     }
   };
 
@@ -184,9 +196,10 @@ export default function ManageAdminsPage() {
                     className="form-input"
                     placeholder="admin@example.com"
                     required
+                    disabled={addingAdmin}
                   />
                   <p className="text-xs text-dark-400 mt-1">
-                    This email must exist in Firebase Authentication
+                    This will create a Firebase Authentication account automatically
                   </p>
                 </div>
                 <div>
@@ -198,16 +211,41 @@ export default function ManageAdminsPage() {
                     className="form-input"
                     placeholder="Admin Name"
                     required
+                    disabled={addingAdmin}
                   />
                 </div>
+                <div>
+                  <label className="form-label">Password</label>
+                  <input
+                    type="password"
+                    value={newAdmin.password}
+                    onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
+                    className="form-input"
+                    placeholder="Set password for admin login"
+                    required
+                    disabled={addingAdmin}
+                    minLength={6}
+                  />
+                  <p className="text-xs text-dark-400 mt-1">
+                    Minimum 6 characters. Admin will use this to login at /admin/login
+                  </p>
+                </div>
                 <div className="flex space-x-3">
-                  <button type="submit" className="button-primary flex-1">
-                    Add Admin
+                  <button 
+                    type="submit" 
+                    className="button-primary flex-1"
+                    disabled={addingAdmin}
+                  >
+                    {addingAdmin ? 'Creating Admin...' : 'Create Admin'}
                   </button>
                   <button 
                     type="button" 
-                    onClick={() => setShowAddForm(false)}
+                    onClick={() => {
+                      setShowAddForm(false);
+                      setNewAdmin({ email: '', displayName: '', password: '', role: 'admin' });
+                    }}
                     className="button-secondary flex-1"
+                    disabled={addingAdmin}
                   >
                     Cancel
                   </button>
@@ -281,17 +319,22 @@ export default function ManageAdminsPage() {
             <h3 className="text-lg font-semibold text-dark-100 mb-4">How to Add Admins</h3>
             <div className="space-y-3 text-sm text-dark-300">
               <div className="flex items-start space-x-3">
-                <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs font-bold">1</span>
-                <p>Add the user to Firebase Authentication (Authentication → Users → Add user)</p>
+                <CheckCircle className="w-6 h-6 text-green-400 flex-shrink-0 mt-0.5" />
+                <p>Fill in the form above with email, display name, and password</p>
               </div>
               <div className="flex items-start space-x-3">
-                <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs font-bold">2</span>
-                <p>Use the "Add Admin" form above to create the admin record in Firestore</p>
+                <CheckCircle className="w-6 h-6 text-green-400 flex-shrink-0 mt-0.5" />
+                <p>Click "Create Admin" - this will automatically create the Firebase Authentication account and Firestore document</p>
               </div>
               <div className="flex items-start space-x-3">
-                <span className="w-6 h-6 bg-primary-500 text-white rounded-full flex items-center justify-center text-xs font-bold">3</span>
-                <p>The admin can now login at <code className="bg-dark-800 px-2 py-1 rounded">/admin/login</code></p>
+                <CheckCircle className="w-6 h-6 text-green-400 flex-shrink-0 mt-0.5" />
+                <p>The admin can immediately login at <code className="bg-dark-800 px-2 py-1 rounded">/admin/login</code> with the email and password you set</p>
               </div>
+            </div>
+            <div className="mt-4 p-4 bg-blue-500/20 border border-blue-500/50 rounded-lg">
+              <p className="text-sm text-blue-300">
+                <strong>Note:</strong> Make sure to set the <code className="bg-dark-800 px-2 py-1 rounded">FIREBASE_ADMIN_PRIVATE_KEY</code> and <code className="bg-dark-800 px-2 py-1 rounded">FIREBASE_ADMIN_CLIENT_EMAIL</code> environment variables in Vercel for this feature to work.
+              </p>
             </div>
           </div>
         </div>
