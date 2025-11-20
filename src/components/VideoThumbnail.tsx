@@ -11,6 +11,31 @@ interface VideoThumbnailProps {
   fallbackIcon?: React.ReactNode;
 }
 
+// Check if URL is a video URL (including M3U8/HLS)
+const isVideoUrl = (url: string): boolean => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  return lowerUrl.includes('.m3u8') || 
+         lowerUrl.includes('.mp4') || 
+         lowerUrl.includes('.webm') || 
+         lowerUrl.includes('.mov') ||
+         lowerUrl.includes('video') ||
+         lowerUrl.includes('stream');
+};
+
+// Check if URL is an image URL
+const isImageUrl = (url: string): boolean => {
+  if (!url) return false;
+  const lowerUrl = url.toLowerCase();
+  return lowerUrl.includes('.jpg') || 
+         lowerUrl.includes('.jpeg') || 
+         lowerUrl.includes('.png') || 
+         lowerUrl.includes('.gif') || 
+         lowerUrl.includes('.webp') ||
+         lowerUrl.includes('imgur') ||
+         lowerUrl.includes('ibb.co');
+};
+
 export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   videoUrl,
   thumbnailUrl,
@@ -22,16 +47,32 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
+  // Determine if thumbnailUrl is actually a video URL
+  const thumbnailIsVideo = thumbnailUrl ? isVideoUrl(thumbnailUrl) : false;
+  const thumbnailIsImage = thumbnailUrl ? isImageUrl(thumbnailUrl) : false;
+
   // Get Google Drive file ID and create video URL
   const fileId = extractGoogleDriveFileId(videoUrl);
   const videoSrc = fileId 
     ? `https://drive.google.com/uc?export=download&id=${fileId}`
     : videoUrl;
 
+  // If thumbnailUrl is a video URL, use it as video source
+  const actualVideoSrc = thumbnailIsVideo ? thumbnailUrl! : videoSrc;
+  const actualThumbnailUrl = thumbnailIsImage ? thumbnailUrl : undefined;
+
   // Try to play video when component mounts
   useEffect(() => {
-    if (videoRef.current && useVideo && !videoError) {
+    if (videoRef.current && useVideo && !videoError && actualVideoSrc) {
       const video = videoRef.current;
+      
+      // Set video source
+      video.src = actualVideoSrc;
+      
+      // For M3U8/HLS streams, set type
+      if (actualVideoSrc.includes('.m3u8')) {
+        video.type = 'application/x-mpegURL';
+      }
       
       // Try to play the video
       const playPromise = video.play();
@@ -42,14 +83,15 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
             // Video started playing successfully
             setVideoError(false);
           })
-          .catch(() => {
+          .catch((error) => {
             // Video failed to play, fallback to image
+            console.log('Video play failed, falling back to image:', error);
             setVideoError(true);
             setUseVideo(false);
           });
       }
     }
-  }, [useVideo, videoError]);
+  }, [useVideo, videoError, actualVideoSrc]);
 
   // Handle video error
   const handleVideoError = () => {
@@ -57,11 +99,11 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
     setUseVideo(false);
   };
 
-  // If we have a thumbnail URL and video failed or user prefers image, show image
-  if (thumbnailUrl && (!useVideo || videoError)) {
+  // If we have an image thumbnail URL and video failed or user prefers image, show image
+  if (actualThumbnailUrl && (!useVideo || videoError)) {
     return (
       <img
-        src={thumbnailUrl}
+        src={actualThumbnailUrl}
         alt={alt}
         className={className}
         onError={(e) => {
@@ -72,13 +114,15 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
     );
   }
 
-  // Try video thumbnail first (if no thumbnailUrl or video hasn't errored)
-  if (useVideo && !videoError) {
+  // Try video thumbnail first (if we have a video source and video hasn't errored)
+  if (useVideo && !videoError && actualVideoSrc) {
+    const isHLS = actualVideoSrc.includes('.m3u8');
+    
     return (
       <>
         <video
           ref={videoRef}
-          src={videoSrc}
+          src={actualVideoSrc}
           className={className}
           muted
           loop
@@ -97,11 +141,15 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
           style={{
             pointerEvents: 'none', // Prevent video controls from showing
           }}
-        />
+        >
+          {isHLS && (
+            <source src={actualVideoSrc} type="application/x-mpegURL" />
+          )}
+        </video>
         {/* Fallback image (hidden, loads in background) */}
-        {thumbnailUrl && (
+        {actualThumbnailUrl && (
           <img
-            src={thumbnailUrl}
+            src={actualThumbnailUrl}
             alt={alt}
             className="hidden"
             onLoad={() => {

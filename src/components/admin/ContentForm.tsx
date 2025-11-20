@@ -307,20 +307,46 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
                   <div className="mt-3">
                     <label className="form-label text-sm">Preview:</label>
                     <div className="relative w-32 h-20 bg-dark-700 rounded-lg overflow-hidden">
-                      <img
-                        src={formData.thumbnailUrl}
-                        alt="Thumbnail preview"
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                          e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                        }}
-                      />
+                      {/* Check if it's a video URL (M3U8, MP4, etc.) */}
+                      {formData.thumbnailUrl.includes('.m3u8') || 
+                       formData.thumbnailUrl.includes('.mp4') || 
+                       formData.thumbnailUrl.includes('video') ? (
+                        <video
+                          src={formData.thumbnailUrl}
+                          className="w-full h-full object-cover"
+                          muted
+                          loop
+                          playsInline
+                          autoPlay
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                          }}
+                        >
+                          {formData.thumbnailUrl.includes('.m3u8') && (
+                            <source src={formData.thumbnailUrl} type="application/x-mpegURL" />
+                          )}
+                        </video>
+                      ) : (
+                        <img
+                          src={formData.thumbnailUrl}
+                          alt="Thumbnail preview"
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                            e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                          }}
+                        />
+                      )}
                       <div className="w-full h-full flex items-center justify-center hidden">
                         <ImageIcon size={24} className="text-dark-500" />
                       </div>
                     </div>
-                    <p className="text-xs text-dark-400 mt-1">Thumbnail preview</p>
+                    <p className="text-xs text-dark-400 mt-1">
+                      {formData.thumbnailUrl.includes('.m3u8') || formData.thumbnailUrl.includes('.mp4') 
+                        ? 'Video preview (auto-playing)' 
+                        : 'Thumbnail preview'}
+                    </p>
                   </div>
                 )}
               </div>
