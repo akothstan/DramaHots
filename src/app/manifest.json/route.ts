@@ -117,27 +117,11 @@ export async function GET() {
       "prefer_related_applications": false
     };
 
-    return NextResponse.json(manifest, {
-      headers: {
-        'Content-Type': 'application/manifest+json',
-        'Cache-Control': 'public, max-age=31536000, immutable',
-      },
-    });
-  } catch (error) {
-    console.error('Error serving manifest.json:', error);
-    // Return a basic manifest even on error
-    return NextResponse.json({
-      "name": "RahaPremium",
-      "short_name": "RahaPremium",
-      "start_url": "/",
-      "display": "standalone",
-      "icons": [{"src": "/icon-192x192.png", "sizes": "192x192", "type": "image/png"}]
-    }, {
-      headers: {
-        'Content-Type': 'application/manifest+json',
-        'Cache-Control': 'public, max-age=31536000, immutable',
-      },
-    });
-  }
+  return NextResponse.json(manifest, {
+    headers: {
+      'Content-Type': 'application/manifest+json',
+      'Cache-Control': 'public, max-age=31536000, immutable',
+    },
+  });
 }
 
