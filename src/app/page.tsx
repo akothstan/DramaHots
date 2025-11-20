@@ -4,11 +4,12 @@ import React, { useEffect, useState } from 'react';
 import MainLayout from '@/components/MainLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Play, BookOpen, Film, Tv, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Play, BookOpen, Film, Tv, ChevronLeft, ChevronRight, Gamepad2 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { getMovies, getSeries, getStories } from '@/lib/content';
-import { Movie, Series, Story } from '@/types';
+import { getActiveGames } from '@/lib/games';
+import { Movie, Series, Story, Game } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loading } from '@/components/ui/Loading';
 import { VideoThumbnail } from '@/components/VideoThumbnail';
@@ -21,6 +22,7 @@ export default function HomePage() {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [series, setSeries] = useState<Series[]>([]);
   const [stories, setStories] = useState<Story[]>([]);
+  const [games, setGames] = useState<Game[]>([]);
   const [contentLoading, setContentLoading] = useState(true);
 
   // Redirect admin users to admin panel
@@ -37,7 +39,7 @@ export default function HomePage() {
         setContentLoading(true);
         console.log('Loading content from Firebase...');
         
-        const [moviesData, seriesData, storiesData] = await Promise.all([
+        const [moviesData, seriesData, storiesData, gamesResult] = await Promise.all([
           getMovies(false).catch(err => {
             console.error('Error loading movies:', err);
             return [];
@@ -49,24 +51,33 @@ export default function HomePage() {
           getStories(false).catch(err => {
             console.error('Error loading stories:', err);
             return [];
+          }),
+          getActiveGames().catch(err => {
+            console.error('Error loading games:', err);
+            return { success: false, data: [] };
           })
         ]);
+        
+        const gamesData = gamesResult.success ? gamesResult.data : [];
         
         console.log('Content loaded:', { 
           movies: moviesData.length, 
           series: seriesData.length, 
-          stories: storiesData.length 
+          stories: storiesData.length,
+          games: gamesData.length
         });
         
         setMovies(moviesData);
         setSeries(seriesData);
         setStories(storiesData);
+        setGames(gamesData);
       } catch (error) {
         console.error('Error loading content:', error);
         // Set empty arrays as fallback
         setMovies([]);
         setSeries([]);
         setStories([]);
+        setGames([]);
       } finally {
         setContentLoading(false);
       }
@@ -159,7 +170,7 @@ export default function HomePage() {
   }: { 
     title: string; 
     items: any[]; 
-    type: 'movies' | 'series' | 'stories';
+    type: 'movies' | 'series' | 'stories' | 'games';
     emptyMessage: string;
   }) => {
     const scrollRef = React.useRef<HTMLDivElement>(null);
@@ -282,6 +293,7 @@ export default function HomePage() {
       const isMovie = type === 'movies';
       const isSeries = type === 'series';
       const isStory = type === 'stories';
+      const isGame = type === 'games';
 
       return (
         <motion.div
@@ -307,7 +319,7 @@ export default function HomePage() {
           }}
           className="flex-shrink-0 w-48 mx-2 perspective-1000"
         >
-          <Link href={`/${type}/${item.id}`}>
+          <Link href={isGame ? `/games/${item.id}` : `/${type}/${item.id}`}>
             <div className="group cursor-pointer relative">
               {/* Glowing border effect */}
               <div className="absolute -inset-1 bg-gradient-to-r from-primary-500/20 via-purple-500/20 to-pink-500/20 rounded-xl blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
@@ -338,6 +350,7 @@ export default function HomePage() {
                     {isMovie && <Film size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
                     {isSeries && <Tv size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
                     {isStory && <BookOpen size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
+                    {isGame && <Gamepad2 size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
                   </div>
                 )}
                 
@@ -388,6 +401,7 @@ export default function HomePage() {
             {type === 'movies' && <Film size={24} className="mr-3 text-primary-400" />}
             {type === 'series' && <Tv size={24} className="mr-3 text-primary-400" />}
             {type === 'stories' && <BookOpen size={24} className="mr-3 text-primary-400" />}
+            {type === 'games' && <Gamepad2 size={24} className="mr-3 text-primary-400" />}
             {title}
           </h2>
           <div className="text-center py-12">
@@ -400,6 +414,7 @@ export default function HomePage() {
               {type === 'movies' && <Film size={24} className="text-white" />}
               {type === 'series' && <Tv size={24} className="text-white" />}
               {type === 'stories' && <BookOpen size={24} className="text-white" />}
+              {type === 'games' && <Gamepad2 size={24} className="text-white" />}
             </motion.div>
             <motion.h3
               initial={{ opacity: 0, y: 10 }}
@@ -645,6 +660,14 @@ export default function HomePage() {
           items={stories}
           type="stories"
           emptyMessage={t('noStoriesAvailable')}
+        />
+
+        {/* Games Section */}
+        <HorizontalScrollSection
+          title={t('games')}
+          items={games}
+          type="games"
+          emptyMessage={t('noGamesAvailable') || 'No games available'}
         />
 
       </div>
