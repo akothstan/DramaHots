@@ -11,6 +11,7 @@ import {
   AlertTriangle,
   CheckCircle,
   X,
+  XCircle,
   Play,
   BookOpen,
   Tv,
