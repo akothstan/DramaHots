@@ -66,13 +66,8 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
     if (videoRef.current && useVideo && !videoError && actualVideoSrc) {
       const video = videoRef.current;
       
-      // Set video source
+      // Set video source (type is handled via <source> tag in JSX)
       video.src = actualVideoSrc;
-      
-      // For M3U8/HLS streams, set type
-      if (actualVideoSrc.includes('.m3u8')) {
-        video.type = 'application/x-mpegURL';
-      }
       
       // Try to play the video
       const playPromise = video.play();
