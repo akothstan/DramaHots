@@ -807,11 +807,13 @@ export default function AdminContentPage() {
                           {item.isActive ? 'ACTIVE' : 'INACTIVE'}
                         </span>
                       </div>
-                      {contentType !== 'game' && 'rating' in item && (
+                      {contentType !== 'game' && (
                         <div className="absolute bottom-2 right-2">
                           <div className="flex items-center space-x-1 bg-black/50 rounded px-2 py-1">
                             <Star size={12} className="text-yellow-400" />
-                            <span className="text-xs text-white">{item.rating || 0}</span>
+                            <span className="text-xs text-white">
+                              {(item as Movie | Series | Story).rating || 0}
+                            </span>
                           </div>
                         </div>
                       )}
