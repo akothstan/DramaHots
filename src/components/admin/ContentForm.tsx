@@ -261,6 +261,19 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
                 </div>
                 {errors.thumbnailUrl && <p className="text-red-400 text-sm mt-1">{errors.thumbnailUrl}</p>}
                 
+                {/* Help Text */}
+                <div className="mt-2 p-3 bg-blue-900/20 border border-blue-700/30 rounded-lg">
+                  <p className="text-xs text-blue-300 mb-1">
+                    <strong>💡 How it works:</strong>
+                  </p>
+                  <ul className="text-xs text-blue-200/80 space-y-1 ml-4 list-disc">
+                    <li>The system will automatically use your <strong>Google Drive video URL</strong> to create an auto-playing video thumbnail preview</li>
+                    <li>This thumbnail image URL is used as a <strong>fallback</strong> if the video preview fails to load</li>
+                    <li>It's also used for faster initial page loads and better SEO</li>
+                    <li>Upload a static image (JPG/PNG) to image hosting services below</li>
+                  </ul>
+                </div>
+                
                 {/* Image Hosting Suggestions */}
                 <div className="mt-2">
                   <p className="text-xs text-dark-400 mb-2">Recommended image hosting:</p>
