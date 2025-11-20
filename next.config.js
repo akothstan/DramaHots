@@ -62,14 +62,6 @@ const nextConfig = {
   
   // Output configuration for Vercel
   output: 'standalone',
-  async rewrites() {
-    return [
-      {
-        source: '/manifest.json',
-        destination: '/api/manifest',
-      },
-    ];
-  },
   async headers() {
     return [
       {

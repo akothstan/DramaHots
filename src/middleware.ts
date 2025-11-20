@@ -4,7 +4,8 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Allow PWA files without authentication
+  // Allow PWA files without authentication (static files are served before middleware)
+  // This check is here for safety but static files bypass middleware
   if (pathname === '/manifest.json' || pathname === '/sw.js') {
     return NextResponse.next();
   }
