@@ -11,6 +11,7 @@ import { subscribeToSeries } from '@/lib/content-management';
 import { Series } from '@/types';
 import Link from 'next/link';
 import { Loading } from '@/components/ui/Loading';
+import { VideoThumbnail } from '@/components/VideoThumbnail';
 
 export default function SeriesPage() {
   const { t } = useLanguage();
