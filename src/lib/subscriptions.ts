@@ -24,7 +24,12 @@ export const SUBSCRIPTION_PACKAGES = {
   CHUMA: { days: 7, price: 4000, name: 'CHUMA' },
   DHAHABU: { days: 14, price: 5000, name: 'DHAHABU' },
   ALMASI: { days: 30, price: 10000, name: 'ALMASI' },
-  MALKIA: { days: 180, price: 15000, name: 'MALKIA' }
+  MALKIA: { days: 180, price: 15000, name: 'MALKIA' },
+  // Game-specific packages (no duration, used for game access only)
+  KITONGA: { days: 0, price: 1000, name: 'KITONGA' },
+  SWALA: { days: 0, price: 5000, name: 'SWALA' },
+  ZEBRA: { days: 0, price: 8000, name: 'ZEBRA' },
+  SIMBA: { days: 0, price: 9000, name: 'SIMBA' }
 };
 
 export const getPackageHierarchy = (): SubscriptionPackage[] => {

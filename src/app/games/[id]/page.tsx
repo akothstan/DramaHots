@@ -103,15 +103,13 @@ export default function GameDetailPage() {
       return SUBSCRIPTION_PACKAGES.FEDHA.price; // Default price
     }
     
-    // Get the highest package price
-    const hierarchy = ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
-    const highestPackage = game.requiredPackages.reduce((highest, pkg) => {
-      const highestIndex = hierarchy.indexOf(highest);
-      const currentIndex = hierarchy.indexOf(pkg);
-      return currentIndex > highestIndex ? pkg : highest;
-    }, game.requiredPackages[0]);
+    // Get the highest price among all required packages (including game packages)
+    const prices = game.requiredPackages.map(pkg => {
+      const packageConfig = SUBSCRIPTION_PACKAGES[pkg as keyof typeof SUBSCRIPTION_PACKAGES];
+      return packageConfig ? packageConfig.price : 0;
+    });
     
-    return SUBSCRIPTION_PACKAGES[highestPackage as keyof typeof SUBSCRIPTION_PACKAGES].price;
+    return Math.max(...prices);
   };
 
   const handleHowToSet = () => {

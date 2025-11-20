@@ -29,7 +29,7 @@ export interface UserSubscription {
   createdAt: Date;
 }
 
-export type SubscriptionPackage = 'FEDHA' | 'CHUMA' | 'DHAHABU' | 'ALMASI' | 'MALKIA';
+export type SubscriptionPackage = 'FEDHA' | 'CHUMA' | 'DHAHABU' | 'ALMASI' | 'MALKIA' | 'KITONGA' | 'ZEBRA' | 'SIMBA' | 'SWALA';
 
 export interface SubscriptionPlan {
   id: SubscriptionPackage;

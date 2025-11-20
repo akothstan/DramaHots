@@ -14,7 +14,12 @@ interface GameFormProps {
   loading?: boolean;
 }
 
-const SUBSCRIPTION_PACKAGES: SubscriptionPackage[] = ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
+// Regular subscription packages
+const REGULAR_PACKAGES: SubscriptionPackage[] = ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
+// Game-specific packages
+const GAME_PACKAGES: SubscriptionPackage[] = ['KITONGA', 'ZEBRA', 'SIMBA', 'SWALA'];
+// All packages available for games
+const SUBSCRIPTION_PACKAGES: SubscriptionPackage[] = [...REGULAR_PACKAGES, ...GAME_PACKAGES];
 
 export default function GameForm({ isOpen, onClose, onSubmit, editData, loading = false }: GameFormProps) {
   const { t } = useLanguage();
@@ -202,28 +207,71 @@ export default function GameForm({ isOpen, onClose, onSubmit, editData, loading 
               <p className="text-xs text-dark-400 mb-3">
                 Select which subscription packages can access this game
               </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {SUBSCRIPTION_PACKAGES.map((pkg) => (
-                  <label
-                    key={pkg}
-                    className="flex items-center space-x-3 p-3 bg-dark-800 border border-dark-600 rounded-lg cursor-pointer hover:bg-dark-700 transition-colors"
-                  >
-                    <input
-                      type="checkbox"
-                      checked={formData.requiredPackages?.includes(pkg) || false}
-                      onChange={(e) => {
-                        const current = formData.requiredPackages || [];
-                        if (e.target.checked) {
-                          setFormData({ ...formData, requiredPackages: [...current, pkg] });
-                        } else {
-                          setFormData({ ...formData, requiredPackages: current.filter((p: SubscriptionPackage) => p !== pkg) });
-                        }
-                      }}
-                      className="w-4 h-4 text-primary-500 bg-dark-800 border-dark-600 rounded focus:ring-primary-500"
-                    />
-                    <span className="text-sm text-dark-200">{pkg}</span>
-                  </label>
-                ))}
+              
+              {/* Regular Packages */}
+              <div className="mb-4">
+                <p className="text-xs font-medium text-dark-300 mb-2">Regular Packages:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {REGULAR_PACKAGES.map((pkg) => (
+                    <label
+                      key={pkg}
+                      className="flex items-center justify-between p-3 bg-dark-800 border border-dark-600 rounded-lg cursor-pointer hover:bg-dark-700 transition-colors"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="checkbox"
+                          checked={formData.requiredPackages?.includes(pkg) || false}
+                          onChange={(e) => {
+                            const current = formData.requiredPackages || [];
+                            if (e.target.checked) {
+                              setFormData({ ...formData, requiredPackages: [...current, pkg] });
+                            } else {
+                              setFormData({ ...formData, requiredPackages: current.filter((p: SubscriptionPackage) => p !== pkg) });
+                            }
+                          }}
+                          className="w-4 h-4 text-primary-500 bg-dark-800 border-dark-600 rounded focus:ring-primary-500"
+                        />
+                        <span className="text-sm text-dark-200">{pkg}</span>
+                      </div>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              {/* Game-Specific Packages */}
+              <div>
+                <p className="text-xs font-medium text-dark-300 mb-2">Game Packages:</p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { pkg: 'KITONGA' as SubscriptionPackage, price: 1000 },
+                    { pkg: 'SWALA' as SubscriptionPackage, price: 5000 },
+                    { pkg: 'ZEBRA' as SubscriptionPackage, price: 8000 },
+                    { pkg: 'SIMBA' as SubscriptionPackage, price: 9000 },
+                  ].map(({ pkg, price }) => (
+                    <label
+                      key={pkg}
+                      className="flex items-center justify-between p-3 bg-dark-800 border border-dark-600 rounded-lg cursor-pointer hover:bg-dark-700 transition-colors"
+                    >
+                      <div className="flex items-center space-x-3">
+                        <input
+                          type="checkbox"
+                          checked={formData.requiredPackages?.includes(pkg) || false}
+                          onChange={(e) => {
+                            const current = formData.requiredPackages || [];
+                            if (e.target.checked) {
+                              setFormData({ ...formData, requiredPackages: [...current, pkg] });
+                            } else {
+                              setFormData({ ...formData, requiredPackages: current.filter((p: SubscriptionPackage) => p !== pkg) });
+                            }
+                          }}
+                          className="w-4 h-4 text-primary-500 bg-dark-800 border-dark-600 rounded focus:ring-primary-500"
+                        />
+                        <span className="text-sm text-dark-200">{pkg}</span>
+                      </div>
+                      <span className="text-xs text-primary-400 font-medium">TSH {price.toLocaleString()}</span>
+                    </label>
+                  ))}
+                </div>
               </div>
               {errors.requiredPackages && <p className="text-red-400 text-sm mt-1">{errors.requiredPackages}</p>}
             </div>

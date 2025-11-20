@@ -26,7 +26,12 @@ export async function POST(request: NextRequest) {
       'CHUMA': 4000,
       'DHAHABU': 5000,
       'ALMASI': 10000,
-      'MALKIA': 15000
+      'MALKIA': 15000,
+      // Game-specific packages
+      'KITONGA': 1000,
+      'SWALA': 5000,
+      'ZEBRA': 8000,
+      'SIMBA': 9000
     };
 
     const amount = packageAmounts[packageType as keyof typeof packageAmounts];
