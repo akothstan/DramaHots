@@ -22,7 +22,7 @@ import { Movie, SubscriptionPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/ui/Loading';
 import { UserBackButton } from '@/components/ui/BackButton';
-import { GoogleDriveEmbedPlayer } from './GoogleDriveEmbedPlayer';
+import { UniversalVideoPlayer } from './UniversalVideoPlayer';
 import { useRouter } from 'next/navigation';
 
 interface MovieDetailPageProps {
@@ -375,7 +375,7 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
 
       {/* Video Player Modal */}
       {showVideoPlayer && movie && (
-        <GoogleDriveEmbedPlayer
+        <UniversalVideoPlayer
           isOpen={showVideoPlayer}
           onClose={() => setShowVideoPlayer(false)}
           movie={{
