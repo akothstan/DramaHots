@@ -19,6 +19,7 @@ import { PaymentRequest, UserSubscription } from '@/types';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import LiveTimer from '@/components/ui/LiveTimer';
+import { Loading } from '@/components/ui/Loading';
 
 export default function PaymentHistoryPage() {
   const { user } = useAuth();
@@ -105,10 +106,7 @@ Thank you for using RahaPremium!
       <ProtectedRoute>
         <MainLayout>
           <div className="container-mobile flex items-center justify-center min-h-96">
-            <div className="text-center">
-              <div className="w-16 h-16 mx-auto mb-4 loading-spinner"></div>
-              <p className="text-dark-300">{t('loading')}</p>
-            </div>
+            <Loading size="lg" text={t('loading')} variant="splash" />
           </div>
         </MainLayout>
       </ProtectedRoute>

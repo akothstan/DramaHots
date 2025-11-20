@@ -13,6 +13,7 @@ import {
   Settings
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { Loading } from '@/components/ui/Loading';
 
 interface VideoPlayerProps {
   src: string;
@@ -203,8 +204,8 @@ export default function VideoPlayer({ src, title, onClose, autoPlay = false }: V
 
       {/* Loading Overlay */}
       {loading && (
-        <div className="absolute inset-0 flex items-center justify-center bg-black/50">
-          <div className="w-16 h-16 loading-spinner"></div>
+        <div className="absolute inset-0 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <Loading size="md" variant="classic" />
         </div>
       )}
 

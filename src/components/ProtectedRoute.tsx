@@ -4,6 +4,7 @@ import React, { useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { Loading } from '@/components/ui/Loading';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -28,10 +29,7 @@ export default function ProtectedRoute({ children, requireAdmin = false }: Prote
   if (loading) {
     return (
       <div className="min-h-screen bg-main-gradient flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 mx-auto mb-4 loading-spinner"></div>
-          <p className="text-dark-300">{t('loading')}</p>
-        </div>
+        <Loading size="lg" text={t('loading')} variant="splash" />
       </div>
     );
   }

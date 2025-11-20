@@ -612,11 +612,8 @@ export default function GameDetailPage() {
                 ) : (
                   <div className="flex-1 overflow-hidden relative">
                     {iframeLoading && (
-                      <div className="absolute inset-0 flex items-center justify-center bg-dark-900">
-                        <div className="text-center">
-                          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-400 mx-auto mb-4"></div>
-                          <p className="text-dark-400">{t('loadingDownloadPage')}</p>
-                        </div>
+                      <div className="absolute inset-0 flex items-center justify-center bg-dark-900 backdrop-blur-sm">
+                        <Loading size="md" text={t('loadingDownloadPage')} variant="classic" />
                       </div>
                     )}
                     <iframe
