@@ -410,7 +410,6 @@ const translations = {
   openDownloadLink: { en: 'Open Download Link', sw: 'Fungua Kiungo cha Kupakua' },
   loadingDownloadPage: { en: 'Loading download page...', sw: 'Inapakia ukurasa wa kupakua...' },
   openInNewTab: { en: 'Open in New Tab', sw: 'Fungua kwenye Tabo Mpya' },
-  paymentRequestSent: { en: 'Payment request sent. Please check your phone.', sw: 'Ombi la malipo limetumwa. Tafadhali angalia simu yako.' },
   paymentInitiationFailed: { en: 'Payment initiation failed. Please try again.', sw: 'Kuanzisha malipo kumeshindwa. Tafadhali jaribu tena.' },
   
   // Search placeholders
