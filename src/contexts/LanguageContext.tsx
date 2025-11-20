@@ -410,17 +410,11 @@ const translations = {
   openDownloadLink: { en: 'Open Download Link', sw: 'Fungua Kiungo cha Kupakua' },
   loadingDownloadPage: { en: 'Loading download page...', sw: 'Inapakia ukurasa wa kupakua...' },
   openInNewTab: { en: 'Open in New Tab', sw: 'Fungua kwenye Tabo Mpya' },
-  paymentInitiationFailed: { en: 'Payment initiation failed. Please try again.', sw: 'Kuanzisha malipo kumeshindwa. Tafadhali jaribu tena.' },
   
   // Search placeholders
   searchAdultContent: { en: 'Search adult content...', sw: 'Tafuta maudhui ya watu wazima...' },
   searchContent: { en: 'Search content...', sw: 'Tafuta maudhui...' },
   searchSeries: { en: 'Search series...', sw: 'Tafuta series...' },
-  
-  // Status labels
-  pending: { en: 'Pending', sw: 'Inasubiri' },
-  completed: { en: 'Completed', sw: 'Imekamilika' },
-  cancelled: { en: 'Cancelled', sw: 'Imefutwa' },
   
   // Common messages
   linkCopiedToClipboard: { en: 'Link copied to clipboard!', sw: 'Kiungo kimeigwa kwenye clipboard!' },
@@ -429,7 +423,6 @@ const translations = {
   phoneNumberLabel: { en: 'Phone Number:', sw: 'Nambari ya Simu:' },
   testUserDetails: { en: 'Test User Details:', sw: 'Maelezo ya Mtumiaji wa Jaribio:' },
   manuallyCompletedByAdmin: { en: 'Manually completed by admin', sw: 'Imekamilika kwa mikono na admini' },
-  downloadReceipt: { en: 'Download Receipt', sw: 'Pakua Risiti' },
   
   // All Genres
   allGenres: { en: 'All Genres', sw: 'Aina Zote' },
@@ -457,7 +450,6 @@ const translations = {
   newFeedbackDisabled: { en: 'Adding new feedback is currently disabled by admin', sw: 'Kuongeza maoni mapya kumezimwa kwa sasa na admini' },
   viewExistingComments: { en: 'You can view existing comments below', sw: 'Unaweza kuona maoni yaliyopo hapa chini' },
   loadingFeedback: { en: 'Loading feedback...', sw: 'Inapakia maoni...' },
-  admin: { en: 'Admin', sw: 'Admini' },
   failedToSubmitComment: { en: 'Failed to submit comment. Please try again.', sw: 'Kushindwa kutuma maoni. Tafadhali jaribu tena.' },
   failedToSubmitReply: { en: 'Failed to submit reply. Please try again.', sw: 'Kushindwa kutuma jibu. Tafadhali jaribu tena.' },
   failedToEditComment: { en: 'Failed to edit comment. Please try again.', sw: 'Kushindwa kuhariri maoni. Tafadhali jaribu tena.' },
