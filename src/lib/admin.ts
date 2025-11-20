@@ -792,7 +792,7 @@ export const getDetailedAnalytics = async (): Promise<DetailedAnalytics> => {
     };
     
     completedPayments.forEach(payment => {
-      if (revenueByPackage.hasOwnProperty(payment.packageType)) {
+      if (payment.packageType && revenueByPackage.hasOwnProperty(payment.packageType)) {
         revenueByPackage[payment.packageType as keyof typeof revenueByPackage] += payment.amount;
       }
     });
