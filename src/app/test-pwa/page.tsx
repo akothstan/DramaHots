@@ -278,7 +278,7 @@ export default function TestPWAPage() {
               <div>
                 <span className="font-medium text-dark-200">Protocol:</span>
                 <span className="ml-2 text-dark-400">
-                  {typeof window !== 'undefined' ? location.protocol : 'N/A'}
+                  {typeof window !== 'undefined' ? String(location.protocol) : 'N/A'}
                 </span>
               </div>
             </div>
