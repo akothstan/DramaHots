@@ -265,11 +265,10 @@ export default function TestPWAPage() {
               <div>
                 <span className="font-medium text-dark-200">Browser:</span>
                 <span className="ml-2 text-dark-400">
-                  {browserInfo.isChrome && 'Chrome'}
-                  {browserInfo.isSafari && 'Safari'}
-                  {browserInfo.isFirefox && 'Firefox'}
-                  {browserInfo.isEdge && 'Edge'}
-                  {!browserInfo.isChrome && !browserInfo.isSafari && !browserInfo.isFirefox && !browserInfo.isEdge && 'Other'}
+                  {browserInfo.isChrome ? 'Chrome' : 
+                   browserInfo.isSafari ? 'Safari' : 
+                   browserInfo.isFirefox ? 'Firefox' : 
+                   browserInfo.isEdge ? 'Edge' : 'Other'}
                 </span>
               </div>
               <div>

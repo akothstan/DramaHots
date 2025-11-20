@@ -1,26 +1,8 @@
 import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
 
 export async function GET() {
-  try {
-    // Try to read from public directory first
-    const manifestPath = path.join(process.cwd(), 'public', 'manifest.json');
-    
-    if (fs.existsSync(manifestPath)) {
-      const manifestContent = fs.readFileSync(manifestPath, 'utf-8');
-      const manifest = JSON.parse(manifestContent);
-      
-      return NextResponse.json(manifest, {
-        headers: {
-          'Content-Type': 'application/manifest+json',
-          'Cache-Control': 'public, max-age=31536000, immutable',
-        },
-      });
-    }
-    
-    // Fallback: return manifest directly if file doesn't exist
-    const manifest = {
+  // Return manifest directly (no file system access needed for Vercel)
+  const manifest = {
       "name": "RahaPremium - Premium Entertainment Streaming",
       "short_name": "RahaPremium",
       "description": "Premium entertainment streaming platform featuring movies, TV series, and stories in Swahili and English. Designed for Tanzania and East Africa.",
