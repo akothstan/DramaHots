@@ -443,7 +443,7 @@ export default function HomePage() {
       : '';
 
     return (
-      <section className="mb-16 relative">
+      <section className="mb-12 relative">
         {/* Blurred Background Watermark */}
         {backgroundImage && (
           <div 
@@ -462,27 +462,20 @@ export default function HomePage() {
         {/* Additional gradient overlay for depth */}
         <div className="absolute inset-0 -z-10 bg-gradient-to-br from-dark-900/40 via-transparent to-dark-900/40 pointer-events-none rounded-2xl" />
         
-        <div className="flex items-center justify-between mb-8 relative z-0">
-          <motion.div
+        <div className="flex items-center justify-between mb-6 relative z-0">
+          <motion.h2 
+            className="text-responsive-xl font-bold text-dark-100 flex items-center"
             initial={{ opacity: 0, x: -20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.5 }}
-            className="flex items-center space-x-4"
           >
-            <div className="p-2 rounded-xl bg-gradient-to-br from-primary-500/20 via-purple-500/20 to-pink-500/20 backdrop-blur-sm border border-primary-500/30 shadow-lg">
-              {type === 'movies' && <Film size={24} className="text-primary-400 drop-shadow-lg" />}
-              {type === 'series' && <Tv size={24} className="text-primary-400 drop-shadow-lg" />}
-              {type === 'stories' && <BookOpen size={24} className="text-primary-400 drop-shadow-lg" />}
-              {type === 'games' && <Gamepad2 size={24} className="text-primary-400 drop-shadow-lg" />}
-            </div>
-            <motion.h2 
-              className="text-responsive-xl font-bold text-dark-100 flex items-center"
-            >
-              <span className="bg-gradient-to-r from-white via-primary-200 via-purple-200 to-white bg-clip-text text-transparent">
-                {title}
-              </span>
-            </motion.h2>
-          </motion.div>
+            {type === 'movies' && <Film size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
+            {type === 'series' && <Tv size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
+            {type === 'stories' && <BookOpen size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
+            <span className="bg-gradient-to-r from-white via-primary-200 to-white bg-clip-text text-transparent">
+              {title}
+            </span>
+          </motion.h2>
           <div className="flex items-center space-x-2">
             {/* Manual scroll buttons with enhanced animations */}
             <motion.button
@@ -629,72 +622,21 @@ export default function HomePage() {
   return (
     <MainLayout>
       <div className="container-mobile pb-20">
-        {/* Enhanced Welcome Section */}
+        {/* Welcome Section */}
         <motion.section
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease: "easeOut" }}
-          className="relative text-center py-12 mb-16 overflow-hidden"
+          transition={{ duration: 0.6 }}
+          className="text-center py-8 mb-8"
         >
-          {/* Animated background gradient */}
-          <div className="absolute inset-0 -z-10">
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-96 bg-primary-500/10 rounded-full blur-3xl animate-pulse"></div>
-            <div className="absolute bottom-0 right-1/4 w-72 h-72 bg-purple-500/10 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-          </div>
-          
-          {/* Decorative elements */}
-          <div className="absolute top-0 left-0 w-full h-full opacity-5">
-            <div className="absolute top-10 left-10 w-2 h-2 bg-primary-400 rounded-full animate-ping"></div>
-            <div className="absolute top-20 right-20 w-1.5 h-1.5 bg-purple-400 rounded-full animate-ping" style={{ animationDelay: '0.5s' }}></div>
-            <div className="absolute bottom-10 left-1/4 w-1 h-1 bg-pink-400 rounded-full animate-ping" style={{ animationDelay: '1s' }}></div>
-          </div>
-
-          <motion.div
-            initial={{ scale: 0.9, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.2, duration: 0.6 }}
-            className="relative z-10"
-          >
-            <h1 className="text-responsive-3xl md:text-5xl font-extrabold mb-6">
-              <span className="bg-gradient-to-r from-white via-primary-200 via-purple-200 to-white bg-clip-text text-transparent animate-gradient bg-300%">
-                {t('welcomeToRahaPremium')}
-              </span>
-            </h1>
-            <motion.p 
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.6 }}
-              className="text-responsive-lg md:text-xl text-dark-300 max-w-3xl mx-auto leading-relaxed"
-            >
-              {t('enjoyHighQualityContent')}
-            </motion.p>
-            
-            {/* Feature highlights */}
-            <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.6 }}
-              className="flex flex-wrap items-center justify-center gap-6 mt-8"
-            >
-              <div className="flex items-center space-x-2 px-4 py-2 rounded-full bg-dark-800/50 backdrop-blur-sm border border-dark-700/50">
-                <Film size={18} className="text-primary-400" />
-                <span className="text-sm text-dark-300">Movies</span>
-              </div>
-              <div className="flex items-center space-x-2 px-4 py-2 rounded-full bg-dark-800/50 backdrop-blur-sm border border-dark-700/50">
-                <Tv size={18} className="text-primary-400" />
-                <span className="text-sm text-dark-300">Series</span>
-              </div>
-              <div className="flex items-center space-x-2 px-4 py-2 rounded-full bg-dark-800/50 backdrop-blur-sm border border-dark-700/50">
-                <BookOpen size={18} className="text-primary-400" />
-                <span className="text-sm text-dark-300">Stories</span>
-              </div>
-              <div className="flex items-center space-x-2 px-4 py-2 rounded-full bg-dark-800/50 backdrop-blur-sm border border-dark-700/50">
-                <Gamepad2 size={18} className="text-primary-400" />
-                <span className="text-sm text-dark-300">Games</span>
-              </div>
-            </motion.div>
-          </motion.div>
+          <h1 className="text-responsive-2xl font-bold text-gradient mb-4">
+            {t('welcomeToRahaPremium')}
+          </h1>
+          <p className="text-responsive-base text-dark-300 max-w-2xl mx-auto">
+            {t('enjoyHighQualityContent')}
+          </p>
         </motion.section>
+
 
         {/* Movies Section */}
         <HorizontalScrollSection
