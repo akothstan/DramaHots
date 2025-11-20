@@ -31,8 +31,25 @@ export default function TestPWAPage() {
 
     // Check service worker registration
     if ('serviceWorker' in navigator) {
+      // Try to register service worker if not already registered
       navigator.serviceWorker.getRegistration().then((registration) => {
-        setSwRegistered(!!registration);
+        if (registration) {
+          setSwRegistered(true);
+        } else {
+          // Try to register it
+          navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .then((reg) => {
+              console.log('Service Worker registered:', reg);
+              setSwRegistered(true);
+            })
+            .catch((err) => {
+              console.error('Service Worker registration failed:', err);
+              setSwRegistered(false);
+            });
+        }
+      }).catch((err) => {
+        console.error('Error checking service worker:', err);
+        setSwRegistered(false);
       });
     }
 
