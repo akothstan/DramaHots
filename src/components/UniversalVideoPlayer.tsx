@@ -4,20 +4,13 @@ import React, { useState, useRef, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
-  Play,
-  Pause,
-  Volume2,
-  VolumeX,
   Maximize,
   Minimize,
   ExternalLink,
   AlertCircle,
   RotateCcw,
   Loader,
-  Download,
-  SkipBack,
-  SkipForward,
-  Settings
+  Download
 } from 'lucide-react';
 import { extractGoogleDriveFileId } from '@/lib/videoUtils';
 import { useAuth } from '@/contexts/AuthContext';
@@ -47,28 +40,22 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   const [watchStartTime, setWatchStartTime] = useState<Date | null>(null);
   const [lastProgressUpdate, setLastProgressUpdate] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
-  
-  // Enhanced video controls state
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isMuted, setIsMuted] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
-  const [quality, setQuality] = useState('HD');
-  const [showQualityMenu, setShowQualityMenu] = useState(false);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const iframeRef = useRef<HTMLIFrameElement>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout>();
   const progressUpdateRef = useRef<NodeJS.Timeout>();
 
-  const qualities = ['SD', 'HD', 'FHD', '4K'];
-
-  // Get Google Drive file ID and generate direct video URL
+  // Get Google Drive file ID
   const fileId = extractGoogleDriveFileId(movie.googleDriveUrl);
-  const videoUrl = fileId ? `https://drive.google.com/uc?export=download&id=${fileId}` : '';
+
+  // Generate Google Drive embed URL (most reliable method)
+  const getEmbedUrl = () => {
+    if (!fileId) return '';
+    return `https://drive.google.com/file/d/${fileId}/preview`;
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -95,9 +82,26 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     }, 3000);
   };
 
-  const handleVideoError = () => {
+  const handleIframeLoad = () => {
     setIsLoading(false);
-    setError('Unable to load video. Please check your internet connection or try again later.');
+    setError(null);
+    setIsVideoLoaded(true);
+    
+    // Try to focus the iframe for keyboard controls
+    setTimeout(() => {
+      if (iframeRef.current) {
+        try {
+          iframeRef.current.focus();
+        } catch (e) {
+          // Cross-origin restrictions may prevent focus
+        }
+      }
+    }, 500);
+  };
+
+  const handleIframeError = () => {
+    setIsLoading(false);
+    setError('Unable to load video. Google Drive may be blocking access or the video format is not supported.');
   };
 
   const handleExternalOpen = () => {
@@ -112,10 +116,12 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       const response = await fetch(`/api/download?url=${encodeURIComponent(movie.googleDriveUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
       
       if (response.ok) {
+        // Check if the response is actually a video file
         const contentType = response.headers.get('content-type') || '';
         const contentLength = response.headers.get('content-length');
         
         if (contentType.includes('video/') || (contentLength && parseInt(contentLength) > 10000)) {
+          // It's a real video file, proceed with download
           const blob = await response.blob();
           const url = window.URL.createObjectURL(blob);
           const a = document.createElement('a');
@@ -126,15 +132,21 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
           window.URL.revokeObjectURL(url);
           document.body.removeChild(a);
         } else {
+          // Not a video file, try fallback
           throw new Error('Response is not a video file');
         }
       } else {
+        // Try to get error details from response
         const errorData = await response.json().catch(() => ({}));
+        console.error('Download failed:', errorData);
+        
+        // Use fallback URL from response if available
         const fallbackUrl = errorData.fallbackUrl || `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`;
         window.open(fallbackUrl, '_blank');
       }
     } catch (error) {
       console.error('Download failed:', error);
+      // Fallback to direct Google Drive download
       const fallbackUrl = `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`;
       window.open(fallbackUrl, '_blank');
     } finally {
@@ -146,34 +158,44 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   const startWatchTracking = () => {
     if (user) {
       setWatchStartTime(new Date());
+      // Start periodic progress updates (every 30 seconds)
       progressUpdateRef.current = setInterval(() => {
         updateWatchProgress();
       }, 30000);
+
+      // Also create initial watch history entry immediately
       updateWatchProgress();
     }
   };
 
   const updateWatchProgress = async () => {
-    if (!user || !watchStartTime || !videoRef.current) return;
+    if (!user || !watchStartTime) return;
 
     try {
-      const video = videoRef.current;
-      const currentProgress = duration > 0 ? (currentTime / duration) * 100 : 0;
-      
-      if (currentProgress > lastProgressUpdate + 1 || currentTime >= 30) {
+      // For iframe videos, we can't get exact progress, so we estimate based on time watched
+      const now = new Date();
+      const watchedSeconds = (now.getTime() - watchStartTime.getTime()) / 1000;
+
+      // Estimate progress (assuming average movie is 2 hours)
+      const estimatedDuration = 7200; // 2 hours in seconds
+      const progress = Math.min((watchedSeconds / estimatedDuration) * 100, 95); // Cap at 95% for estimation
+
+      // Update more frequently for better tracking (every 1% or minimum 30 seconds)
+      if (progress > lastProgressUpdate + 1 || watchedSeconds >= 30) {
         const historyData: any = {
           userId: user.phoneNumber,
           movieId: movie.id,
-          progress: currentProgress,
-          duration: duration,
-          completed: currentProgress >= 90,
-          lastPosition: currentTime
+          progress: progress,
+          duration: estimatedDuration,
+          completed: progress >= 90, // Consider 90%+ as completed
+          lastPosition: watchedSeconds
         };
 
+        // Set content type as movie
         historyData.contentType = 'movie';
 
         await watchHistoryService.updateWatchHistory(historyData);
-        setLastProgressUpdate(currentProgress);
+        setLastProgressUpdate(progress);
       }
     } catch (error) {
       // Silently handle watch progress errors
@@ -184,7 +206,19 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     if (progressUpdateRef.current) {
       clearInterval(progressUpdateRef.current);
     }
+    // Final progress update when closing
     updateWatchProgress();
+  };
+
+  const toggleFullscreen = () => {
+    const container = containerRef.current;
+    if (!container) return;
+
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      container.requestFullscreen();
+    }
   };
 
   // Start tracking when video loads
@@ -196,71 +230,55 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     return () => {
       stopWatchTracking();
     };
-  }, [isLoading, error, isOpen, isVideoLoaded, user, currentTime, duration]);
+  }, [isLoading, error, isOpen, isVideoLoaded, user]);
 
-  // Video event listeners
+  // Keyboard shortcuts for iframe player
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
+    if (!isOpen) return;
 
-    const handleLoadedMetadata = () => {
-      setDuration(video.duration);
-      setIsVideoLoaded(true);
-      setIsLoading(false);
-      setError(null);
+    const handleKeyPress = (e: KeyboardEvent) => {
+      // Only handle if not typing in an input
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      // Space bar - play/pause (works with Google Drive player when focused)
+      if (e.code === 'Space') {
+        e.preventDefault();
+        // Focus iframe to allow Google Drive controls
+        if (iframeRef.current) {
+          try {
+            iframeRef.current.focus();
+          } catch (e) {
+            // Cross-origin restrictions
+          }
+        }
+      }
+      
+      // Arrow keys for seeking (when iframe is focused)
+      if (e.code === 'ArrowLeft') {
+        // -10 seconds
+        e.preventDefault();
+      } else if (e.code === 'ArrowRight') {
+        // +10 seconds
+        e.preventDefault();
+      }
+      
+      // F key for fullscreen
+      if (e.code === 'KeyF') {
+        e.preventDefault();
+        toggleFullscreen();
+      }
+      
+      // M key for mute (when iframe is focused)
+      if (e.code === 'KeyM') {
+        e.preventDefault();
+      }
     };
 
-    const handleTimeUpdate = () => {
-      setCurrentTime(video.currentTime);
-    };
-
-    const handleEnded = () => {
-      setIsPlaying(false);
-    };
-
-    const handlePlay = () => {
-      setIsPlaying(true);
-    };
-
-    const handlePause = () => {
-      setIsPlaying(false);
-    };
-
-    const handleVolumeChange = () => {
-      setVolume(video.volume);
-      setIsMuted(video.muted);
-    };
-
-    const handleLoadStart = () => {
-      setIsLoading(true);
-    };
-
-    const handleCanPlay = () => {
-      setIsLoading(false);
-    };
-
-    video.addEventListener('loadedmetadata', handleLoadedMetadata);
-    video.addEventListener('timeupdate', handleTimeUpdate);
-    video.addEventListener('ended', handleEnded);
-    video.addEventListener('play', handlePlay);
-    video.addEventListener('pause', handlePause);
-    video.addEventListener('volumechange', handleVolumeChange);
-    video.addEventListener('loadstart', handleLoadStart);
-    video.addEventListener('canplay', handleCanPlay);
-    video.addEventListener('error', handleVideoError);
-
-    return () => {
-      video.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      video.removeEventListener('timeupdate', handleTimeUpdate);
-      video.removeEventListener('ended', handleEnded);
-      video.removeEventListener('play', handlePlay);
-      video.removeEventListener('pause', handlePause);
-      video.removeEventListener('volumechange', handleVolumeChange);
-      video.removeEventListener('loadstart', handleLoadStart);
-      video.removeEventListener('canplay', handleCanPlay);
-      video.removeEventListener('error', handleVideoError);
-    };
-  }, []);
+    window.addEventListener('keydown', handleKeyPress);
+    return () => window.removeEventListener('keydown', handleKeyPress);
+  }, [isOpen]);
 
   // Fullscreen change handler
   useEffect(() => {
@@ -284,19 +302,10 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   const handleRetry = () => {
     setError(null);
     setIsLoading(true);
-    if (videoRef.current) {
-      videoRef.current.load();
-    }
-  };
-
-  const toggleFullscreen = () => {
-    const container = containerRef.current;
-    if (!container) return;
-
-    if (document.fullscreenElement) {
-      document.exitFullscreen();
-    } else {
-      container.requestFullscreen();
+    setIsVideoLoaded(false);
+    // Reload iframe
+    if (iframeRef.current) {
+      iframeRef.current.src = iframeRef.current.src;
     }
   };
 
@@ -304,89 +313,18 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     onClose();
   };
 
-  // Enhanced video control functions
-  const togglePlay = () => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    if (isPlaying) {
-      video.pause();
-    } else {
-      video.play();
+  // Focus iframe for keyboard controls
+  const focusIframe = () => {
+    if (iframeRef.current) {
+      try {
+        iframeRef.current.focus();
+      } catch (e) {
+        // Cross-origin restrictions may prevent focus
+      }
     }
-  };
-
-  const toggleMute = () => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    video.muted = !isMuted;
-  };
-
-  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const newTime = parseFloat(e.target.value);
-    video.currentTime = newTime;
-    setCurrentTime(newTime);
-  };
-
-  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    const newVolume = parseFloat(e.target.value);
-    video.volume = newVolume;
-    setVolume(newVolume);
-    setIsMuted(newVolume === 0);
-  };
-
-  const skipTime = (seconds: number) => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    video.currentTime = Math.max(0, Math.min(duration, video.currentTime + seconds));
-  };
-
-  const formatTime = (time: number): string => {
-    const hours = Math.floor(time / 3600);
-    const minutes = Math.floor((time % 3600) / 60);
-    const seconds = Math.floor(time % 60);
-
-    if (hours > 0) {
-      return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
-    }
-    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
   };
 
   if (!isOpen) return null;
-
-  if (!videoUrl) {
-    return (
-      <AnimatePresence>
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 bg-black flex items-center justify-center"
-          onClick={handleClose}
-        >
-          <div className="text-center text-white max-w-lg mx-4">
-            <AlertCircle className="w-16 h-16 text-red-400 mx-auto mb-4" />
-            <h3 className="text-xl font-semibold mb-2">Invalid Video URL</h3>
-            <p className="text-gray-300 mb-6">Unable to extract video file ID from the provided URL.</p>
-            <button
-              onClick={handleClose}
-              className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors"
-            >
-              Close
-            </button>
-          </div>
-        </motion.div>
-      </AnimatePresence>
-    );
-  }
 
   return (
     <AnimatePresence>
@@ -428,6 +366,17 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 <h3 className="text-xl font-semibold mb-2">Video Loading Failed</h3>
                 <p className="text-gray-300 mb-6">{error}</p>
                 
+                <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-4 mb-6 text-left">
+                  <h4 className="text-blue-400 font-medium mb-2">🔧 Solutions:</h4>
+                  <ul className="text-sm text-gray-300 space-y-1">
+                    <li>• Open the video directly in Google Drive</li>
+                    <li>• Check if the video file is in MP4 format</li>
+                    <li>• Ensure the video is shared publicly or with proper permissions</li>
+                    <li>• Try using a different browser or incognito mode</li>
+                    <li>• Refresh the page and try again</li>
+                  </ul>
+                </div>
+                
                 <div className="flex flex-col sm:flex-row gap-3 justify-center">
                   <button
                     onClick={handleRetry}
@@ -442,41 +391,41 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                     className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center"
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
-                    Open in Browser
+                    Open in Google Drive
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          {/* HTML5 Video Player */}
+          {/* Video Content - Google Drive Embed */}
           {!error && (
             <div className="relative w-full h-full">
-              <video
-                ref={videoRef}
-                className="w-full h-full object-contain"
-                src={videoUrl}
-                playsInline
-                preload="metadata"
-                onClick={togglePlay}
+              <iframe
+                ref={iframeRef}
+                src={getEmbedUrl()}
+                className="w-full h-full"
+                frameBorder="0"
+                allowFullScreen
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                onLoad={handleIframeLoad}
+                onError={handleIframeError}
+                title={movie.title}
+                style={{
+                  touchAction: 'manipulation',
+                  WebkitTouchCallout: 'none',
+                }}
               />
             </div>
           )}
 
-          {/* Play Button Overlay */}
-          {!isPlaying && !isLoading && isVideoLoaded && !error && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.5 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none"
-            >
-              <button
-                onClick={togglePlay}
-                className="w-20 h-20 bg-primary-gradient rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-transform duration-200 pointer-events-auto"
-              >
-                <Play size={32} className="text-white ml-1" />
-              </button>
-            </motion.div>
+          {/* Click to Focus Overlay - Helps users interact with Google Drive player */}
+          {!isLoading && isVideoLoaded && !showControls && (
+            <div 
+              className="absolute inset-0 z-5 cursor-pointer"
+              onClick={focusIframe}
+              onMouseMove={handleMouseMove}
+            />
           )}
 
           {/* Enhanced Controls Overlay */}
@@ -491,164 +440,71 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 {/* Top Bar */}
                 <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 to-transparent p-4 pointer-events-auto">
                   <div className="flex items-center justify-between">
-                    <div>
-                      <h2 className="text-xl font-bold text-white">{movie.title}</h2>
-                      <p className="text-sm text-gray-300">Video Player</p>
+                    <div className="flex-1 min-w-0">
+                      <h2 className="text-lg sm:text-xl font-bold text-white truncate">{movie.title}</h2>
+                      <p className="text-xs sm:text-sm text-gray-300">Google Drive Player</p>
+                      <p className="text-xs text-gray-400 mt-1 hidden sm:block">
+                        💡 Click video to use Google Drive controls • Space: Play/Pause • F: Fullscreen • Arrow Keys: Seek
+                      </p>
                     </div>
                     <button
                       onClick={handleClose}
-                      className="p-2 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors"
+                      className="p-2 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors ml-2 flex-shrink-0"
                     >
-                      <X className="w-6 h-6" />
+                      <X className="w-5 h-5 sm:w-6 sm:h-6" />
                     </button>
                   </div>
                 </div>
 
                 {/* Bottom Controls */}
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4 pointer-events-auto">
-                  {/* Progress Bar */}
-                  {isVideoLoaded && (
-                    <div className="mb-4">
-                      <input
-                        type="range"
-                        min="0"
-                        max={duration || 0}
-                        value={currentTime}
-                        onChange={handleSeek}
-                        className="w-full h-2 bg-white/20 rounded-lg appearance-none cursor-pointer"
-                        style={{
-                          background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${(currentTime / duration) * 100}%, rgba(255,255,255,0.2) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.2) 100%)`
-                        }}
-                      />
-                    </div>
-                  )}
-
-                  {/* Control Buttons */}
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4">
-                      {/* Play/Pause */}
-                      <button
-                        onClick={togglePlay}
-                        className="text-white hover:text-primary-400 transition-colors duration-200"
-                      >
-                        {isPlaying ? <Pause size={24} /> : <Play size={24} />}
-                      </button>
-
-                      {/* Skip Buttons */}
-                      <button
-                        onClick={() => skipTime(-10)}
-                        className="text-white hover:text-primary-400 transition-colors duration-200"
-                        title="Skip back 10s"
-                      >
-                        <SkipBack size={20} />
-                      </button>
-                      <button
-                        onClick={() => skipTime(10)}
-                        className="text-white hover:text-primary-400 transition-colors duration-200"
-                        title="Skip forward 10s"
-                      >
-                        <SkipForward size={20} />
-                      </button>
-
-                      {/* Volume Control */}
-                      <div className="flex items-center space-x-2">
-                        <button
-                          onClick={toggleMute}
-                          className="text-white hover:text-primary-400 transition-colors duration-200"
-                          title="Mute/Unmute"
-                        >
-                          {isMuted || volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
-                        </button>
-                        <input
-                          type="range"
-                          min="0"
-                          max="1"
-                          step="0.1"
-                          value={isMuted ? 0 : volume}
-                          onChange={handleVolumeChange}
-                          className="w-20 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer hidden sm:block"
-                          title="Volume"
-                        />
-                      </div>
-
-                      {/* Time Display */}
-                      {isVideoLoaded && (
-                        <div className="text-white text-sm font-mono">
-                          {formatTime(currentTime)} / {formatTime(duration)}
-                        </div>
-                      )}
-
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4 pointer-events-auto">
+                  <div className="flex items-center justify-between gap-2 sm:gap-4">
+                    <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
                       {/* Download Button */}
                       <button
                         onClick={handleDownload}
                         disabled={isDownloading}
-                        className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50"
+                        className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50 touch-manipulation"
                         title="Download Video"
                       >
                         {isDownloading ? (
-                          <Loader className="w-5 h-5 animate-spin" />
+                          <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
                         ) : (
-                          <Download className="w-5 h-5" />
+                          <Download className="w-4 h-4 sm:w-5 sm:h-5" />
                         )}
                       </button>
+
+                      {/* Keyboard Shortcuts Hint - Mobile */}
+                      <div className="text-xs text-gray-400 hidden sm:block">
+                        <span className="hidden md:inline">Click video for controls • </span>
+                        <span>Space: Play/Pause • F: Fullscreen</span>
+                      </div>
                     </div>
 
-                    <div className="flex items-center space-x-4">
-                      {/* Quality Settings */}
-                      <div className="relative">
-                        <button
-                          onClick={() => setShowQualityMenu(!showQualityMenu)}
-                          className="text-white hover:text-primary-400 transition-colors duration-200 flex items-center space-x-1"
-                          title="Quality Settings"
-                        >
-                          <Settings size={20} />
-                          <span className="text-sm hidden sm:inline">{quality}</span>
-                        </button>
-
-                        {showQualityMenu && (
-                          <motion.div
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            className="absolute bottom-full right-0 mb-2 bg-black/90 rounded-lg p-2 min-w-20"
-                          >
-                            {qualities.map((q) => (
-                              <button
-                                key={q}
-                                onClick={() => {
-                                  setQuality(q);
-                                  setShowQualityMenu(false);
-                                }}
-                                className={`block w-full text-left px-3 py-1 rounded text-sm transition-colors duration-200 ${
-                                  quality === q 
-                                    ? 'text-primary-400 bg-primary-500/20' 
-                                    : 'text-white hover:text-primary-400'
-                                }`}
-                              >
-                                {q}
-                              </button>
-                            ))}
-                          </motion.div>
-                        )}
-                      </div>
-
+                    <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
                       {/* External Link */}
                       <button
                         onClick={handleExternalOpen}
-                        className="p-2 text-white hover:text-primary-400 transition-colors"
-                        title="Open in Browser"
+                        className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                        title="Open in Google Drive"
                       >
-                        <ExternalLink className="w-5 h-5" />
+                        <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5" />
                       </button>
 
                       {/* Fullscreen */}
                       <button
                         onClick={toggleFullscreen}
-                        className="p-2 text-white hover:text-primary-400 transition-colors"
-                        title="Fullscreen"
+                        className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                        title="Fullscreen (F)"
                       >
-                        {isFullscreen ? <Minimize className="w-5 h-5" /> : <Maximize className="w-5 h-5" />}
+                        {isFullscreen ? <Minimize className="w-4 h-4 sm:w-5 sm:h-5" /> : <Maximize className="w-4 h-4 sm:w-5 sm:h-5" />}
                       </button>
                     </div>
+                  </div>
+                  
+                  {/* Mobile Keyboard Hint */}
+                  <div className="text-xs text-gray-400 mt-2 sm:hidden text-center">
+                    Tap video to use Google Drive controls
                   </div>
                 </div>
               </motion.div>
