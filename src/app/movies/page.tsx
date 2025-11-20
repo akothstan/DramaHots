@@ -12,6 +12,7 @@ import { Movie } from '@/types';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loading } from '@/components/ui/Loading';
+import { VideoThumbnail } from '@/components/VideoThumbnail';
 
 export default function MoviesPage() {
   const { t } = useLanguage();
