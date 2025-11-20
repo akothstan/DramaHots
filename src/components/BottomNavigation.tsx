@@ -24,8 +24,8 @@ export default function BottomNavigation() {
   const shouldShowFeedbackIcon = !togglesLoading && toggles.feedbackEnabled;
 
   // Determine if adult content icon should be visible
-  // Only show when auth has finished loading, on client, AND user has verified age (to prevent flicker)
-  const shouldShowAdultIcon = !authLoading && isClient && user && user.isAdult;
+  // Always show when user is authenticated (age verification removed)
+  const shouldShowAdultIcon = !authLoading && isClient && user;
 
   const navItems = [
     { icon: Settings, label: t('settings'), href: '/settings', requireAuth: true },
