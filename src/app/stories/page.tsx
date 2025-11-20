@@ -162,10 +162,29 @@ export default function StoriesPage() {
               )}
             </div>
           ) : (
-            <div className={viewMode === 'grid' 
-              ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'
-              : 'space-y-4'
-            }>
+            <div className="relative">
+              {/* Blurred Background Watermark - Uses first story thumbnail */}
+              {filteredStories[0]?.thumbnailUrl && (
+                <div 
+                  className="absolute inset-0 -z-10 opacity-[0.04] pointer-events-none rounded-2xl overflow-hidden"
+                  style={{
+                    backgroundImage: `url(${filteredStories[0].thumbnailUrl})`,
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    backgroundRepeat: 'no-repeat',
+                    filter: 'blur(60px) brightness(0.3) saturate(1.5)',
+                    transform: 'scale(1.3)',
+                  }}
+                />
+              )}
+              
+              {/* Additional gradient overlay for depth */}
+              <div className="absolute inset-0 -z-10 bg-gradient-to-br from-dark-900/40 via-transparent to-dark-900/40 pointer-events-none rounded-2xl" />
+              
+              <div className={`relative z-0 ${viewMode === 'grid' 
+                ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6'
+                : 'space-y-4'
+              }`}>
               {filteredStories.map((story, index) => (
                 <Link key={story.id} href={`/stories/${story.id}`}>
                   <motion.div
@@ -255,6 +274,7 @@ export default function StoriesPage() {
                   </motion.div>
                 </Link>
               ))}
+              </div>
             </div>
           )}
 

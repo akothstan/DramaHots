@@ -422,9 +422,32 @@ export default function HomePage() {
       );
     }
 
+    // Get background watermark image from first item
+    const backgroundImage = items.length > 0 
+      ? (items[0].thumbnailUrl || items[Math.floor(items.length / 2)]?.thumbnailUrl || '')
+      : '';
+
     return (
-      <section className="mb-12">
-        <div className="flex items-center justify-between mb-6">
+      <section className="mb-12 relative">
+        {/* Blurred Background Watermark */}
+        {backgroundImage && (
+          <div 
+            className="absolute inset-0 -z-10 opacity-[0.04] pointer-events-none rounded-2xl overflow-hidden"
+            style={{
+              backgroundImage: `url(${backgroundImage})`,
+              backgroundSize: 'cover',
+              backgroundPosition: 'center',
+              backgroundRepeat: 'no-repeat',
+              filter: 'blur(60px) brightness(0.3) saturate(1.5)',
+              transform: 'scale(1.3)',
+            }}
+          />
+        )}
+        
+        {/* Additional gradient overlay for depth */}
+        <div className="absolute inset-0 -z-10 bg-gradient-to-br from-dark-900/40 via-transparent to-dark-900/40 pointer-events-none rounded-2xl" />
+        
+        <div className="flex items-center justify-between mb-6 relative z-0">
           <motion.h2 
             className="text-responsive-xl font-bold text-dark-100 flex items-center"
             initial={{ opacity: 0, x: -20 }}
