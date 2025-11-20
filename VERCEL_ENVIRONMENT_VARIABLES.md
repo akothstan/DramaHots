@@ -51,32 +51,6 @@ GOOGLE_CLIENT_ID=your_google_client_id
 GOOGLE_CLIENT_SECRET=your_google_client_secret
 ```
 
----
-
-## 🔑 Firebase Admin SDK (Required for Admin Management)
-
-These are **server-side** variables required for creating admin users automatically:
-
-```
-FIREBASE_ADMIN_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\nYour private key here\n-----END PRIVATE KEY-----
-FIREBASE_ADMIN_CLIENT_EMAIL=firebase-adminsdk-xxxxx@rahapremiums.iam.gserviceaccount.com
-```
-
-**How to get these:**
-1. Go to [Firebase Console](https://console.firebase.google.com/)
-2. Select your project: **rahapremiums**
-3. Go to **Project Settings** → **Service Accounts**
-4. Click **Generate New Private Key**
-5. Download the JSON file
-6. Extract:
-   - `private_key` → `FIREBASE_ADMIN_PRIVATE_KEY` (keep the `\n` characters)
-   - `client_email` → `FIREBASE_ADMIN_CLIENT_EMAIL`
-
-**Important**: 
-- The private key must include the `\n` characters (newlines)
-- In Vercel, paste the entire private key including `-----BEGIN PRIVATE KEY-----` and `-----END PRIVATE KEY-----`
-- Without these, the admin creation feature won't work
-
 **How to get these:**
 1. Go to [Google Cloud Console](https://console.cloud.google.com/)
 2. Create a project or select existing

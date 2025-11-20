@@ -27,6 +27,31 @@ import {
 } from '@/types';
 import { processSubscription, completePayment, failPayment } from './subscriptions';
 
+// Phone number normalization utility
+export const normalizePhoneNumber = (phoneNumber: string): string => {
+  if (!phoneNumber) return phoneNumber;
+  
+  // Remove all non-digit characters
+  let cleaned = phoneNumber.replace(/\D/g, '');
+  
+  // If it starts with 255, convert to +255 format
+  if (cleaned.startsWith('255')) {
+    return `+${cleaned}`;
+  }
+  
+  // If it starts with 0, convert to +255 format
+  if (cleaned.startsWith('0')) {
+    return `+255${cleaned.substring(1)}`;
+  }
+  
+  // If it doesn't start with +, add it
+  if (!phoneNumber.startsWith('+')) {
+    return `+${cleaned}`;
+  }
+  
+  return phoneNumber;
+};
+
 // User Management
 export const getAllUsers = async (): Promise<User[]> => {
   try {
@@ -83,8 +108,12 @@ export const getUserById = async (userId: string): Promise<User | null> => {
 
 export const getUserByPhoneNumber = async (phoneNumber: string): Promise<User | null> => {
   try {
-    const q = query(collection(db, 'users'), where('phoneNumber', '==', phoneNumber));
-    const querySnapshot = await getDocs(q);
+    // Normalize phone number to +255 format (standard format in database)
+    const normalizedPhone = normalizePhoneNumber(phoneNumber);
+    
+    // Try with normalized phone number first
+    let q = query(collection(db, 'users'), where('phoneNumber', '==', normalizedPhone));
+    let querySnapshot = await getDocs(q);
     
     if (!querySnapshot.empty) {
       const doc = querySnapshot.docs[0];
@@ -102,6 +131,30 @@ export const getUserByPhoneNumber = async (phoneNumber: string): Promise<User | 
         } : null,
       } as User;
     }
+    
+    // If not found, try with original phone number (in case it's already in correct format)
+    if (phoneNumber !== normalizedPhone) {
+      q = query(collection(db, 'users'), where('phoneNumber', '==', phoneNumber));
+      querySnapshot = await getDocs(q);
+      
+      if (!querySnapshot.empty) {
+        const doc = querySnapshot.docs[0];
+        const data = doc.data();
+        return {
+          ...data,
+          uid: data.uid || doc.id,
+          createdAt: data.createdAt.toDate(),
+          lastLoginAt: data.lastLoginAt.toDate(),
+          subscription: data.subscription ? {
+            ...data.subscription,
+            startDate: data.subscription.startDate.toDate(),
+            endDate: data.subscription.endDate.toDate(),
+            createdAt: data.subscription.createdAt.toDate(),
+          } : null,
+        } as User;
+      }
+    }
+    
     return null;
   } catch (error) {
     console.error('Error fetching user by phone number:', error);

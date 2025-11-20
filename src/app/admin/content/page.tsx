@@ -808,14 +808,14 @@ export default function AdminContentPage() {
                         </span>
                       </div>
                       {contentType !== 'game' && (
-                        <div className="absolute bottom-2 right-2">
-                          <div className="flex items-center space-x-1 bg-black/50 rounded px-2 py-1">
-                            <Star size={12} className="text-yellow-400" />
+                      <div className="absolute bottom-2 right-2">
+                        <div className="flex items-center space-x-1 bg-black/50 rounded px-2 py-1">
+                          <Star size={12} className="text-yellow-400" />
                             <span className="text-xs text-white">
                               {(item as Movie | Series | Story).rating || 0}
                             </span>
-                          </div>
                         </div>
+                      </div>
                       )}
                     </div>
 
@@ -826,18 +826,18 @@ export default function AdminContentPage() {
                       </h3>
                       
                       {item.genre && item.genre.length > 0 && (
-                        <div className="flex flex-wrap gap-2 mb-3">
-                          {item.genre.slice(0, 3).map((g, idx) => (
-                            <span key={idx} className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
-                              {g}
-                            </span>
-                          ))}
-                          {item.genre.length > 3 && (
-                            <span className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
-                              +{item.genre.length - 3}
-                            </span>
-                          )}
-                        </div>
+                      <div className="flex flex-wrap gap-2 mb-3">
+                        {item.genre.slice(0, 3).map((g, idx) => (
+                          <span key={idx} className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
+                            {g}
+                          </span>
+                        ))}
+                        {item.genre.length > 3 && (
+                          <span className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
+                            +{item.genre.length - 3}
+                          </span>
+                        )}
+                      </div>
                       )}
 
                       <div className="flex items-center justify-between text-sm text-dark-400 mb-3">

@@ -537,6 +537,8 @@ export const completePayment = async (
       // If user not found by userId, try to find by phone number
       console.log('User not found by userId, trying to find by phone number:', payment.phoneNumber);
       const { getUserByPhoneNumber } = await import('./admin');
+      
+      // Try to find user by phone number (normalized)
       user = await getUserByPhoneNumber(payment.phoneNumber);
       
       if (user) {
@@ -548,7 +550,11 @@ export const completePayment = async (
         console.log('Payment userId updated to:', user.uid);
       } else {
         console.error('User not found by phone number either:', payment.phoneNumber);
-        throw new Error(`User not found for phone number: ${payment.phoneNumber}`);
+        // Log normalized phone number for debugging
+        const { normalizePhoneNumber } = await import('./admin');
+        const normalizedPhone = normalizePhoneNumber(payment.phoneNumber);
+        console.error('Normalized phone number:', normalizedPhone);
+        throw new Error(`User not found for phone number: ${payment.phoneNumber} (normalized: ${normalizedPhone})`);
       }
     }
     
@@ -594,19 +600,31 @@ export const completePayment = async (
         
         const game = gameResult.data;
         
-        // Determine duration based on the highest required package
-        // Use the package duration from SUBSCRIPTION_PACKAGES
-        let durationDays = 3; // Default to FEDHA duration
-        if (game.requiredPackages && game.requiredPackages.length > 0) {
-          // Get the highest package (last in hierarchy)
+        // Determine duration based on payment amount or game packages
+        // Game packages (KITONGA, SWALA, ZEBRA, SIMBA) get 365 days (1 year) access
+        let durationDays = 365; // Default duration for game packages
+        
+        // Check if payment amount matches a game package
+        const gamePackages = ['KITONGA', 'ZEBRA', 'SIMBA', 'SWALA'];
+        const isGamePackage = payment.packageType && gamePackages.includes(payment.packageType);
+        
+        if (isGamePackage) {
+          // Game packages get 365 days access
+          durationDays = 365;
+        } else if (game.requiredPackages && game.requiredPackages.length > 0) {
+          // For regular packages, use the highest package duration
           const hierarchy = getPackageHierarchy();
-          const highestPackage = game.requiredPackages.reduce((highest, pkg) => {
-            const highestIndex = hierarchy.indexOf(highest);
-            const currentIndex = hierarchy.indexOf(pkg);
-            return currentIndex > highestIndex ? pkg : highest;
-          }, game.requiredPackages[0]);
+          const regularPackages = game.requiredPackages.filter(pkg => hierarchy.includes(pkg));
           
-          durationDays = SUBSCRIPTION_PACKAGES[highestPackage].days;
+          if (regularPackages.length > 0) {
+            const highestPackage = regularPackages.reduce((highest, pkg) => {
+              const highestIndex = hierarchy.indexOf(highest);
+              const currentIndex = hierarchy.indexOf(pkg);
+              return currentIndex > highestIndex ? pkg : highest;
+            }, regularPackages[0]);
+            
+            durationDays = SUBSCRIPTION_PACKAGES[highestPackage].days;
+          }
         }
         
         // Create game access
