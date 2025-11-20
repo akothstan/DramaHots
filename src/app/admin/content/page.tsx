@@ -810,7 +810,7 @@ export default function AdminContentPage() {
                       <div className="absolute bottom-2 right-2">
                         <div className="flex items-center space-x-1 bg-black/50 rounded px-2 py-1">
                           <Star size={12} className="text-yellow-400" />
-                          <span className="text-xs text-white">{item.rating || 0}</span>
+                          <span className="text-xs text-white">{('rating' in item ? item.rating : 0) || 0}</span>
                         </div>
                       </div>
                     </div>
