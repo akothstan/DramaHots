@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Home, Search, Settings, AlertTriangle, Gamepad2, MessageSquare } from 'lucide-react';
+import { Home, AlertTriangle, MessageSquare } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { usePlatformControls } from '@/contexts/PlatformControlContext';
@@ -28,11 +28,8 @@ export default function BottomNavigation() {
   const shouldShowAdultIcon = !authLoading && isClient;
 
   const navItems = [
-    { icon: Settings, label: t('settings'), href: '/settings', requireAuth: true },
-    { icon: Search, label: t('search'), href: '/search', requireAuth: true },
-    { icon: Home, label: t('home'), href: '/' },
     ...(shouldShowFeedbackIcon ? [{ icon: MessageSquare, label: 'Feedback', href: '/feedback' }] : []),
-    { icon: Gamepad2, label: t('games'), href: '/games', requireAuth: true },
+    { icon: Home, label: t('home'), href: '/' },
     ...(shouldShowAdultIcon ? [{ icon: AlertTriangle, label: t('adultContentShort'), href: '/adult', requireAuth: false, adultOnly: true, warning: true }] : []),
   ];
 

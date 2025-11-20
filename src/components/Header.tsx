@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Menu, User, Download, Sun, Moon, Monitor } from 'lucide-react';
+import { Menu, User, Download, Sun, Moon, Monitor, Search } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -111,6 +111,15 @@ export default function Header() {
 
             {/* Right Side Actions */}
             <div className="flex items-center space-x-2">
+              {/* Search Icon */}
+              <Link
+                href="/search"
+                className="touch-button text-dark-100 hover:text-primary-400 transition-colors duration-200 focus-ring rounded-lg"
+                aria-label={t('search')}
+              >
+                <Search size={20} />
+              </Link>
+
               {/* Theme Switcher */}
               <div className="relative">
                 <button
