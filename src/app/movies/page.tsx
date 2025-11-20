@@ -183,23 +183,15 @@ export default function MoviesPage() {
                   }`}
                   onClick={() => handleMovieClick(movie.id)}
                 >
-                  {/* Movie Thumbnail */}
+                  {/* Movie Thumbnail - Auto-playing Video Preview */}
                   <div className={`relative ${viewMode === 'list' ? 'w-32 h-20 flex-shrink-0' : 'aspect-video'}`}>
-                    {movie.thumbnailUrl ? (
-                      <img
-                        src={movie.thumbnailUrl}
-                        alt={movie.title}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          // Fallback to placeholder if image fails to load
-                          e.currentTarget.style.display = 'none';
-                          e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                        }}
-                      />
-                    ) : null}
-                    <div className={`w-full h-full bg-dark-700 flex items-center justify-center ${movie.thumbnailUrl ? 'hidden' : ''}`}>
-                      <Play size={32} className="text-dark-500" />
-                    </div>
+                    <VideoThumbnail
+                      videoUrl={movie.googleDriveUrl}
+                      thumbnailUrl={movie.thumbnailUrl}
+                      alt={movie.title}
+                      className="w-full h-full object-cover"
+                      fallbackIcon={<Play size={32} className="text-dark-500" />}
+                    />
                     
                     {/* Play Button Overlay */}
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">

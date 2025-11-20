@@ -24,6 +24,7 @@ import { Loading } from '@/components/ui/Loading';
 import { UserBackButton } from '@/components/ui/BackButton';
 import { GoogleDriveEmbedPlayer } from './GoogleDriveEmbedPlayer';
 import { useRouter } from 'next/navigation';
+import { VideoThumbnail } from './VideoThumbnail';
 
 interface MovieDetailPageProps {
   movieId: string;
@@ -222,19 +223,15 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
 
       {/* Movie Header */}
       <div className="relative">
-        {/* Movie Thumbnail */}
+        {/* Movie Thumbnail - Auto-playing Video Preview */}
         <div className="aspect-video w-full rounded-lg overflow-hidden bg-dark-800">
-          {movie.thumbnailUrl ? (
-            <img
-              src={movie.thumbnailUrl}
-              alt={movie.title}
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <div className="w-full h-full bg-dark-700 flex items-center justify-center">
-              <Play size={48} className="text-dark-500" />
-            </div>
-          )}
+          <VideoThumbnail
+            videoUrl={movie.googleDriveUrl}
+            thumbnailUrl={movie.thumbnailUrl}
+            alt={movie.title}
+            className="w-full h-full object-cover"
+            fallbackIcon={<Play size={48} className="text-dark-500" />}
+          />
           
           {/* Play Button Overlay */}
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center">

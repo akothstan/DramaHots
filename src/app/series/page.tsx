@@ -175,23 +175,15 @@ export default function SeriesPage() {
                       viewMode === 'list' ? 'flex' : ''
                     }`}
                   >
-                  {/* Series Thumbnail */}
+                  {/* Series Thumbnail - Auto-playing Video Preview */}
                   <div className={`relative ${viewMode === 'list' ? 'w-32 h-20 flex-shrink-0' : 'aspect-video'}`}>
-                    {seriesItem.thumbnailUrl ? (
-                      <img
-                        src={seriesItem.thumbnailUrl}
-                        alt={seriesItem.title}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          // Fallback to placeholder if image fails to load
-                          e.currentTarget.style.display = 'none';
-                          e.currentTarget.nextElementSibling?.classList.remove('hidden');
-                        }}
-                      />
-                    ) : null}
-                    <div className={`w-full h-full bg-dark-700 flex items-center justify-center ${seriesItem.thumbnailUrl ? 'hidden' : ''}`}>
-                      <Play size={32} className="text-dark-500" />
-                    </div>
+                    <VideoThumbnail
+                      videoUrl={seriesItem.seasons?.[0]?.episodes?.[0]?.googleDriveUrl || seriesItem.seasons?.[0]?.googleDriveUrl || ''}
+                      thumbnailUrl={seriesItem.thumbnailUrl}
+                      alt={seriesItem.title}
+                      className="w-full h-full object-cover"
+                      fallbackIcon={<Play size={32} className="text-dark-500" />}
+                    />
                     
                     {/* Play Button Overlay */}
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex items-center justify-center">
