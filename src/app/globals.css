@@ -617,6 +617,23 @@ html.light .modal-overlay {
   display: none;  /* Safari and Chrome */
 }
 
+/* Enhanced smooth scrolling for carousel */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+/* Smooth scroll momentum */
+.smooth-scroll-container {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+}
+
+.smooth-scroll-container > * {
+  scroll-snap-align: start;
+}
+
 /* Floating WhatsApp Button */
 .floating-whatsapp {
   position: fixed;

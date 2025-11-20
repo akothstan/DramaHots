@@ -11,6 +11,7 @@ import { getMovies, getSeries, getStories } from '@/lib/content';
 import { Movie, Series, Story } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Loading } from '@/components/ui/Loading';
+import { VideoThumbnail } from '@/components/VideoThumbnail';
 
 export default function HomePage() {
   const { user, adminUser, loading } = useAuth();
@@ -149,7 +150,7 @@ export default function HomePage() {
     return null;
   }
 
-  // Horizontal scroll component
+  // Horizontal scroll component with infinite scrolling
   const HorizontalScrollSection = ({ 
     title, 
     items, 
@@ -164,36 +165,87 @@ export default function HomePage() {
     const scrollRef = React.useRef<HTMLDivElement>(null);
     const [isHovered, setIsHovered] = React.useState(false);
     const [isPaused, setIsPaused] = React.useState(false);
+    const [scrollDirection, setScrollDirection] = React.useState<'left' | 'right'>('right');
+    const [isScrolling, setIsScrolling] = React.useState(false);
+
+    // Duplicate items for infinite scroll (3 copies for seamless loop)
+    const duplicatedItems = React.useMemo(() => {
+      if (items.length === 0) return [];
+      return [...items, ...items, ...items];
+    }, [items]);
 
     const scroll = (direction: 'left' | 'right') => {
-      if (scrollRef.current) {
-        const scrollAmount = 300;
+      if (scrollRef.current && !isScrolling) {
+        setIsScrolling(true);
+        const scrollAmount = 320; // Slightly more than card width for smooth transition
         scrollRef.current.scrollBy({
           left: direction === 'left' ? -scrollAmount : scrollAmount,
           behavior: 'smooth'
         });
+        setTimeout(() => setIsScrolling(false), 500);
       }
     };
 
-    // Auto-scroll functionality
+    // Infinite scroll reset handler
     React.useEffect(() => {
-      if (items.length <= 3 || isHovered || isPaused) return;
+      const container = scrollRef.current;
+      if (!container || items.length === 0) return;
+
+      const handleScroll = () => {
+        if (!container) return;
+        
+        const { scrollLeft, scrollWidth, clientWidth } = container;
+        const itemWidth = 208; // w-48 + mx-2 = 192px + 16px = 208px
+        const singleSetWidth = items.length * itemWidth;
+        
+        // Reset to middle set when reaching edges (for infinite scroll)
+        if (scrollLeft <= 10) {
+          // Near the start, jump to middle set
+          container.scrollTo({
+            left: singleSetWidth,
+            behavior: 'auto' // Instant jump for seamless experience
+          });
+        } else if (scrollLeft >= scrollWidth - clientWidth - 10) {
+          // Near the end, jump to middle set
+          container.scrollTo({
+            left: singleSetWidth,
+            behavior: 'auto'
+          });
+        }
+      };
+
+      container.addEventListener('scroll', handleScroll);
+      return () => container.removeEventListener('scroll', handleScroll);
+    }, [items.length]);
+
+    // Initialize scroll position to middle set
+    React.useEffect(() => {
+      if (scrollRef.current && items.length > 0) {
+        const itemWidth = 208;
+        const singleSetWidth = items.length * itemWidth;
+        scrollRef.current.scrollTo({
+          left: singleSetWidth,
+          behavior: 'auto'
+        });
+      }
+    }, [items.length]);
+
+    // Enhanced auto-scroll functionality with direction switching
+    React.useEffect(() => {
+      if (items.length <= 3 || isHovered || isPaused || isScrolling) return;
 
       const autoScroll = () => {
-        if (scrollRef.current) {
-          const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-          const maxScroll = scrollWidth - clientWidth;
+        if (scrollRef.current && !isScrolling) {
+          const scrollAmount = 320;
           
-          if (scrollLeft >= maxScroll - 10) {
-            // Reset to beginning
-            scrollRef.current.scrollTo({
-              left: 0,
+          if (scrollDirection === 'right') {
+            scrollRef.current.scrollBy({
+              left: scrollAmount,
               behavior: 'smooth'
             });
           } else {
-            // Scroll right
             scrollRef.current.scrollBy({
-              left: 300,
+              left: -scrollAmount,
               behavior: 'smooth'
             });
           }
@@ -202,7 +254,29 @@ export default function HomePage() {
 
       const interval = setInterval(autoScroll, 3000); // Scroll every 3 seconds
       return () => clearInterval(interval);
-    }, [items.length, isHovered, isPaused]);
+    }, [items.length, isHovered, isPaused, scrollDirection, isScrolling]);
+
+    // Auto-reverse direction when reaching edges (for bi-directional infinite scroll)
+    React.useEffect(() => {
+      if (items.length <= 3 || isHovered || isPaused) return;
+
+      const checkDirection = () => {
+        if (scrollRef.current) {
+          const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
+          const threshold = 50;
+          
+          // Switch direction when near edges
+          if (scrollLeft <= threshold && scrollDirection === 'left') {
+            setScrollDirection('right');
+          } else if (scrollLeft >= scrollWidth - clientWidth - threshold && scrollDirection === 'right') {
+            setScrollDirection('left');
+          }
+        }
+      };
+
+      const interval = setInterval(checkDirection, 1000);
+      return () => clearInterval(interval);
+    }, [items.length, isHovered, isPaused, scrollDirection]);
 
     const getItemComponent = (item: any, index: number) => {
       const isMovie = type === 'movies';
@@ -212,36 +286,55 @@ export default function HomePage() {
       return (
         <motion.div
           key={item.id}
-          initial={{ opacity: 0, y: 20, scale: 0.9 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
+          initial={{ opacity: 0, y: 20, scale: 0.9, rotateY: -15 }}
+          animate={{ opacity: 1, y: 0, scale: 1, rotateY: 0 }}
           transition={{ 
-            delay: index * 0.1,
+            delay: index * 0.05,
             type: "spring",
-            stiffness: 100,
-            damping: 15
+            stiffness: 120,
+            damping: 12
           }}
           whileHover={{ 
-            scale: 1.05,
-            y: -8,
-            transition: { duration: 0.2 }
+            scale: 1.08,
+            y: -12,
+            rotateY: 5,
+            transition: { 
+              duration: 0.3,
+              type: "spring",
+              stiffness: 300,
+              damping: 20
+            }
           }}
-          className="flex-shrink-0 w-48 mx-2"
+          className="flex-shrink-0 w-48 mx-2 perspective-1000"
         >
           <Link href={`/${type}/${item.id}`}>
             <div className="group cursor-pointer relative">
               {/* Glowing border effect */}
               <div className="absolute -inset-1 bg-gradient-to-r from-primary-500/20 via-purple-500/20 to-pink-500/20 rounded-xl blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
-              {/* Main card container */}
-              <div className="relative overflow-hidden rounded-xl bg-dark-800/90 backdrop-blur-sm aspect-[3/4] mb-3 border border-dark-700/50 group-hover:border-primary-400/50 transition-all duration-300 shadow-lg group-hover:shadow-2xl group-hover:shadow-primary-500/20">
-                {item.thumbnailUrl ? (
+              {/* Main card container with enhanced 3D effects */}
+              <div className="relative overflow-hidden rounded-2xl bg-dark-800/90 backdrop-blur-md aspect-[3/4] mb-3 border-2 border-dark-700/50 group-hover:border-primary-400/70 transition-all duration-500 shadow-2xl group-hover:shadow-[0_20px_60px_rgba(59,130,246,0.4)] transform-gpu">
+                {/* Video thumbnail or image */}
+                {type === 'movies' || type === 'series' ? (
+                  <VideoThumbnail
+                    videoUrl={item.googleDriveUrl || ''}
+                    thumbnailUrl={item.thumbnailUrl}
+                    alt={item.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.15] transition-transform duration-700 ease-out"
+                    fallbackIcon={
+                      isMovie ? <Film size={48} className="text-primary-400" /> : 
+                      isSeries ? <Tv size={48} className="text-primary-400" /> : 
+                      <Play size={48} className="text-primary-400" />
+                    }
+                  />
+                ) : item.thumbnailUrl ? (
                   <img
                     src={item.thumbnailUrl}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500 ease-out"
+                    className="w-full h-full object-cover group-hover:scale-[1.15] transition-transform duration-700 ease-out"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary-500/20 via-purple-500/20 to-pink-500/20 group-hover:from-primary-500/30 group-hover:via-purple-500/30 group-hover:to-pink-500/30 transition-all duration-300">
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary-500/20 via-purple-500/20 to-pink-500/20 group-hover:from-primary-500/30 group-hover:via-purple-500/30 group-hover:to-pink-500/30 transition-all duration-500">
                     {isMovie && <Film size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
                     {isSeries && <Tv size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
                     {isStory && <BookOpen size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
@@ -345,55 +438,142 @@ export default function HomePage() {
               {title}
             </span>
           </motion.h2>
-          <div className="flex space-x-2">
+          <div className="flex items-center space-x-2">
+            {/* Manual scroll buttons with enhanced animations */}
             <motion.button
               onClick={() => scroll('left')}
-              whileHover={{ scale: 1.1, backgroundColor: "rgba(59, 130, 246, 0.1)" }}
-              whileTap={{ scale: 0.95 }}
-              className="p-3 rounded-full bg-dark-800/80 backdrop-blur-sm hover:bg-primary-500/20 text-dark-300 hover:text-primary-300 transition-all duration-300 border border-dark-700/50 hover:border-primary-400/50 shadow-lg hover:shadow-primary-500/20"
+              whileHover={{ 
+                scale: 1.15, 
+                backgroundColor: "rgba(59, 130, 246, 0.2)",
+                boxShadow: "0 0 20px rgba(59, 130, 246, 0.4)"
+              }}
+              whileTap={{ scale: 0.9 }}
+              className="p-3 rounded-full bg-dark-800/90 backdrop-blur-md hover:bg-primary-500/20 text-dark-300 hover:text-primary-400 transition-all duration-300 border border-dark-700/50 hover:border-primary-400/50 shadow-lg hover:shadow-primary-500/30 relative overflow-hidden group"
             >
-              <ChevronLeft size={20} />
+              <ChevronLeft size={20} className="relative z-10" />
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-r from-primary-500/0 to-primary-500/20"
+                initial={{ x: '-100%' }}
+                whileHover={{ x: '100%' }}
+                transition={{ duration: 0.5 }}
+              />
             </motion.button>
             <motion.button
               onClick={() => scroll('right')}
-              whileHover={{ scale: 1.1, backgroundColor: "rgba(59, 130, 246, 0.1)" }}
-              whileTap={{ scale: 0.95 }}
-              className="p-3 rounded-full bg-dark-800/80 backdrop-blur-sm hover:bg-primary-500/20 text-dark-300 hover:text-primary-300 transition-all duration-300 border border-dark-700/50 hover:border-primary-400/50 shadow-lg hover:shadow-primary-500/20"
+              whileHover={{ 
+                scale: 1.15, 
+                backgroundColor: "rgba(59, 130, 246, 0.2)",
+                boxShadow: "0 0 20px rgba(59, 130, 246, 0.4)"
+              }}
+              whileTap={{ scale: 0.9 }}
+              className="p-3 rounded-full bg-dark-800/90 backdrop-blur-md hover:bg-primary-500/20 text-dark-300 hover:text-primary-400 transition-all duration-300 border border-dark-700/50 hover:border-primary-400/50 shadow-lg hover:shadow-primary-500/30 relative overflow-hidden group"
             >
-              <ChevronRight size={20} />
+              <ChevronRight size={20} className="relative z-10" />
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-l from-primary-500/0 to-primary-500/20"
+                initial={{ x: '100%' }}
+                whileHover={{ x: '-100%' }}
+                transition={{ duration: 0.5 }}
+              />
             </motion.button>
           </div>
         </div>
-        <div className="relative auto-scroll-container">
+        <div className="relative group">
+          {/* Gradient fade overlays for modern look */}
+          <div className="absolute left-0 top-0 bottom-0 w-20 bg-gradient-to-r from-dark-900 via-dark-900/80 to-transparent z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+          <div className="absolute right-0 top-0 bottom-0 w-20 bg-gradient-to-l from-dark-900 via-dark-900/80 to-transparent z-10 pointer-events-none opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+          
+          {/* Scroll container with enhanced styling */}
           <div
             ref={scrollRef}
-            className={`flex overflow-x-auto smooth-scroll-container space-x-0 pb-4 ${items.length > 3 && !isPaused ? 'auto-scroll-indicator' : ''}`}
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+            className="flex overflow-x-auto space-x-0 pb-4 scrollbar-hide"
+            style={{ 
+              scrollbarWidth: 'none', 
+              msOverflowStyle: 'none',
+              WebkitOverflowScrolling: 'touch',
+              scrollBehavior: 'smooth'
+            }}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onTouchStart={() => setIsHovered(true)}
+            onTouchEnd={() => setTimeout(() => setIsHovered(false), 2000)}
           >
-            {items.map((item, index) => getItemComponent(item, index))}
+            {duplicatedItems.map((item, index) => {
+              // Use original index for proper key
+              const originalIndex = index % items.length;
+              return (
+                <React.Fragment key={`${item.id}-${index}`}>
+                  {getItemComponent(item, originalIndex)}
+                </React.Fragment>
+              );
+            })}
           </div>
           
-          {/* Auto-scroll controls */}
+          {/* Enhanced Auto-scroll controls */}
           {items.length > 3 && (
-            <div className="absolute top-2 right-2 flex items-center space-x-2">
+            <div className="absolute top-2 right-2 flex items-center space-x-2 z-20">
+              {/* Direction toggle */}
+              <motion.button
+                onClick={() => setScrollDirection(prev => prev === 'left' ? 'right' : 'left')}
+                whileHover={{ scale: 1.1, rotate: 180 }}
+                whileTap={{ scale: 0.95 }}
+                className="p-2 rounded-full bg-dark-800/90 backdrop-blur-md text-dark-300 hover:text-primary-400 transition-all duration-300 border border-dark-700/50 hover:border-primary-400/50 shadow-lg hover:shadow-primary-500/20"
+                title={`Scroll ${scrollDirection === 'left' ? 'Right' : 'Left'}`}
+              >
+                {scrollDirection === 'left' ? (
+                  <ChevronLeft size={16} />
+                ) : (
+                  <ChevronRight size={16} />
+                )}
+              </motion.button>
+              
+              {/* Pause/Play button */}
               <motion.button
                 onClick={() => setIsPaused(!isPaused)}
                 whileHover={{ scale: 1.1 }}
                 whileTap={{ scale: 0.95 }}
-                className="pause-play-button p-2 rounded-full bg-dark-800/80 backdrop-blur-sm text-dark-300 hover:text-white transition-all duration-300 border border-dark-700/50 hover:border-primary-400/50 shadow-lg hover:shadow-primary-500/20"
+                className="p-2 rounded-full bg-dark-800/90 backdrop-blur-md text-dark-300 hover:text-primary-400 transition-all duration-300 border border-dark-700/50 hover:border-primary-400/50 shadow-lg hover:shadow-primary-500/20"
                 title={isPaused ? 'Resume auto-scroll' : 'Pause auto-scroll'}
               >
                 {isPaused ? (
                   <Play size={16} className="ml-0.5" />
                 ) : (
                   <div className="w-4 h-4 flex items-center justify-center">
-                    <div className="w-1 h-3 bg-current rounded-sm mr-0.5"></div>
-                    <div className="w-1 h-3 bg-current rounded-sm"></div>
+                    <div className="w-1 h-3 bg-current rounded-sm mr-0.5 animate-pulse"></div>
+                    <div className="w-1 h-3 bg-current rounded-sm animate-pulse" style={{ animationDelay: '0.2s' }}></div>
                   </div>
                 )}
               </motion.button>
+            </div>
+          )}
+          
+          {/* Scroll indicator dots */}
+          {items.length > 3 && !isPaused && (
+            <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 flex items-center space-x-1 z-10">
+              <motion.div
+                animate={{ 
+                  scale: scrollDirection === 'right' ? [1, 1.2, 1] : 1,
+                  opacity: scrollDirection === 'right' ? [0.5, 1, 0.5] : 0.3
+                }}
+                transition={{ 
+                  duration: 1.5, 
+                  repeat: Infinity,
+                  ease: "easeInOut"
+                }}
+                className="w-2 h-2 rounded-full bg-primary-400"
+              />
+              <motion.div
+                animate={{ 
+                  scale: scrollDirection === 'left' ? [1, 1.2, 1] : 1,
+                  opacity: scrollDirection === 'left' ? [0.5, 1, 0.5] : 0.3
+                }}
+                transition={{ 
+                  duration: 1.5, 
+                  repeat: Infinity,
+                  ease: "easeInOut"
+                }}
+                className="w-2 h-2 rounded-full bg-primary-400"
+              />
             </div>
           )}
         </div>
