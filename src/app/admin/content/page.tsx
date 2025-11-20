@@ -980,7 +980,7 @@ export default function AdminContentPage() {
               }}
               onSubmit={handleFormSubmit}
               type={activeTab === 'movies' ? 'movie' : activeTab === 'series' ? 'series' : 'story'}
-              editData={editingItem}
+              editData={editingItem && 'downloadLink' in editingItem ? null : (editingItem as Movie | Series | Story | null)}
               loading={formLoading}
             />
           )}
