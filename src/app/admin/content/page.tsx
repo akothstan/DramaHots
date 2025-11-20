@@ -825,18 +825,20 @@ export default function AdminContentPage() {
                         {item.title}
                       </h3>
                       
-                      <div className="flex flex-wrap gap-2 mb-3">
-                        {item.genre.slice(0, 3).map((g, idx) => (
-                          <span key={idx} className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
-                            {g}
-                          </span>
-                        ))}
-                        {item.genre.length > 3 && (
-                          <span className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
-                            +{item.genre.length - 3}
-                          </span>
-                        )}
-                      </div>
+                      {item.genre && item.genre.length > 0 && (
+                        <div className="flex flex-wrap gap-2 mb-3">
+                          {item.genre.slice(0, 3).map((g, idx) => (
+                            <span key={idx} className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
+                              {g}
+                            </span>
+                          ))}
+                          {item.genre.length > 3 && (
+                            <span className="text-xs bg-dark-700 text-dark-300 px-2 py-1 rounded">
+                              +{item.genre.length - 3}
+                            </span>
+                          )}
+                        </div>
+                      )}
 
                       <div className="flex items-center justify-between text-sm text-dark-400 mb-3">
                         <div className="flex items-center space-x-1 flex-wrap gap-1">
