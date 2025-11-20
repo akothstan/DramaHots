@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/MainLayout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { User, Edit2, Camera, Phone, Globe, LogOut, Loader2, Shield, AlertTriangle, Calendar } from 'lucide-react';
+import { User, Edit2, Camera, Phone, Globe, LogOut, Loader2 } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
@@ -19,9 +19,6 @@ export default function ProfilePage() {
     username: '',
     profilePhotoURL: '',
   });
-  const [showAgeVerification, setShowAgeVerification] = useState(false);
-  const [birthDate, setBirthDate] = useState('');
-  const [ageVerificationError, setAgeVerificationError] = useState('');
 
   // Update edit data when user data changes
   useEffect(() => {
@@ -73,48 +70,6 @@ export default function ProfilePage() {
     }
   };
 
-  const calculateAge = (birthDate: string): number => {
-    const birth = new Date(birthDate);
-    const today = new Date();
-    let age = today.getFullYear() - birth.getFullYear();
-    const monthDiff = today.getMonth() - birth.getMonth();
-    
-    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-      age--;
-    }
-    
-    return age;
-  };
-
-  const handleAgeVerification = async () => {
-    setAgeVerificationError('');
-
-    if (!birthDate) {
-      setAgeVerificationError(t('enterBirthDate'));
-      return;
-    }
-
-    const age = calculateAge(birthDate);
-    
-    if (age < 18) {
-      setAgeVerificationError(t('mustBe18OrOlder'));
-      return;
-    }
-
-    try {
-      await updateUserProfile({ isAdult: true });
-      setShowAgeVerification(false);
-      setBirthDate('');
-    } catch (error) {
-      setAgeVerificationError(t('ageVerificationFailed'));
-    }
-  };
-
-  const closeAgeVerification = () => {
-    setShowAgeVerification(false);
-    setBirthDate('');
-    setAgeVerificationError('');
-  };
 
   // Show loading state
   if (loading) {
@@ -316,49 +271,6 @@ export default function ProfilePage() {
                 </p>
               </div>
 
-              {/* Adult Content Verification Section */}
-              {!isAdmin && (
-                <div>
-                  <label className="block text-sm font-medium text-dark-200 mb-4 flex items-center">
-                    <Shield size={16} className="mr-2 text-primary-400" />
-                    {t('adultContentAccess')}
-                  </label>
-                  <div className="space-y-4">
-                    {user?.isAdult ? (
-                      <div className="p-6 rounded-xl bg-green-500/10 border border-green-500/20">
-                        <div className="flex items-center space-x-4">
-                          <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
-                            <Shield size={20} className="text-white" />
-                          </div>
-                          <div>
-                            <p className="text-green-400 font-semibold text-lg">{t('ageVerified')}</p>
-                            <p className="text-sm text-green-300">{t('ageVerifiedMessage')}</p>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="p-6 rounded-xl bg-orange-500/10 border border-orange-500/20">
-                        <div className="flex items-center space-x-4 mb-4">
-                          <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center">
-                            <AlertTriangle size={20} className="text-white" />
-                          </div>
-                          <div>
-                            <p className="text-orange-400 font-semibold text-lg">{t('ageNotVerified')}</p>
-                            <p className="text-sm text-orange-300">{t('ageNotVerifiedMessage')}</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => setShowAgeVerification(true)}
-                          className="w-full button-primary flex items-center justify-center space-x-2 py-3"
-                        >
-                          <Calendar size={18} />
-                          <span>{t('verifyAge')}</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              )}
             </div>
           </div>
 
@@ -469,56 +381,6 @@ export default function ProfilePage() {
           </div>
         )}
 
-        {/* Age Verification Modal */}
-        {showAgeVerification && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-            <div className="glass-effect rounded-xl p-8 w-full max-w-md">
-              <div className="text-center mb-8">
-                <div className="w-20 h-20 bg-orange-500 rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl">
-                  <AlertTriangle size={32} className="text-white" />
-                </div>
-                <h3 className="text-2xl font-bold text-dark-100 mb-3">{t('ageVerificationRequired')}</h3>
-                <p className="text-dark-300 leading-relaxed">
-                  {t('ageVerificationDescription')}
-                </p>
-              </div>
-
-              <div className="space-y-6">
-                <div>
-                  <label className="block text-sm font-medium text-dark-200 mb-3">{t('birthDate')}</label>
-                  <input
-                    type="date"
-                    value={birthDate}
-                    onChange={(e) => setBirthDate(e.target.value)}
-                    className="w-full px-4 py-4 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
-                    max={new Date().toISOString().split('T')[0]}
-                  />
-                  {ageVerificationError && (
-                    <p className="text-red-400 text-sm mt-3 flex items-center">
-                      <AlertTriangle size={16} className="mr-2" />
-                      {ageVerificationError}
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex space-x-4">
-                  <button
-                    onClick={handleAgeVerification}
-                    className="button-primary flex-1 py-4 text-lg font-semibold"
-                  >
-                    {t('verifyAge')}
-                  </button>
-                  <button
-                    onClick={closeAgeVerification}
-                    className="button-secondary flex-1 py-4 text-lg font-semibold"
-                  >
-                    {t('cancel')}
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </MainLayout>
   );

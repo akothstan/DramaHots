@@ -2,7 +2,6 @@
 
 import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/MainLayout';
-import ProtectedRoute from '@/components/ProtectedRoute';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { 
@@ -137,22 +136,19 @@ export default function AdultContentPage() {
 
   if (loading) {
     return (
-      <ProtectedRoute>
-        <MainLayout>
-          <div className="container-mobile flex items-center justify-center min-h-96">
-            <div className="relative">
-              <div className="absolute inset-0 water-ripple"></div>
-              <Loading size="lg" text="Loading adult content..." variant="splash" />
-            </div>
+      <MainLayout>
+        <div className="container-mobile flex items-center justify-center min-h-96">
+          <div className="relative">
+            <div className="absolute inset-0 water-ripple"></div>
+            <Loading size="lg" text="Loading adult content..." variant="splash" />
           </div>
-        </MainLayout>
-      </ProtectedRoute>
+        </div>
+      </MainLayout>
     );
   }
 
   return (
-    <ProtectedRoute>
-      <MainLayout>
+    <MainLayout>
         <div className="container-mobile space-y-6">
           {/* Adult Content Header */}
           <div className="text-center py-6">
@@ -404,6 +400,5 @@ export default function AdultContentPage() {
         </div>
 
       </MainLayout>
-    </ProtectedRoute>
   );
 }

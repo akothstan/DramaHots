@@ -4,10 +4,9 @@ import React, { useEffect, useState } from 'react';
 import MainLayout from '@/components/MainLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { Play, BookOpen, Film, Tv, ChevronLeft, ChevronRight, Shield, AlertTriangle, User, ArrowRight } from 'lucide-react';
+import { Play, BookOpen, Film, Tv, ChevronLeft, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import WhatsAppButton from '@/components/ui/WhatsAppButton';
 import { getMovies, getSeries, getStories } from '@/lib/content';
 import { Movie, Series, Story } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -140,20 +139,6 @@ export default function HomePage() {
             ))}
           </div>
 
-          {/* Floating WhatsApp Button */}
-          <motion.div
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.8, type: "spring", stiffness: 200 }}
-            className="floating-whatsapp"
-          >
-            <WhatsAppButton 
-              variant="general" 
-              size="lg"
-              iconOnly={true}
-              className="w-14 h-14 sm:w-16 sm:h-16"
-            />
-          </motion.div>
         </div>
       </MainLayout>
     );
@@ -434,100 +419,6 @@ export default function HomePage() {
           </p>
         </motion.section>
 
-        {/* Adult Content Instructions - Only show if user is not verified for adult content */}
-        {user && !user.isAdult && (
-          <motion.section
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="mb-8"
-          >
-            <div className="glass-effect rounded-2xl overflow-hidden border border-orange-500/30 bg-gradient-to-br from-orange-500/10 via-red-500/10 to-pink-500/10 shadow-lg shadow-orange-500/10">
-              {/* Header Section - Always Visible */}
-              <div className="p-4 sm:p-6">
-                <div className="flex items-start space-x-4">
-                  {/* Icon */}
-                  <div className="flex-shrink-0">
-                    <div className="w-14 h-14 bg-gradient-to-br from-orange-500 to-red-600 rounded-xl flex items-center justify-center shadow-lg shadow-orange-500/30">
-                      <Shield size={28} className="text-white" />
-                    </div>
-                  </div>
-                  
-                  {/* Main Content */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="text-xl sm:text-2xl font-bold text-gradient mb-2">
-                      {t('unlockAdultContent')}
-                    </h3>
-                    <p className="text-sm sm:text-base text-dark-300 mb-4 leading-relaxed">
-                      {t('adultContentInstructions')}
-                    </p>
-                    
-                    {/* CTA Button */}
-                    <Link href="/profile">
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        className="inline-flex items-center space-x-2 px-6 py-3 bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 text-white rounded-lg font-medium transition-all duration-200 shadow-lg shadow-orange-500/30 hover:shadow-orange-500/50"
-                      >
-                        <User size={18} />
-                        <span>{t('goToProfile')}</span>
-                        <ArrowRight size={18} />
-                      </motion.button>
-                    </Link>
-                  </div>
-                </div>
-              </div>
-
-              {/* Expandable Instructions Section */}
-              <details className="border-t border-orange-500/20">
-                <summary className="px-4 sm:px-6 py-4 cursor-pointer list-none">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-orange-400 flex items-center space-x-2">
-                      <AlertTriangle size={16} />
-                      <span>{t('howToAccessAdult')}</span>
-                    </span>
-                    <ChevronRight size={20} className="text-orange-400 transition-transform duration-200 details-open:rotate-90" />
-                  </div>
-                </summary>
-                
-                <div className="px-4 sm:px-6 pb-6 pt-2 space-y-4">
-                  {/* Step-by-step instructions */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {[
-                      { num: 1, text: t('step1') },
-                      { num: 2, text: t('step2') },
-                      { num: 3, text: t('step3') },
-                      { num: 4, text: t('step4') }
-                    ].map((step) => (
-                      <motion.div
-                        key={step.num}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: step.num * 0.1 }}
-                        className="flex items-start space-x-3 p-3 bg-dark-800/50 rounded-lg border border-dark-700 hover:border-orange-500/30 transition-colors"
-                      >
-                        <div className="w-7 h-7 bg-gradient-to-br from-orange-500 to-red-600 rounded-lg flex items-center justify-center text-white font-bold text-sm flex-shrink-0 shadow-md">
-                          {step.num}
-                        </div>
-                        <p className="text-sm text-dark-200 leading-relaxed pt-0.5">{step.text}</p>
-                      </motion.div>
-                    ))}
-                  </div>
-                  
-                  {/* Note */}
-                  <div className="mt-4 p-4 bg-gradient-to-r from-yellow-500/20 to-orange-500/20 rounded-lg border border-yellow-500/30">
-                    <div className="flex items-start space-x-2">
-                      <AlertTriangle size={18} className="text-yellow-400 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-yellow-200 leading-relaxed">
-                        {t('adultContentNote')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              </details>
-            </div>
-          </motion.section>
-        )}
 
         {/* Movies Section */}
         <HorizontalScrollSection
@@ -553,20 +444,6 @@ export default function HomePage() {
           emptyMessage={t('noStoriesAvailable')}
         />
 
-        {/* Floating WhatsApp Button */}
-        <motion.div
-          initial={{ scale: 0, opacity: 0 }}
-          animate={{ scale: 1, opacity: 1 }}
-          transition={{ delay: 0.8, type: "spring", stiffness: 200 }}
-          className="floating-whatsapp"
-        >
-            <WhatsAppButton 
-              variant="general" 
-              size="lg"
-            iconOnly={true}
-            className="w-14 h-14 sm:w-16 sm:h-16"
-          />
-        </motion.div>
       </div>
     </MainLayout>
   );

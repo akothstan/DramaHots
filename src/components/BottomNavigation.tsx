@@ -24,8 +24,8 @@ export default function BottomNavigation() {
   const shouldShowFeedbackIcon = !togglesLoading && toggles.feedbackEnabled;
 
   // Determine if adult content icon should be visible
-  // Always show when user is authenticated (age verification removed)
-  const shouldShowAdultIcon = !authLoading && isClient && user;
+  // Always show (no authentication required)
+  const shouldShowAdultIcon = !authLoading && isClient;
 
   const navItems = [
     { icon: Settings, label: t('settings'), href: '/settings', requireAuth: true },
@@ -33,7 +33,7 @@ export default function BottomNavigation() {
     { icon: Home, label: t('home'), href: '/' },
     ...(shouldShowFeedbackIcon ? [{ icon: MessageSquare, label: 'Feedback', href: '/feedback' }] : []),
     { icon: Gamepad2, label: t('games'), href: '/games', requireAuth: true },
-    ...(shouldShowAdultIcon ? [{ icon: AlertTriangle, label: t('adultContentShort'), href: '/adult', requireAuth: true, adultOnly: true, warning: true }] : []),
+    ...(shouldShowAdultIcon ? [{ icon: AlertTriangle, label: t('adultContentShort'), href: '/adult', requireAuth: false, adultOnly: true, warning: true }] : []),
   ];
 
   return (

@@ -13,14 +13,12 @@ import {
   Clock,
   CreditCard,
   Calendar,
-  Smartphone,
-  MessageCircle
+  Smartphone
 } from 'lucide-react';
 import { PaymentRequest, UserSubscription } from '@/types';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import LiveTimer from '@/components/ui/LiveTimer';
-import WhatsAppButton from '@/components/ui/WhatsAppButton';
 
 export default function PaymentHistoryPage() {
   const { user } = useAuth();
@@ -140,21 +138,6 @@ Thank you for using RahaPremium!
               </div>
             </div>
             
-            {/* WhatsApp Support Button */}
-            <WhatsAppButton 
-              variant="payment" 
-              size="md"
-              className="hidden sm:flex"
-            />
-          </div>
-          
-          {/* Mobile WhatsApp Button */}
-          <div className="sm:hidden mb-4">
-            <WhatsAppButton 
-              variant="payment" 
-              size="sm"
-              className="w-full"
-            />
           </div>
 
           {/* Tabs */}
@@ -186,28 +169,6 @@ Thank you for using RahaPremium!
           {/* Payments Tab */}
           {activeTab === 'payments' && (
             <div className="space-y-4">
-              {/* Payment Issues Help Section */}
-              <div className="glass-effect rounded-lg p-6 bg-gradient-to-r from-orange-500/10 to-red-500/10 border border-orange-500/20">
-                <div className="flex items-start space-x-4">
-                  <div className="w-12 h-12 bg-orange-500 rounded-full flex items-center justify-center flex-shrink-0">
-                    <MessageCircle size={24} className="text-white" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-orange-400 mb-2">
-                      {t('paymentNotActivated')}
-                    </h3>
-                    <p className="text-dark-300 text-sm mb-4">
-                      {t('paymentNotActivatedMessage')}
-                    </p>
-                    <WhatsAppButton 
-                      variant="payment" 
-                      
-                      size="sm"
-                    />
-                  </div>
-                </div>
-              </div>
-
               {payments.length === 0 ? (
                 <div className="glass-effect rounded-lg p-8 text-center">
                   <CreditCard size={48} className="mx-auto text-dark-600 mb-4" />
