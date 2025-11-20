@@ -188,7 +188,7 @@ export default function HomePage() {
     const scroll = (direction: 'left' | 'right') => {
       if (scrollRef.current && !isScrolling) {
         setIsScrolling(true);
-        const scrollAmount = 320; // Slightly more than card width for smooth transition
+        const scrollAmount = 256; // Card width + gap for smooth transition (w-48 + mx-4 + gap-6 = 192 + 32 + 24 = 248px, rounded to 256)
         scrollRef.current.scrollBy({
           left: direction === 'left' ? -scrollAmount : scrollAmount,
           behavior: 'smooth'
@@ -206,7 +206,7 @@ export default function HomePage() {
         if (!container) return;
         
         const { scrollLeft, scrollWidth, clientWidth } = container;
-        const itemWidth = 208; // w-48 + mx-2 = 192px + 16px = 208px
+        const itemWidth = 256; // w-48 + mx-4 + gap-6 = 192px + 32px + 24px = 248px (rounded to 256)
         const singleSetWidth = items.length * itemWidth;
         
         // Reset to middle set when reaching edges (for infinite scroll)
@@ -317,7 +317,7 @@ export default function HomePage() {
               damping: 20
             }
           }}
-          className="flex-shrink-0 w-48 mx-2 perspective-1000"
+          className="flex-shrink-0 w-48 mx-4 perspective-1000"
         >
           <Link href={isGame ? `/games/${item.id}` : `/${type}/${item.id}`}>
             <div className="group cursor-pointer relative">
@@ -524,7 +524,7 @@ export default function HomePage() {
           {/* Scroll container with enhanced styling */}
           <div
             ref={scrollRef}
-            className="flex overflow-x-auto space-x-0 pb-4 scrollbar-hide"
+            className="flex overflow-x-auto gap-6 pb-4 scrollbar-hide"
             style={{ 
               scrollbarWidth: 'none', 
               msOverflowStyle: 'none',
