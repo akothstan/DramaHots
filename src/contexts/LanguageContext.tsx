@@ -405,7 +405,6 @@ const translations = {
   waitingForPayment: { en: 'Waiting for payment...', sw: 'Inasubiri malipo...' },
   ussdCodeLabel: { en: 'USSD Code:', sw: 'Nambari ya USSD:' },
   checkPaymentStatus: { en: 'Check Payment Status', sw: 'Kagua Hali ya Malipo' },
-  close: { en: 'Close', sw: 'Funga' },
   unableToLoadDownloadPage: { en: 'Unable to Load Download Page', sw: 'Haikuweza Kupakia Ukurasa wa Kupakua' },
   downloadLinkCannotBeDisplayed: { en: 'This download link cannot be displayed in the app. Click the button below to open it in a new tab.', sw: 'Kiungo hiki cha kupakua hakiwezi kuonyeshwa kwenye programu. Bofya kitufe hapa chini ili kukifungua kwenye tabo mpya.' },
   openDownloadLink: { en: 'Open Download Link', sw: 'Fungua Kiungo cha Kupakua' },
