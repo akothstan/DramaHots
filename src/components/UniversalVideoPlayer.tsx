@@ -15,7 +15,6 @@ import {
 import { extractGoogleDriveFileId } from '@/lib/videoUtils';
 import { useAuth } from '@/contexts/AuthContext';
 import { watchHistoryService } from '@/lib/userFeatures';
-import { Loading } from '@/components/ui/Loading';
 
 interface UniversalVideoPlayerProps {
   isOpen: boolean;
@@ -344,13 +343,47 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
           onClick={(e) => e.stopPropagation()}
           ref={containerRef}
         >
-          {/* Loading State */}
+          {/* Loading State - Modern Stunning Animation */}
           {isLoading && (
-            <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/80">
-              <div className="text-center text-white">
-                <div className="relative">
-                  <div className="absolute inset-0 water-ripple"></div>
-                  <Loading size="lg" text="Loading video..." variant="splash" />
+            <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/90 backdrop-blur-sm">
+              <div className="text-center text-white relative">
+                {/* Modern Pulsing Rings Animation */}
+                <div className="relative w-24 h-24 sm:w-32 sm:h-32 mx-auto">
+                  {/* Outer pulsing ring */}
+                  <div className="absolute inset-0 rounded-full border-4 border-primary-500/30 animate-ping"></div>
+                  
+                  {/* Middle ring */}
+                  <div className="absolute inset-2 rounded-full border-4 border-primary-400/50 animate-pulse"></div>
+                  
+                  {/* Inner spinning ring */}
+                  <div className="absolute inset-4 rounded-full border-4 border-transparent border-t-primary-400 border-r-primary-500 animate-spin" style={{ animationDuration: '1s' }}></div>
+                  
+                  {/* Center play icon */}
+                  <div className="absolute inset-0 flex items-center justify-center">
+                    <div className="w-8 h-8 sm:w-12 sm:h-12 bg-primary-500/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                      <svg className="w-4 h-4 sm:w-6 sm:h-6 text-primary-400 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M8 5v14l11-7z"/>
+                      </svg>
+                    </div>
+                  </div>
+                  
+                  {/* Orbiting dots */}
+                  <div className="absolute inset-0 animate-spin" style={{ animationDuration: '2s', animationDirection: 'reverse' }}>
+                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-primary-400 rounded-full shadow-lg shadow-primary-400/50"></div>
+                    <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-primary-500 rounded-full shadow-lg shadow-primary-500/50"></div>
+                  </div>
+                </div>
+                
+                {/* Loading text with gradient */}
+                <p className="mt-6 text-sm sm:text-base font-medium bg-gradient-to-r from-primary-400 via-primary-300 to-primary-400 bg-clip-text text-transparent animate-pulse">
+                  Loading video...
+                </p>
+                
+                {/* Progress dots */}
+                <div className="flex items-center justify-center gap-2 mt-4">
+                  <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: '0s' }}></div>
+                  <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
+                  <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
                 </div>
               </div>
             </div>
