@@ -87,16 +87,22 @@ function extractGoogleDriveFileId(url: string): string | null {
 
 export async function GET(request: NextRequest) {
   try {
+    console.log('[API DEBUG] Download request received');
     const { searchParams } = new URL(request.url);
     const videoUrl = searchParams.get('url');
     const filename = searchParams.get('filename') || 'video.mp4';
     
+    console.log('[API DEBUG] Raw videoUrl param:', videoUrl);
+    console.log('[API DEBUG] Filename:', filename);
+    
     if (!videoUrl) {
+      console.error('[API DEBUG] No videoUrl provided in request');
       return NextResponse.json({ error: 'Video URL is required' }, { status: 400 });
     }
 
     // Decode the URL
     const decodedUrl = decodeURIComponent(videoUrl);
+    console.log('[API DEBUG] Decoded URL:', decodedUrl);
     
     // Handle different types of URLs
     
@@ -212,13 +218,14 @@ export async function GET(request: NextRequest) {
     
     // 3. mediadelivery.net URLs - try to extract and download direct video URL
     if (decodedUrl.includes('mediadelivery.net')) {
-      console.log(`Attempting mediadelivery.net download: ${decodedUrl}`);
+      console.log(`[API DEBUG] Attempting mediadelivery.net download: ${decodedUrl}`);
       
       // Extract library ID and video ID
       const match = decodedUrl.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
       if (match) {
         const libraryId = match[1];
         const videoId = match[2];
+        console.log(`[API DEBUG] Extracted libraryId: ${libraryId}, videoId: ${videoId}`);
         
         // Try different quality options (720p, 1080p, original)
         const qualityOptions = [
@@ -228,8 +235,12 @@ export async function GET(request: NextRequest) {
           `https://vz-${libraryId}.b-cdn.net/${videoId}/original.mp4`
         ];
         
+        console.log(`[API DEBUG] Trying ${qualityOptions.length} quality options...`);
+        
         // Try each quality option until one works
-        for (const directUrl of qualityOptions) {
+        for (let i = 0; i < qualityOptions.length; i++) {
+          const directUrl = qualityOptions[i];
+          console.log(`[API DEBUG] Trying quality option ${i + 1}/${qualityOptions.length}: ${directUrl}`);
           try {
             const response = await fetch(directUrl, {
               headers: {
@@ -240,8 +251,15 @@ export async function GET(request: NextRequest) {
               redirect: 'follow'
             });
 
+            console.log(`[API DEBUG] Response status for ${directUrl}: ${response.status}`);
+            console.log(`[API DEBUG] Response headers:`, {
+              'content-type': response.headers.get('content-type'),
+              'content-length': response.headers.get('content-length'),
+              'status': response.status
+            });
+
             if (response.ok && isVideoResponse(response)) {
-              console.log(`mediadelivery.net download successful! Using URL: ${directUrl}`);
+              console.log(`[API DEBUG] mediadelivery.net download successful! Using URL: ${directUrl}`);
               
               const headers = new Headers();
               headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
@@ -258,23 +276,34 @@ export async function GET(request: NextRequest) {
                 status: response.status,
                 headers
               });
+            } else {
+              console.log(`[API DEBUG] Quality option ${i + 1} failed: response.ok=${response.ok}, isVideoResponse=${isVideoResponse(response)}`);
             }
           } catch (error) {
+            console.error(`[API DEBUG] Error trying quality option ${i + 1}:`, error);
             // Try next quality option
             continue;
           }
         }
         
         // If all quality options failed, return fallback
+        console.error(`[API DEBUG] All quality options failed for mediadelivery.net URL`);
         return NextResponse.json({ 
           error: 'Unable to download video from mediadelivery.net. The video may require authentication or may not be publicly accessible.',
           fallbackUrl: decodedUrl
         }, { status: 400 });
+      } else {
+        console.error(`[API DEBUG] Failed to extract libraryId/videoId from URL: ${decodedUrl}`);
       }
     }
     
     // 4. Other URLs (YouTube, Vimeo, etc.) - cannot be directly downloaded
-    console.log(`URL type not directly downloadable: ${decodedUrl}`);
+    console.log(`[API DEBUG] URL type not directly downloadable: ${decodedUrl}`);
+    console.log(`[API DEBUG] URL check results:`, {
+      isDirectVideo: isDirectVideoUrl(decodedUrl),
+      isGoogleDrive: !!extractGoogleDriveFileId(decodedUrl),
+      isMediaDelivery: decodedUrl.includes('mediadelivery.net')
+    });
     return NextResponse.json({ 
       error: 'This video URL cannot be downloaded directly. Please use the video player or open the link in a new tab.',
       fallbackUrl: decodedUrl,
@@ -282,7 +311,11 @@ export async function GET(request: NextRequest) {
     }, { status: 400 });
     
   } catch (error) {
-    console.error('Download error:', error);
+    console.error('[API DEBUG] Download error:', error);
+    console.error('[API DEBUG] Error details:', {
+      message: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined
+    });
     return NextResponse.json({ 
       error: 'Internal server error',
       details: error instanceof Error ? error.message : 'Unknown error'

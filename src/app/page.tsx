@@ -185,7 +185,7 @@ export default function HomePage() {
       if (items.length === 0) return [];
       // Only duplicate if we have 5+ items, otherwise show them once
       if (items.length >= 5) {
-        return [...items, ...items, ...items];
+      return [...items, ...items, ...items];
       }
       return items; // Show items once if there are few
     }, [items]);

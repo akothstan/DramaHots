@@ -167,11 +167,21 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   };
 
   const handleDownload = async () => {
-    if (!videoUrl) return;
+    console.log('[DOWNLOAD DEBUG] Starting download process...');
+    console.log('[DOWNLOAD DEBUG] Original videoUrl:', videoUrl);
+    
+    if (!videoUrl) {
+      console.error('[DOWNLOAD DEBUG] No videoUrl provided!');
+      return;
+    }
     
     // Check if URL is downloadable before making API call
-    if (!isDownloadableUrl(videoUrl)) {
+    const isDownloadable = isDownloadableUrl(videoUrl);
+    console.log('[DOWNLOAD DEBUG] Is URL downloadable?', isDownloadable);
+    
+    if (!isDownloadable) {
       // For iframe-only URLs that can't be downloaded, just open in new tab
+      console.log('[DOWNLOAD DEBUG] URL is not downloadable, opening in new tab');
       window.open(videoUrl, '_blank');
       return;
     }
@@ -182,85 +192,125 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       let downloadUrl = videoUrl;
       if (videoUrl.includes('mediadelivery.net')) {
         const directUrl = getMediaDeliveryDownloadUrl(videoUrl);
+        console.log('[DOWNLOAD DEBUG] mediadelivery.net detected, direct URL:', directUrl);
         if (directUrl) {
           downloadUrl = directUrl;
         }
       }
       
-      const response = await fetch(`/api/download?url=${encodeURIComponent(downloadUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
+      const apiUrl = `/api/download?url=${encodeURIComponent(downloadUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`;
+      console.log('[DOWNLOAD DEBUG] Calling API:', apiUrl);
+      console.log('[DOWNLOAD DEBUG] Download URL being sent:', downloadUrl);
+      
+      const response = await fetch(apiUrl);
+      
+      console.log('[DOWNLOAD DEBUG] API Response Status:', response.status);
+      console.log('[DOWNLOAD DEBUG] API Response OK?', response.ok);
+      console.log('[DOWNLOAD DEBUG] Response Headers:', {
+        'content-type': response.headers.get('content-type'),
+        'content-length': response.headers.get('content-length'),
+        'content-disposition': response.headers.get('content-disposition')
+      });
       
       if (response.ok) {
         // Check if the response is actually a video file
         const contentType = response.headers.get('content-type') || '';
         const contentLength = response.headers.get('content-length');
         
+        console.log('[DOWNLOAD DEBUG] Content-Type:', contentType);
+        console.log('[DOWNLOAD DEBUG] Content-Length:', contentLength);
+        
         // If it's a video content type or has substantial content length, download it
-        if (contentType.includes('video/') || contentType.includes('application/octet-stream') || (contentLength && parseInt(contentLength) > 10000)) {
+        const isVideoContent = contentType.includes('video/') || contentType.includes('application/octet-stream') || (contentLength && parseInt(contentLength) > 10000);
+        console.log('[DOWNLOAD DEBUG] Is video content?', isVideoContent);
+        
+        if (isVideoContent) {
           // It's a real video file, proceed with download
+          console.log('[DOWNLOAD DEBUG] Fetching blob...');
           const blob = await response.blob();
+          console.log('[DOWNLOAD DEBUG] Blob size:', blob.size, 'bytes');
           
           // Double-check blob size to ensure it's not an error message
           if (blob.size > 10000) {
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${movie.title}.mp4`;
+            console.log('[DOWNLOAD DEBUG] Blob size is valid, creating download link...');
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${movie.title}.mp4`;
             a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
+            document.body.appendChild(a);
+            console.log('[DOWNLOAD DEBUG] Triggering download click...');
+            a.click();
             
             // Clean up after a delay to ensure download starts
             setTimeout(() => {
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(a);
+              window.URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+              console.log('[DOWNLOAD DEBUG] Download link cleaned up');
             }, 100);
           } else {
+            console.warn('[DOWNLOAD DEBUG] Blob size too small, might be error message. Size:', blob.size);
             // Small blob might be an error message, try to parse it
             const text = await blob.text();
+            console.log('[DOWNLOAD DEBUG] Blob text content:', text.substring(0, 200));
             try {
               const errorData = JSON.parse(text);
+              console.log('[DOWNLOAD DEBUG] Parsed error data:', errorData);
               if (errorData.fallbackUrl) {
                 window.open(errorData.fallbackUrl, '_blank');
               } else {
                 window.open(videoUrl, '_blank');
               }
             } catch {
+              console.error('[DOWNLOAD DEBUG] Failed to parse error, opening original URL');
               window.open(videoUrl, '_blank');
             }
           }
         } else {
+          console.warn('[DOWNLOAD DEBUG] Response is not video content, trying to parse as error...');
           // Not a video file, try to get fallback URL from error response
           const text = await response.text();
+          console.log('[DOWNLOAD DEBUG] Response text:', text.substring(0, 200));
           try {
             const errorData = JSON.parse(text);
+            console.log('[DOWNLOAD DEBUG] Parsed error data:', errorData);
             if (errorData.fallbackUrl) {
               window.open(errorData.fallbackUrl, '_blank');
             } else {
               window.open(videoUrl, '_blank');
             }
           } catch {
+            console.error('[DOWNLOAD DEBUG] Failed to parse error, opening original URL');
             window.open(videoUrl, '_blank');
           }
         }
       } else {
+        console.error('[DOWNLOAD DEBUG] API returned error status:', response.status);
         // API returned an error, try to get fallback URL from error response
         try {
           const errorData = await response.json();
+          console.log('[DOWNLOAD DEBUG] Error response data:', errorData);
           if (errorData.fallbackUrl) {
             window.open(errorData.fallbackUrl, '_blank');
           } else {
             window.open(videoUrl, '_blank');
           }
-        } catch {
+        } catch (parseError) {
+          console.error('[DOWNLOAD DEBUG] Failed to parse error response:', parseError);
           window.open(videoUrl, '_blank');
         }
       }
     } catch (error) {
-      console.error('Download failed:', error);
+      console.error('[DOWNLOAD DEBUG] Download failed with exception:', error);
+      console.error('[DOWNLOAD DEBUG] Error details:', {
+        message: error instanceof Error ? error.message : 'Unknown error',
+        stack: error instanceof Error ? error.stack : undefined
+      });
       // Fallback: open in new tab
       window.open(videoUrl, '_blank');
     } finally {
       setIsDownloading(false);
+      console.log('[DOWNLOAD DEBUG] Download process completed');
     }
   };
 
