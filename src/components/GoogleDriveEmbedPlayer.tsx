@@ -124,6 +124,17 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     return true;
   };
 
+  // Check if URL is an iframe-only URL
+  const isIframeOnlyUrl = (url: string): boolean => {
+    if (!url) return false;
+    const lowerUrl = url.toLowerCase();
+    return lowerUrl.includes('iframe.') || 
+           lowerUrl.includes('mediadelivery.net') ||
+           lowerUrl.includes('youtube.com') || 
+           lowerUrl.includes('youtu.be') ||
+           lowerUrl.includes('vimeo.com');
+  };
+
   const handleDownload = async () => {
     if (!videoUrl) return;
     

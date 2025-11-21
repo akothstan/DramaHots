@@ -139,6 +139,17 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     return true;
   };
 
+  // Check if URL is an iframe-only URL
+  const isIframeOnlyUrl = (url: string): boolean => {
+    if (!url) return false;
+    const lowerUrl = url.toLowerCase();
+    return lowerUrl.includes('iframe.') || 
+           lowerUrl.includes('mediadelivery.net') ||
+           lowerUrl.includes('youtube.com') || 
+           lowerUrl.includes('youtu.be') ||
+           lowerUrl.includes('vimeo.com');
+  };
+
   const handleDownload = async () => {
     if (!videoUrl) return;
     
@@ -165,18 +176,18 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
           
           // Double-check blob size to ensure it's not an error message
           if (blob.size > 10000) {
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${movie.title}.mp4`;
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${movie.title}.mp4`;
             a.style.display = 'none';
-            document.body.appendChild(a);
-            a.click();
+          document.body.appendChild(a);
+          a.click();
             
             // Clean up after a delay to ensure download starts
             setTimeout(() => {
-              window.URL.revokeObjectURL(url);
-              document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
             }, 100);
           } else {
             // Small blob might be an error message, try to parse it
