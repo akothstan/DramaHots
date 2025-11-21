@@ -43,7 +43,8 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   className = 'w-full h-full object-cover',
   fallbackIcon
 }) => {
-  const [useVideo, setUseVideo] = useState(true);
+  const [imageError, setImageError] = useState(false);
+  const [useVideo, setUseVideo] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -51,26 +52,34 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   const thumbnailIsVideo = thumbnailUrl ? isVideoUrl(thumbnailUrl) : false;
   const thumbnailIsImage = thumbnailUrl ? isImageUrl(thumbnailUrl) : false;
 
-  // Get Google Drive file ID and create video URL
-  const fileId = extractGoogleDriveFileId(videoUrl);
-  const googleDriveVideoSrc = fileId 
-    ? `https://drive.google.com/uc?export=download&id=${fileId}`
-    : null;
-
-  // Priority: 1. Google Drive video URL, 2. videoUrl if it's a direct video, 3. thumbnailUrl if it's a video
-  const actualVideoSrc = googleDriveVideoSrc || 
-                         (videoUrl && isVideoUrl(videoUrl) ? videoUrl : null) ||
-                         (thumbnailIsVideo ? thumbnailUrl! : null);
-  
-  // Thumbnail image URL (only if it's actually an image)
+  // Priority: Use image thumbnail if available, otherwise try video
   const actualThumbnailUrl = thumbnailIsImage ? thumbnailUrl : undefined;
+  
+  // Only use video if no image thumbnail is available
+  const shouldUseVideo = !actualThumbnailUrl && !imageError;
+  
+  // Get video source only if we need to use video
+  const actualVideoSrc = shouldUseVideo ? (
+    (() => {
+      // Get Google Drive file ID and create video URL
+      const fileId = extractGoogleDriveFileId(videoUrl);
+      const googleDriveVideoSrc = fileId 
+        ? `https://drive.google.com/uc?export=download&id=${fileId}`
+        : null;
+      
+      return googleDriveVideoSrc || 
+             (videoUrl && isVideoUrl(videoUrl) ? videoUrl : null) ||
+             (thumbnailIsVideo ? thumbnailUrl! : null);
+    })()
+  ) : null;
 
-  // Try to play video when component mounts
+  // Try to play video when component mounts (only if no image)
   useEffect(() => {
-    if (videoRef.current && useVideo && !videoError && actualVideoSrc) {
+    if (shouldUseVideo && videoRef.current && !videoError && actualVideoSrc) {
+      setUseVideo(true);
       const video = videoRef.current;
       
-      // Set video source (type is handled via <source> tag in JSX)
+      // Set video source
       video.src = actualVideoSrc;
       
       // Try to play the video
@@ -83,14 +92,14 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
             setVideoError(false);
           })
           .catch((error) => {
-            // Video failed to play, fallback to image
-            console.log('Video play failed, falling back to image:', error);
+            // Video failed to play
+            console.log('Video play failed:', error);
             setVideoError(true);
             setUseVideo(false);
           });
       }
     }
-  }, [useVideo, videoError, actualVideoSrc]);
+  }, [shouldUseVideo, videoError, actualVideoSrc]);
 
   // Handle video error
   const handleVideoError = () => {
@@ -98,66 +107,58 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
     setUseVideo(false);
   };
 
-  // Try video thumbnail first (if we have a video source and video hasn't errored)
-  // Always prioritize video from Google Drive URL
-  if (useVideo && !videoError && actualVideoSrc) {
-    const isHLS = actualVideoSrc.includes('.m3u8');
-    
-    return (
-      <>
-        <video
-          ref={videoRef}
-          src={actualVideoSrc}
-          className={className}
-          muted
-          loop
-          playsInline
-          autoPlay
-          preload="metadata"
-          onError={handleVideoError}
-          onLoadedData={() => {
-            // Video loaded successfully
-            if (videoRef.current) {
-              videoRef.current.play().catch(() => {
-                handleVideoError();
-              });
-            }
-          }}
-          style={{
-            pointerEvents: 'none', // Prevent video controls from showing
-          }}
-        >
-          {isHLS && (
-            <source src={actualVideoSrc} type="application/x-mpegURL" />
-          )}
-        </video>
-        {/* Fallback image (hidden, loads in background) */}
-        {actualThumbnailUrl && (
-          <img
-            src={actualThumbnailUrl}
-            alt={alt}
-            className="hidden"
-            onLoad={() => {
-              // Image loaded, ready as fallback
-            }}
-          />
-        )}
-      </>
-    );
-  }
+  // Handle image error
+  const handleImageError = () => {
+    setImageError(true);
+    // If image fails and we have video, try video
+    if (actualVideoSrc) {
+      setUseVideo(true);
+    }
+  };
 
-  // If we have an image thumbnail URL and video failed, show image as fallback
-  if (actualThumbnailUrl && videoError) {
+  // Priority 1: Use image thumbnail if available
+  if (actualThumbnailUrl && !imageError) {
     return (
       <img
         src={actualThumbnailUrl}
         alt={alt}
         className={className}
-        onError={(e) => {
-          // If image also fails, show fallback
-          e.currentTarget.style.display = 'none';
-        }}
+        onError={handleImageError}
       />
+    );
+  }
+
+  // Priority 2: Use video if no image is available and video source exists
+  if (shouldUseVideo && useVideo && !videoError && actualVideoSrc) {
+    const isHLS = actualVideoSrc.includes('.m3u8');
+    
+    return (
+      <video
+        ref={videoRef}
+        src={actualVideoSrc}
+        className={className}
+        muted
+        loop
+        playsInline
+        autoPlay
+        preload="metadata"
+        onError={handleVideoError}
+        onLoadedData={() => {
+          // Video loaded successfully
+          if (videoRef.current) {
+            videoRef.current.play().catch(() => {
+              handleVideoError();
+            });
+          }
+        }}
+        style={{
+          pointerEvents: 'none', // Prevent video controls from showing
+        }}
+      >
+        {isHLS && (
+          <source src={actualVideoSrc} type="application/x-mpegURL" />
+        )}
+      </video>
     );
   }
 
