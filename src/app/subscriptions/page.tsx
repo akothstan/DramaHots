@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import MainLayout from '@/components/MainLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
@@ -40,6 +40,7 @@ export default function SubscriptionsPage() {
   const [pollingInterval, setPollingInterval] = useState<NodeJS.Timeout | null>(null);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [showTestUserModal, setShowTestUserModal] = useState(false);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
 
   const subscriptionStatus = getUserSubscriptionStatus(user);
 
@@ -167,6 +168,11 @@ export default function SubscriptionsPage() {
       const formattedPhone = formatPhoneNumber(phoneNumber);
       if (!validatePhoneNumber(formattedPhone)) {
         alert(t('validPhoneNumber'));
+        // Focus on phone input field
+        setTimeout(() => {
+          phoneInputRef.current?.focus();
+          phoneInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
         setLoading(false);
         return;
       }
@@ -334,6 +340,7 @@ export default function SubscriptionsPage() {
             </h3>
               <div className="flex space-x-3">
                 <input
+                  ref={phoneInputRef}
                   type="tel"
                   value={phoneNumber}
                   onChange={(e) => setPhoneNumber(e.target.value)}

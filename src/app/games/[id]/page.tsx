@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import MainLayout from '@/components/MainLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -50,6 +50,7 @@ export default function GameDetailPage() {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [phoneNumber, setPhoneNumber] = useState('');
   const [paymentLoading, setPaymentLoading] = useState(false);
+  const phoneInputRef = useRef<HTMLInputElement>(null);
   const [paymentRequest, setPaymentRequest] = useState<any>(null);
   const [paymentStatus, setPaymentStatus] = useState<'pending' | 'completed' | 'failed' | 'checking'>('pending');
   const [statusMessage, setStatusMessage] = useState('');
@@ -93,6 +94,15 @@ export default function GameDetailPage() {
       return () => clearTimeout(timeout);
     }
   }, [showDownload, iframeLoading]);
+
+  // Focus phone input when payment modal opens
+  useEffect(() => {
+    if (showPaymentModal && phoneInputRef.current && paymentStatus === 'pending' && !paymentRequest) {
+      setTimeout(() => {
+        phoneInputRef.current?.focus();
+      }, 100);
+    }
+  }, [showPaymentModal, paymentStatus, paymentRequest]);
 
   // Check subscription status (for display purposes)
   const subscriptionStatus = getUserSubscriptionStatus(user);
@@ -183,9 +193,18 @@ export default function GameDetailPage() {
     setPaymentLoading(true);
 
     try {
+      // Ensure payment modal is open
+      if (!showPaymentModal) {
+        setShowPaymentModal(true);
+      }
+
       const formattedPhone = formatPhoneNumber(phoneNumber);
       if (!validatePhoneNumber(formattedPhone)) {
         alert(t('validPhoneNumber'));
+        // Focus on phone input field in the modal
+        setTimeout(() => {
+          phoneInputRef.current?.focus();
+        }, 100);
         setPaymentLoading(false);
         return;
       }
@@ -489,6 +508,7 @@ export default function GameDetailPage() {
                           {t('phoneNumber')}
                         </label>
                         <input
+                          ref={phoneInputRef}
                           type="tel"
                           value={phoneNumber}
                           onChange={(e) => setPhoneNumber(e.target.value)}
