@@ -120,6 +120,26 @@ export async function GET(request: NextRequest) {
         }, { status: response.status });
       }
 
+      // Check if response is HTML (CDN page, error page, etc.)
+      const contentType = response.headers.get('content-type') || '';
+      if (contentType.includes('text/html')) {
+        // Clone the response to check content without consuming the body
+        const clonedResponse = response.clone();
+        const text = await clonedResponse.text();
+        if (text.includes('bunny.net') || text.includes('CDN') || text.includes('metrics service') || text.length < 1000) {
+          return NextResponse.json({ 
+            error: 'URL returned HTML instead of video file. The file may be behind a CDN or require authentication.',
+            fallbackUrl: decodedUrl
+          }, { status: 400 });
+        }
+        // If it's HTML but not an error page, it's still not a video
+        return NextResponse.json({ 
+          error: 'URL does not point to a video file',
+          fallbackUrl: decodedUrl
+        }, { status: 400 });
+      }
+      
+      // Check if it's a valid video response
       if (!isVideoResponse(response)) {
         return NextResponse.json({ 
           error: 'URL does not point to a video file',
