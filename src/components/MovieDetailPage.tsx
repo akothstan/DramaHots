@@ -110,9 +110,13 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
     if (!movie || !hasAccess) return;
     
     const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
-    if (!videoUrl) return;
+    if (!videoUrl) {
+      setError('No video URL available for download');
+      return;
+    }
     
     setIsDownloading(true);
+    setError(null); // Clear any previous errors
     try {
       const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
       
@@ -121,34 +125,58 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
         const contentType = response.headers.get('content-type') || '';
         const contentLength = response.headers.get('content-length');
         
-        if (contentType.includes('video/') || (contentLength && parseInt(contentLength) > 10000)) {
+        if (contentType.includes('video/') || contentType.includes('application/octet-stream') || (contentLength && parseInt(contentLength) > 10000)) {
           // It's a real video file, proceed with download
           const blob = await response.blob();
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${movie.title}.mp4`;
-          document.body.appendChild(a);
-          a.click();
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(a);
+          
+          // Double-check blob size to ensure it's not an error message
+          if (blob.size > 10000) {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${movie.title}.mp4`;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            
+            // Clean up after a delay to ensure download starts
+            setTimeout(() => {
+              window.URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+            }, 100);
+          } else {
+            // Small blob might be an error message
+            const text = await blob.text();
+            try {
+              const errorData = JSON.parse(text);
+              setError(errorData.error || errorData.message || 'Download failed. The video file may not be accessible.');
+            } catch {
+              setError('Download failed. The response was not a valid video file.');
+            }
+          }
         } else {
-          // Not a video file, try fallback
-          throw new Error('Response is not a video file');
+          // Not a video file, try to get error message from response
+          const text = await response.text();
+          try {
+            const errorData = JSON.parse(text);
+            setError(errorData.error || errorData.message || 'Download failed. The response was not a video file.');
+          } catch {
+            setError('Download failed. The server response was not a valid video file.');
+          }
         }
       } else {
         // Try to get error details from response
-        const errorData = await response.json().catch(() => ({}));
-        console.error('Download failed:', errorData);
-        
-        // Use fallback URL from response if available, or open video URL
-        const fallbackUrl = errorData.fallbackUrl || videoUrl;
-        window.open(fallbackUrl, '_blank');
+        try {
+          const errorData = await response.json();
+          console.error('Download failed:', errorData);
+          setError(errorData.error || errorData.message || `Download failed with status ${response.status}`);
+        } catch {
+          setError(`Download failed with status ${response.status}. Please try again later.`);
+        }
       }
     } catch (error) {
       console.error('Download failed:', error);
-      // Fallback: open video URL in new tab
-      window.open(videoUrl, '_blank');
+      setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
     } finally {
       setIsDownloading(false);
     }

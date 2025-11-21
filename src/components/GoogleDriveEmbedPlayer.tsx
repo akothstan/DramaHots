@@ -157,6 +157,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     
     if (!videoUrl) {
       console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] No videoUrl provided!');
+      setError('No video URL available for download');
       return;
     }
     
@@ -165,13 +166,14 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Is URL downloadable?', isDownloadable);
     
     if (!isDownloadable) {
-      // For iframe-only URLs that can't be downloaded, just open in new tab
-      console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] URL is not downloadable, opening in new tab');
-      window.open(videoUrl, '_blank');
+      // For iframe-only URLs that can't be downloaded, show error message
+      console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] URL is not downloadable');
+      setError('This video cannot be downloaded directly. Please use the video player to watch it.');
       return;
     }
     
     setIsDownloading(true);
+    setError(null); // Clear any previous errors
     try {
       // For mediadelivery.net, try to use direct download URL first
       let downloadUrl = videoUrl;
@@ -241,48 +243,36 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
             try {
               const errorData = JSON.parse(text);
               console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Parsed error data:', errorData);
-              if (errorData.fallbackUrl) {
-                window.open(errorData.fallbackUrl, '_blank');
-              } else {
-                window.open(videoUrl, '_blank');
-              }
+              setError(errorData.error || errorData.message || 'Download failed. The video file may not be accessible.');
             } catch {
-              console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Failed to parse error, opening original URL');
-              window.open(videoUrl, '_blank');
+              console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Failed to parse error');
+              setError('Download failed. The response was not a valid video file.');
             }
           }
         } else {
           console.warn('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Response is not video content, trying to parse as error...');
-          // Not a video file, try to get fallback URL from error response
+          // Not a video file, try to get error message from response
           const text = await response.text();
           console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Response text:', text.substring(0, 200));
           try {
             const errorData = JSON.parse(text);
             console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Parsed error data:', errorData);
-            if (errorData.fallbackUrl) {
-              window.open(errorData.fallbackUrl, '_blank');
-            } else {
-              window.open(videoUrl, '_blank');
-            }
+            setError(errorData.error || errorData.message || 'Download failed. The response was not a video file.');
           } catch {
-            console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Failed to parse error, opening original URL');
-            window.open(videoUrl, '_blank');
+            console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Failed to parse error');
+            setError('Download failed. The server response was not a valid video file.');
           }
         }
       } else {
         console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] API returned error status:', response.status);
-        // API returned an error, try to get fallback URL from error response
+        // API returned an error, try to get error message from response
         try {
           const errorData = await response.json();
           console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Error response data:', errorData);
-          if (errorData.fallbackUrl) {
-            window.open(errorData.fallbackUrl, '_blank');
-          } else {
-            window.open(videoUrl, '_blank');
-          }
+          setError(errorData.error || errorData.message || `Download failed with status ${response.status}`);
         } catch (parseError) {
           console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Failed to parse error response:', parseError);
-          window.open(videoUrl, '_blank');
+          setError(`Download failed with status ${response.status}. Please try again later.`);
         }
       }
     } catch (error) {
@@ -291,8 +281,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : undefined
       });
-      // Fallback: open in new tab
-      window.open(videoUrl, '_blank');
+      setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
     } finally {
       setIsDownloading(false);
       console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Download process completed');
