@@ -173,18 +173,6 @@ function isDirectVideoUrl(url: string): boolean {
 }
 
 /**
- * Get video quality options for Google Drive
- */
-export function getGoogleDriveQualityOptions(fileId: string) {
-  return {
-    preview: `https://drive.google.com/file/d/${fileId}/preview`,
-    embed: `https://drive.google.com/file/d/${fileId}/preview`,
-    direct: `https://drive.google.com/uc?export=download&id=${fileId}`,
-    view: `https://drive.google.com/file/d/${fileId}/view?usp=sharing`
-  };
-}
-
-/**
  * Generate iframe attributes for different video sources
  */
 export function getIframeAttributes(videoSource: VideoSource) {
