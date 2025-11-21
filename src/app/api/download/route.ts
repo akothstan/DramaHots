@@ -227,73 +227,158 @@ export async function GET(request: NextRequest) {
         const videoId = match[2];
         console.log(`[API DEBUG] Extracted libraryId: ${libraryId}, videoId: ${videoId}`);
         
-        // Try different quality options (720p, 1080p, original)
-        const qualityOptions = [
+        // First, try to fetch the iframe page to extract the actual video source
+        let extractedVideoUrl: string | null = null;
+        try {
+          console.log(`[API DEBUG] Fetching iframe page to extract video source...`);
+          const iframeResponse = await fetch(decodedUrl, {
+            headers: {
+              'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+              'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
+              'Referer': 'https://iframe.mediadelivery.net/',
+            },
+            redirect: 'follow'
+          });
+          
+          if (iframeResponse.ok) {
+            const html = await iframeResponse.text();
+            console.log(`[API DEBUG] Iframe page fetched, searching for video source...`);
+            
+            // Try to find video source in various formats
+            // Look for video src attributes
+            const videoSrcMatch = html.match(/<video[^>]*src=["']([^"']+)["']/i) || 
+                                          html.match(/src=["']([^"']*\.mp4[^"']*)["']/i) ||
+                                          html.match(/source[^>]*src=["']([^"']*\.mp4[^"']*)["']/i);
+            
+            if (videoSrcMatch && videoSrcMatch[1]) {
+              extractedVideoUrl = videoSrcMatch[1];
+              // Make sure it's a full URL
+              if (!extractedVideoUrl.startsWith('http')) {
+                extractedVideoUrl = new URL(extractedVideoUrl, decodedUrl).href;
+              }
+              console.log(`[API DEBUG] Found video source in iframe: ${extractedVideoUrl}`);
+            }
+            
+            // Also try to find Bunny.net CDN URLs
+            const bunnyCdnMatch = html.match(/(https?:\/\/[^"'\s]*b-cdn\.net[^"'\s]*\.mp4[^"'\s]*)/i);
+            if (bunnyCdnMatch && bunnyCdnMatch[1]) {
+              extractedVideoUrl = bunnyCdnMatch[1];
+              console.log(`[API DEBUG] Found Bunny CDN URL in iframe: ${extractedVideoUrl}`);
+            }
+            
+            // Look for video manifest or playlist files
+            const manifestMatch = html.match(/(https?:\/\/[^"'\s]*\.m3u8[^"'\s]*)/i);
+            if (manifestMatch && manifestMatch[1]) {
+              extractedVideoUrl = manifestMatch[1];
+              console.log(`[API DEBUG] Found video manifest: ${extractedVideoUrl}`);
+            }
+          }
+        } catch (error) {
+          console.error(`[API DEBUG] Error fetching iframe page:`, error);
+        }
+        
+        // Build list of URLs to try (prioritize extracted URL)
+        const urlsToTry: string[] = [];
+        
+        // Add extracted URL first if found
+        if (extractedVideoUrl) {
+          urlsToTry.push(extractedVideoUrl);
+        }
+        
+        // Add constructed CDN URLs with different patterns
+        urlsToTry.push(
           `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`,
           `https://vz-${libraryId}.b-cdn.net/${videoId}/play_1080p.mp4`,
           `https://vz-${libraryId}.b-cdn.net/${videoId}/play.mp4`,
-          `https://vz-${libraryId}.b-cdn.net/${videoId}/original.mp4`
-        ];
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/original.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/play_480p.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/play_360p.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/video.mp4`,
+          `https://${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`,
+          `https://${libraryId}.b-cdn.net/${videoId}/play.mp4`
+        );
         
-        console.log(`[API DEBUG] Trying ${qualityOptions.length} quality options...`);
+        console.log(`[API DEBUG] Trying ${urlsToTry.length} URL options...`);
         
-        // Try each quality option until one works
-        for (let i = 0; i < qualityOptions.length; i++) {
-          const directUrl = qualityOptions[i];
-          console.log(`[API DEBUG] Trying quality option ${i + 1}/${qualityOptions.length}: ${directUrl}`);
+        // Try each URL until one works
+        for (let i = 0; i < urlsToTry.length; i++) {
+          const directUrl = urlsToTry[i];
+          console.log(`[API DEBUG] Trying URL option ${i + 1}/${urlsToTry.length}: ${directUrl}`);
           try {
             const response = await fetch(directUrl, {
               headers: {
                 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
                 'Accept': '*/*',
                 'Referer': 'https://iframe.mediadelivery.net/',
+                'Origin': 'https://iframe.mediadelivery.net',
               },
-              redirect: 'follow'
+              redirect: 'follow',
+              method: 'HEAD' // Try HEAD first to check if file exists
             });
 
-            console.log(`[API DEBUG] Response status for ${directUrl}: ${response.status}`);
-            console.log(`[API DEBUG] Response headers:`, {
-              'content-type': response.headers.get('content-type'),
-              'content-length': response.headers.get('content-length'),
-              'status': response.status
-            });
+            console.log(`[API DEBUG] HEAD Response status for ${directUrl}: ${response.status}`);
+            
+            // If HEAD works, try GET
+            if (response.ok) {
+              console.log(`[API DEBUG] HEAD successful, trying GET...`);
+              const getResponse = await fetch(directUrl, {
+                headers: {
+                  'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                  'Accept': '*/*',
+                  'Referer': 'https://iframe.mediadelivery.net/',
+                  'Origin': 'https://iframe.mediadelivery.net',
+                },
+                redirect: 'follow'
+              });
 
-            if (response.ok && isVideoResponse(response)) {
-              console.log(`[API DEBUG] mediadelivery.net download successful! Using URL: ${directUrl}`);
-              
-    const headers = new Headers();
-    headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
-    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', 'Range');
-    
-    if (response.headers.get('content-length')) {
-      headers.set('Content-Length', response.headers.get('content-length')!);
-    }
-    
-    return new NextResponse(response.body, {
-      status: response.status,
-      headers
-    });
-            } else {
-              console.log(`[API DEBUG] Quality option ${i + 1} failed: response.ok=${response.ok}, isVideoResponse=${isVideoResponse(response)}`);
+              console.log(`[API DEBUG] GET Response status: ${getResponse.status}`);
+              console.log(`[API DEBUG] Response headers:`, {
+                'content-type': getResponse.headers.get('content-type'),
+                'content-length': getResponse.headers.get('content-length'),
+                'status': getResponse.status
+              });
+
+              if (getResponse.ok && isVideoResponse(getResponse)) {
+                console.log(`[API DEBUG] mediadelivery.net download successful! Using URL: ${directUrl}`);
+                
+                const headers = new Headers();
+                headers.set('Content-Type', getResponse.headers.get('content-type') || 'video/mp4');
+                headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+                headers.set('Access-Control-Allow-Origin', '*');
+                headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+                headers.set('Access-Control-Allow-Headers', 'Range');
+                
+                if (getResponse.headers.get('content-length')) {
+                  headers.set('Content-Length', getResponse.headers.get('content-length')!);
+                }
+                
+                return new NextResponse(getResponse.body, {
+                  status: getResponse.status,
+                  headers
+                });
+              } else {
+                console.log(`[API DEBUG] GET failed: response.ok=${getResponse.ok}, isVideoResponse=${isVideoResponse(getResponse)}`);
+              }
             }
           } catch (error) {
-            console.error(`[API DEBUG] Error trying quality option ${i + 1}:`, error);
-            // Try next quality option
+            console.error(`[API DEBUG] Error trying URL option ${i + 1}:`, error);
+            // Try next URL option
             continue;
           }
         }
         
-        // If all quality options failed, return fallback
-        console.error(`[API DEBUG] All quality options failed for mediadelivery.net URL`);
+        // If all URL options failed, return fallback
+        console.error(`[API DEBUG] All URL options failed for mediadelivery.net URL`);
         return NextResponse.json({ 
-          error: 'Unable to download video from mediadelivery.net. The video may require authentication or may not be publicly accessible.',
+          error: 'Unable to download video from mediadelivery.net. The video may require authentication or may not be publicly accessible. Please try watching the video in the player instead.',
           fallbackUrl: decodedUrl
         }, { status: 400 });
       } else {
         console.error(`[API DEBUG] Failed to extract libraryId/videoId from URL: ${decodedUrl}`);
+        return NextResponse.json({ 
+          error: 'Invalid mediadelivery.net URL format',
+          fallbackUrl: decodedUrl
+        }, { status: 400 });
       }
     }
     
