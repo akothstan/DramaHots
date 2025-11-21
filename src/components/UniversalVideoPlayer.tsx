@@ -579,19 +579,29 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4 pointer-events-auto">
                   <div className="flex items-center justify-between gap-2 sm:gap-4">
                     <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
-                      {/* Download Button */}
-                      <button
-                        onClick={handleDownload}
-                        disabled={isDownloading}
-                        className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50 touch-manipulation"
-                        title="Download Video"
-                      >
-                        {isDownloading ? (
-                          <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-                        ) : (
+                      {/* Download Button - Hide or disable for iframe-only URLs */}
+                      {!isIframeOnlyUrl(videoUrl) ? (
+                        <button
+                          onClick={handleDownload}
+                          disabled={isDownloading}
+                          className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50 touch-manipulation"
+                          title="Download Video"
+                        >
+                          {isDownloading ? (
+                            <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                          ) : (
+                            <Download className="w-4 h-4 sm:w-5 sm:h-5" />
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          disabled
+                          className="p-2 text-gray-500 cursor-not-allowed touch-manipulation"
+                          title="Download not available for this video type. Please use the video player controls or open in a new tab."
+                        >
                           <Download className="w-4 h-4 sm:w-5 sm:h-5" />
-                        )}
-                      </button>
+                        </button>
+                      )}
 
                       {/* Keyboard Shortcuts Hint - Mobile */}
                       <div className="text-xs text-gray-400 hidden sm:block">
