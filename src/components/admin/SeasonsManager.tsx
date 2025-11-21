@@ -43,7 +43,8 @@ interface SeasonFormData {
   seasonNumber: number;
   title: string;
   description: string;
-  googleDriveUrl: string;
+  videoUrl?: string;
+  googleDriveUrl?: string; // Keep for backward compatibility
   thumbnailUrl: string;
 }
 
@@ -51,7 +52,8 @@ interface EpisodeFormData {
   episodeNumber: number;
   title: string;
   description: string;
-  googleDriveUrl: string;
+  videoUrl?: string;
+  googleDriveUrl?: string; // Keep for backward compatibility
   thumbnailUrl: string;
   duration: number;
   quality: VideoQuality[];
@@ -78,6 +80,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
     seasonNumber: 1,
     title: '',
     description: '',
+    videoUrl: '',
     googleDriveUrl: '',
     thumbnailUrl: ''
   });
@@ -86,6 +89,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
     episodeNumber: 1,
     title: '',
     description: '',
+    videoUrl: '',
     googleDriveUrl: '',
     thumbnailUrl: '',
     duration: 0,
@@ -153,6 +157,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       seasonNumber: seasons.length + 1,
       title: '',
       description: '',
+      videoUrl: '',
       googleDriveUrl: '',
       thumbnailUrl: ''
     });
@@ -165,6 +170,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       seasonNumber: season.seasonNumber,
       title: season.title,
       description: season.description,
+      videoUrl: season.videoUrl || season.googleDriveUrl || '',
       googleDriveUrl: season.googleDriveUrl || '',
       thumbnailUrl: season.thumbnailUrl || ''
     });
@@ -214,7 +220,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       if (result.success) {
         setShowSeasonForm(false);
         setEditingSeason(null);
-        setSeasonForm({ seasonNumber: 1, title: '', description: '', googleDriveUrl: '', thumbnailUrl: '' });
+        setSeasonForm({ seasonNumber: 1, title: '', description: '', videoUrl: '', googleDriveUrl: '', thumbnailUrl: '' });
       } else {
         setError(result.error || 'Failed to save season');
       }
@@ -248,7 +254,8 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       episodeNumber: episode.episodeNumber,
       title: episode.title,
       description: episode.description,
-      googleDriveUrl: episode.googleDriveUrl,
+      videoUrl: episode.videoUrl || episode.googleDriveUrl || '',
+      googleDriveUrl: episode.googleDriveUrl || '',
       thumbnailUrl: episode.thumbnailUrl,
       duration: episode.duration,
       quality: episode.quality
@@ -291,6 +298,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
         episodeNumber: episodeForm.episodeNumber,
         title: episodeForm.title,
         description: episodeForm.description,
+        videoUrl: episodeForm.videoUrl || episodeForm.googleDriveUrl,
         googleDriveUrl: episodeForm.googleDriveUrl,
         thumbnailUrl: episodeForm.thumbnailUrl,
         duration: episodeForm.duration,
@@ -315,6 +323,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
           episodeNumber: 1,
           title: '',
           description: '',
+          videoUrl: '',
           googleDriveUrl: '',
           thumbnailUrl: '',
           duration: 0,
@@ -589,14 +598,17 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                     />
                   </div>
                   <div>
-                    <label className="form-label">{t('googleDriveUrl')}</label>
+                    <label className="form-label">Video URL</label>
                     <input
                       type="url"
-                      value={seasonForm.googleDriveUrl}
-                      onChange={(e) => setSeasonForm(prev => ({ ...prev, googleDriveUrl: e.target.value }))}
+                      value={seasonForm.videoUrl || seasonForm.googleDriveUrl || ''}
+                      onChange={(e) => setSeasonForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }))}
                       className="form-input"
-                      placeholder="https://drive.google.com/file/d/..."
+                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
                     />
+                    <p className="text-xs text-dark-400 mt-1">
+                      Supports any iframe-embeddable video URL
+                    </p>
                   </div>
                   <div>
                     <label className="form-label">{t('thumbnailUrl')}</label>
@@ -679,14 +691,17 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                     />
                   </div>
                   <div>
-                    <label className="form-label">{t('googleDriveUrl')}</label>
+                    <label className="form-label">Video URL</label>
                     <input
                       type="url"
-                      value={episodeForm.googleDriveUrl}
-                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, googleDriveUrl: e.target.value }))}
+                      value={episodeForm.videoUrl || episodeForm.googleDriveUrl || ''}
+                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }))}
                       className="form-input"
-                      placeholder="https://drive.google.com/file/d/..."
+                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
                     />
+                    <p className="text-xs text-dark-400 mt-1">
+                      Supports any iframe-embeddable video URL
+                    </p>
                   </div>
                   <div>
                     <label className="form-label">{t('thumbnailUrl')}</label>

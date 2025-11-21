@@ -3,7 +3,7 @@
  */
 
 export interface VideoSource {
-  type: 'google-drive' | 'youtube' | 'vimeo' | 'direct' | 'other';
+  type: 'iframe' | 'youtube' | 'vimeo' | 'direct' | 'other';
   originalUrl: string;
   embedUrl: string;
   downloadUrl?: string;
@@ -12,26 +12,12 @@ export interface VideoSource {
 
 /**
  * Convert various video URLs to embeddable formats
+ * Now supports any iframe-embeddable URL (mediadelivery.net, Google Drive, YouTube, Vimeo, etc.)
  */
 export function convertToEmbedUrl(url: string): VideoSource {
   const trimmedUrl = url.trim();
   
-  // Google Drive URLs
-  if (trimmedUrl.includes('drive.google.com') || trimmedUrl.includes('docs.google.com')) {
-    return handleGoogleDriveUrl(trimmedUrl);
-  }
-  
-  // YouTube URLs
-  if (trimmedUrl.includes('youtube.com') || trimmedUrl.includes('youtu.be')) {
-    return handleYouTubeUrl(trimmedUrl);
-  }
-  
-  // Vimeo URLs
-  if (trimmedUrl.includes('vimeo.com')) {
-    return handleVimeoUrl(trimmedUrl);
-  }
-  
-  // Direct video file URLs
+  // Direct video file URLs (should use <video> tag, not iframe)
   if (isDirectVideoUrl(trimmedUrl)) {
     return {
       type: 'direct',
@@ -41,16 +27,31 @@ export function convertToEmbedUrl(url: string): VideoSource {
     };
   }
   
-  // Fallback for other URLs
+  // YouTube URLs - convert to embed format
+  if (trimmedUrl.includes('youtube.com') || trimmedUrl.includes('youtu.be')) {
+    return handleYouTubeUrl(trimmedUrl);
+  }
+  
+  // Vimeo URLs - convert to embed format
+  if (trimmedUrl.includes('vimeo.com')) {
+    return handleVimeoUrl(trimmedUrl);
+  }
+  
+  // Google Drive URLs (backward compatibility) - convert to preview format
+  if (trimmedUrl.includes('drive.google.com') || trimmedUrl.includes('docs.google.com')) {
+    return handleGoogleDriveUrl(trimmedUrl);
+  }
+  
+  // All other URLs - treat as iframe-embeddable (mediadelivery.net, etc.)
   return {
-    type: 'other',
+    type: 'iframe',
     originalUrl: trimmedUrl,
     embedUrl: trimmedUrl
   };
 }
 
 /**
- * Handle Google Drive URLs
+ * Handle Google Drive URLs (backward compatibility)
  */
 function handleGoogleDriveUrl(url: string): VideoSource {
   try {
@@ -75,11 +76,11 @@ function handleGoogleDriveUrl(url: string): VideoSource {
       throw new Error('Could not extract file ID from Google Drive URL');
     }
 
-    // Use direct download URL which bypasses iframe restrictions
-    const embedUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
+    // Use preview URL for embedding
+    const embedUrl = `https://drive.google.com/file/d/${fileId}/preview`;
 
     return {
-      type: 'google-drive',
+      type: 'iframe',
       originalUrl: url,
       embedUrl: embedUrl,
       downloadUrl: `https://drive.google.com/file/d/${fileId}/view?usp=sharing`,
@@ -87,7 +88,7 @@ function handleGoogleDriveUrl(url: string): VideoSource {
     };
   } catch (error) {
     return {
-      type: 'google-drive',
+      type: 'iframe',
       originalUrl: url,
       embedUrl: url
     };
@@ -194,11 +195,10 @@ export function getIframeAttributes(videoSource: VideoSource) {
   };
   
   switch (videoSource.type) {
-    case 'google-drive':
+    case 'iframe':
       return {
         ...baseAttributes,
-        allow: 'autoplay; encrypted-media; picture-in-picture',
-        sandbox: 'allow-same-origin allow-scripts allow-popups allow-forms'
+        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
       };
       
     case 'youtube':
@@ -214,7 +214,10 @@ export function getIframeAttributes(videoSource: VideoSource) {
       };
       
     default:
-      return baseAttributes;
+      return {
+        ...baseAttributes,
+        allow: 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share'
+      };
   }
 }
 
@@ -231,7 +234,7 @@ export function isValidUrl(url: string): boolean {
 }
 
 /**
- * Extract file ID from Google Drive URL
+ * Extract file ID from Google Drive URL (backward compatibility)
  */
 export function extractGoogleDriveFileId(url: string): string | null {
   const patterns = [
@@ -251,7 +254,7 @@ export function extractGoogleDriveFileId(url: string): string | null {
 }
 
 /**
- * Generate multiple embed options for Google Drive
+ * Generate multiple embed options for Google Drive (backward compatibility)
  */
 export function getGoogleDriveEmbedOptions(url: string) {
   const fileId = extractGoogleDriveFileId(url);
@@ -263,5 +266,17 @@ export function getGoogleDriveEmbedOptions(url: string) {
     player: `https://drive.google.com/file/d/${fileId}/preview?usp=sharing`,
     download: `https://drive.google.com/file/d/${fileId}/view?usp=sharing`,
     thumbnail: `https://drive.google.com/thumbnail?id=${fileId}&sz=w400-h300`
+  };
+}
+
+/**
+ * Get video quality options for Google Drive (backward compatibility)
+ */
+export function getGoogleDriveQualityOptions(fileId: string) {
+  return {
+    preview: `https://drive.google.com/file/d/${fileId}/preview`,
+    embed: `https://drive.google.com/file/d/${fileId}/preview`,
+    direct: `https://drive.google.com/uc?export=download&id=${fileId}`,
+    view: `https://drive.google.com/file/d/${fileId}/view?usp=sharing`
   };
 }

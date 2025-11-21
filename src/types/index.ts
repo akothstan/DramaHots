@@ -44,7 +44,8 @@ export interface Movie {
   id: string;
   title: string;
   description: string;
-  googleDriveUrl: string;
+  videoUrl?: string; // Generic video URL (supports any iframe-embeddable URL)
+  googleDriveUrl?: string; // Deprecated: kept for backward compatibility, use videoUrl instead
   thumbnailUrl: string;
   duration: number; // in minutes
   releaseDate: Date;
@@ -91,7 +92,8 @@ export interface Season {
   seasonNumber: number;
   title: string;
   description: string;
-  googleDriveUrl?: string;
+  videoUrl?: string; // Generic video URL (supports any iframe-embeddable URL)
+  googleDriveUrl?: string; // Deprecated: kept for backward compatibility, use videoUrl instead
   thumbnailUrl?: string;
   totalEpisodes: number;
   episodes: Episode[];
@@ -106,7 +108,8 @@ export interface Episode {
   episodeNumber: number;
   title: string;
   description: string;
-  googleDriveUrl: string;
+  videoUrl?: string; // Generic video URL (supports any iframe-embeddable URL)
+  googleDriveUrl?: string; // Deprecated: kept for backward compatibility, use videoUrl instead
   thumbnailUrl: string;
   duration: number; // in minutes
   quality: VideoQuality[];

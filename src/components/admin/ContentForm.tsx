@@ -45,7 +45,8 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
         isAdult: false,
         rating: 0,
         ...(type === 'movie' && {
-          googleDriveUrl: '',
+          videoUrl: '',
+          googleDriveUrl: '', // Keep for backward compatibility
           duration: 0,
           releaseDate: new Date().toISOString().split('T')[0],
           quality: ['HD'],
@@ -91,8 +92,8 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
     }
 
     if (type === 'movie') {
-      if (!formData.googleDriveUrl?.trim()) {
-        newErrors.googleDriveUrl = 'Google Drive URL is required';
+      if (!formData.videoUrl?.trim() && !formData.googleDriveUrl?.trim()) {
+        newErrors.videoUrl = 'Video URL is required';
       }
       if (!formData.duration || formData.duration <= 0) {
         newErrors.duration = 'Duration must be greater than 0';
@@ -267,7 +268,7 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
                     <strong>💡 How it works:</strong>
                   </p>
                   <ul className="text-xs text-blue-200/80 space-y-1 ml-4 list-disc">
-                    <li>The system will automatically use your <strong>Google Drive video URL</strong> to create an auto-playing video thumbnail preview</li>
+                    <li>The system will automatically use your <strong>video URL</strong> to create an auto-playing video thumbnail preview</li>
                     <li>This thumbnail image URL is used as a <strong>fallback</strong> if the video preview fails to load</li>
                     <li>It's also used for faster initial page loads and better SEO</li>
                     <li>Upload a static image (JPG/PNG) to image hosting services below</li>
@@ -412,15 +413,24 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="form-label">Google Drive URL *</label>
+                    <label className="form-label">Video URL *</label>
                     <input
                       type="url"
-                      value={formData.googleDriveUrl || ''}
-                      onChange={(e) => handleInputChange('googleDriveUrl', e.target.value)}
-                      className={`form-input ${errors.googleDriveUrl ? 'border-red-500' : ''}`}
-                      placeholder="https://drive.google.com/file/d/..."
+                      value={formData.videoUrl || formData.googleDriveUrl || ''}
+                      onChange={(e) => {
+                        handleInputChange('videoUrl', e.target.value);
+                        // Also update googleDriveUrl for backward compatibility if it was previously set
+                        if (formData.googleDriveUrl && !e.target.value) {
+                          handleInputChange('googleDriveUrl', '');
+                        }
+                      }}
+                      className={`form-input ${errors.videoUrl ? 'border-red-500' : ''}`}
+                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
                     />
-                    {errors.googleDriveUrl && <p className="text-red-400 text-sm mt-1">{errors.googleDriveUrl}</p>}
+                    {errors.videoUrl && <p className="text-red-400 text-sm mt-1">{errors.videoUrl}</p>}
+                    <p className="text-xs text-dark-400 mt-1">
+                      Supports any iframe-embeddable video URL (mediadelivery.net, Google Drive, YouTube, etc.)
+                    </p>
                   </div>
 
                   <div>

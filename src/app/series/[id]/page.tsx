@@ -429,6 +429,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                     movie={{
                       id: selectedEpisode.id,
                       title: selectedEpisode.title,
+                      videoUrl: selectedEpisode.videoUrl,
                       googleDriveUrl: selectedEpisode.googleDriveUrl,
                       thumbnailUrl: selectedEpisode.thumbnailUrl
                     }}

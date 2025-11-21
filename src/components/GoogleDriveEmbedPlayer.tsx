@@ -12,7 +12,6 @@ import {
   Maximize,
   Minimize
 } from 'lucide-react';
-import { extractGoogleDriveFileId } from '@/lib/videoUtils';
 import { useAuth } from '@/contexts/AuthContext';
 import { watchHistoryService } from '@/lib/userFeatures';
 
@@ -22,7 +21,8 @@ interface GoogleDriveEmbedPlayerProps {
   movie: {
     id: string;
     title: string;
-    googleDriveUrl: string;
+    videoUrl?: string; // New generic video URL
+    googleDriveUrl?: string; // Keep for backward compatibility
     thumbnailUrl?: string;
   };
 }
@@ -45,13 +45,14 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
   const controlsTimeoutRef = useRef<NodeJS.Timeout>();
   const progressUpdateRef = useRef<NodeJS.Timeout>();
 
-  // Get Google Drive file ID
-  const fileId = extractGoogleDriveFileId(movie.googleDriveUrl);
+  // Get video URL - prioritize videoUrl, fallback to googleDriveUrl for backward compatibility
+  const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
 
-  // Generate Google Drive embed URL
+  // Get embed URL - use any URL directly in iframe (supports all iframe-embeddable URLs)
   const getEmbedUrl = () => {
-    if (!fileId) return '';
-    return `https://drive.google.com/file/d/${fileId}/preview`;
+    if (!videoUrl) return '';
+    // Use the URL directly - iframe can handle any embeddable URL
+    return videoUrl;
   };
 
   useEffect(() => {
@@ -85,19 +86,21 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
 
   const handleIframeError = () => {
     setIsLoading(false);
-    setError('Unable to load video. Google Drive may be blocking access or the video format is not supported.');
+    setError('Unable to load video. Please check if the video URL is accessible and supports embedding.');
   };
 
   const handleExternalOpen = () => {
-    window.open(movie.googleDriveUrl, '_blank');
+    if (videoUrl) {
+      window.open(videoUrl, '_blank');
+    }
   };
 
   const handleDownload = async () => {
-    if (!fileId) return;
+    if (!videoUrl) return;
     
     setIsDownloading(true);
     try {
-      const response = await fetch(`/api/download?url=${encodeURIComponent(movie.googleDriveUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
+      const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
       
       if (response.ok) {
         // Check if the response is actually a video file
@@ -116,23 +119,17 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
           window.URL.revokeObjectURL(url);
           document.body.removeChild(a);
         } else {
-          // Not a video file, try fallback
-          throw new Error('Response is not a video file');
+          // Not a video file, open in new tab as fallback
+          window.open(videoUrl, '_blank');
         }
       } else {
-        // Try to get error details from response
-        const errorData = await response.json().catch(() => ({}));
-        console.error('Download failed:', errorData);
-        
-        // Use fallback URL from response if available
-        const fallbackUrl = errorData.fallbackUrl || `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`;
-        window.open(fallbackUrl, '_blank');
+        // Open video URL in new tab as fallback
+        window.open(videoUrl, '_blank');
       }
     } catch (error) {
       console.error('Download failed:', error);
-      // Fallback to direct Google Drive download
-      const fallbackUrl = `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`;
-      window.open(fallbackUrl, '_blank');
+      // Fallback: open video URL in new tab
+      window.open(videoUrl, '_blank');
     } finally {
       setIsDownloading(false);
     }
@@ -287,11 +284,11 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
                 <div className="bg-blue-900/20 border border-blue-700/50 rounded-lg p-4 mb-6 text-left">
                   <h4 className="text-blue-400 font-medium mb-2">🔧 Solutions:</h4>
                   <ul className="text-sm text-gray-300 space-y-1">
-                    <li>• Open the video directly in Google Drive</li>
-                    <li>• Upload video to YouTube (unlisted) for better compatibility</li>
-                    <li>• Use a personal Google Drive account instead of organization account</li>
-                    <li>• Check if the video file is in MP4 format</li>
+                    <li>• Open the video directly in a new tab</li>
+                    <li>• Check if the video URL is accessible</li>
+                    <li>• Ensure the video supports embedding</li>
                     <li>• Try using a different browser or incognito mode</li>
+                    <li>• Refresh the page and try again</li>
                   </ul>
                 </div>
                 
@@ -309,14 +306,14 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
                     className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center"
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
-                    Open in Google Drive
+                    Open Video
                   </button>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Google Drive Iframe - Optimized for mobile */}
+          {/* Video Iframe - Optimized for mobile */}
           {!error && (
             <div className="relative w-full h-full">
               <iframe
@@ -353,7 +350,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <h2 className="text-sm sm:text-xl font-bold text-white truncate">{movie.title}</h2>
-                      <p className="text-xs sm:text-sm text-gray-300">Google Drive Player</p>
+                      <p className="text-xs sm:text-sm text-gray-300">Video Player</p>
                     </div>
                     <button
                       onClick={handleClose}
@@ -388,7 +385,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
                       <button
                         onClick={handleExternalOpen}
                         className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
-                        title="Open in Google Drive"
+                        title="Open Video"
                       >
                         <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5" />
                       </button>
