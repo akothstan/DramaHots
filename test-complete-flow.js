@@ -1,7 +1,7 @@
 const axios = require('axios');
 
-const ZENOPAY_API_KEY = 'D52N2EYmbYKwYxZedRZBiAoWC1JwjTzJ4NIGMILPY14l_3itgqoVRIMLb6lC8eN2yRijjFjdnddFTclRLeLm4A';
-const ZENOPAY_ACCOUNT_ID = 'zp72205349';
+const ZENOPAY_API_KEY = 'DzsvpSi3aGfXLISArphWB5nxFo3NFBx2kQ9JlKHMLVhgTAa6a38oQtB0WJ1JlIoVso-qE4IeGTOFHwqPUPawow';
+const ZENOPAY_ACCOUNT_ID = 'zp83780195';
 
 async function testCompleteFlow() {
   console.log('🧪 Testing Complete Payment Flow with 0788672140\n');
