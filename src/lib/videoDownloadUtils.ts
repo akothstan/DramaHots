@@ -12,6 +12,11 @@
  * - https://gist.github.com/coryvirok/40e610f12d0fdd23cc074d7e08e4be80
  */
 
+// Extend HTMLVideoElement to include captureStream method (not in standard TypeScript types)
+interface HTMLVideoElementWithCaptureStream extends HTMLVideoElement {
+  captureStream?(): MediaStream;
+}
+
 /**
  * Downloads a video from a blob URL using MediaRecorder API
  * This is useful for videos that are loaded as blob URLs (common in embedded players)
@@ -34,7 +39,12 @@ export async function downloadBlobVideo(
       const chunks: Blob[] = [];
       
       // Use captureStream to record the video
-      const stream = videoElement.captureStream();
+      const videoWithCapture = videoElement as HTMLVideoElementWithCaptureStream;
+      if (!videoWithCapture.captureStream) {
+        reject(new Error('captureStream is not supported in this browser'));
+        return;
+      }
+      const stream = videoWithCapture.captureStream();
       const recorder = new MediaRecorder(stream, { mimeType });
 
       recorder.ondataavailable = (e) => {
