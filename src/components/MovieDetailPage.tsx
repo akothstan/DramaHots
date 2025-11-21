@@ -109,10 +109,11 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
   const handleDownload = async () => {
     if (!movie || !hasAccess) return;
     
+    const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
+    if (!videoUrl) return;
+    
     setIsDownloading(true);
     try {
-      const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
-      if (!videoUrl) return;
       const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
       
       if (response.ok) {
