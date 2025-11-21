@@ -7,7 +7,7 @@ After deploying to Vercel, you need to set these environment variables in your V
 ### Required Environment Variables:
 
 1. **ZENOPAY_API_KEY**
-   - Value: `DzsvpSi3aGfXLISArphWB5nxFo3NFBx2kQ9JlKHMLVhgTAa6a38oQtB0WJ1JlIoVso-qE4IeGTOFHwqPUPawow`
+   - Value: `JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA`
 
 2. **ZENOPAY_ACCOUNT_ID**
    - Value: `zp83780195`

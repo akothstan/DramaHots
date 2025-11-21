@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 
 // Configuration
-const ZENOPAY_API_KEY = process.env.ZENOPAY_API_KEY || 'DzsvpSi3aGfXLISArphWB5nxFo3NFBx2kQ9JlKHMLVhgTAa6a38oQtB0WJ1JlIoVso-qE4IeGTOFHwqPUPawow';
+const ZENOPAY_API_KEY = process.env.ZENOPAY_API_KEY || 'JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA';
 const ZENOPAY_ACCOUNT_ID = process.env.ZENOPAY_ACCOUNT_ID || 'zp83780195';
 const SUCCESS_URL = process.env.WEBHOOK_URL || 'http://localhost:3001/api/webhook/zenopay';
 

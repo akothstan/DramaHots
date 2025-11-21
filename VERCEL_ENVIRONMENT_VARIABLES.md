@@ -31,7 +31,7 @@ NEXT_PUBLIC_FIREBASE_DATABASE_URL=https://rahapremiums-default-rtdb.firebaseio.c
 These are **server-side** variables (NOT prefixed with `NEXT_PUBLIC_`):
 
 ```
-ZENOPAY_API_KEY=DzsvpSi3aGfXLISArphWB5nxFo3NFBx2kQ9JlKHMLVhgTAa6a38oQtB0WJ1JlIoVso-qE4IeGTOFHwqPUPawow
+ZENOPAY_API_KEY=JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA
 ZENOPAY_ACCOUNT_ID=zp83780195
 WEBHOOK_URL=https://your-app-name.vercel.app/api/webhook/zenopay
 ```
@@ -147,7 +147,7 @@ NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=718846096607
 NEXT_PUBLIC_FIREBASE_APP_ID=1:718846096607:web:139bc91996cfacfe4ea56a
 
 # Payment
-ZENOPAY_API_KEY=DzsvpSi3aGfXLISArphWB5nxFo3NFBx2kQ9JlKHMLVhgTAa6a38oQtB0WJ1JlIoVso-qE4IeGTOFHwqPUPawow
+ZENOPAY_API_KEY=JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA
 ZENOPAY_ACCOUNT_ID=zp83780195
 WEBHOOK_URL=http://localhost:3000/api/webhook/zenopay
 
@@ -175,7 +175,7 @@ NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID=G-PPRWRPFT34
 
 ### Payment Gateway (Server Side):
 ```
-ZENOPAY_API_KEY=DzsvpSi3aGfXLISArphWB5nxFo3NFBx2kQ9JlKHMLVhgTAa6a38oQtB0WJ1JlIoVso-qE4IeGTOFHwqPUPawow
+ZENOPAY_API_KEY=JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA
 ZENOPAY_ACCOUNT_ID=zp83780195
 WEBHOOK_URL=https://your-app-name.vercel.app/api/webhook/zenopay
 ```
