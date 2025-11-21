@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { watchHistoryService } from '@/lib/userFeatures';
+import { downloadVideo, isDownloadableUrl as checkDownloadableUrl, getBestDownloadUrl } from '@/lib/videoDownloadUtils';
 
 interface UniversalVideoPlayerProps {
   isOpen: boolean;
@@ -112,34 +113,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
 
   // Check if URL is downloadable (not an iframe-only URL)
   const isDownloadableUrl = (url: string): boolean => {
-    if (!url) return false;
-    const lowerUrl = url.toLowerCase();
-    
-    // Direct video file URLs are downloadable
-    const videoExtensions = ['.mp4', '.webm', '.ogg', '.avi', '.mov', '.wmv', '.flv', '.mkv'];
-    if (videoExtensions.some(ext => lowerUrl.includes(ext))) {
-      return true;
-    }
-    
-    // Google Drive URLs can be downloaded
-    if (lowerUrl.includes('drive.google.com') || lowerUrl.includes('docs.google.com')) {
-      return true;
-    }
-    
-    // mediadelivery.net URLs - we can try to download via direct URL
-    if (lowerUrl.includes('mediadelivery.net')) {
-      return true; // Try to download via constructed direct URL
-    }
-    
-    // Iframe-only URLs (YouTube, Vimeo, etc.) cannot be directly downloaded
-    if (lowerUrl.includes('youtube.com') || 
-        lowerUrl.includes('youtu.be') ||
-        lowerUrl.includes('vimeo.com')) {
-      return false;
-    }
-    
-    // For other URLs, try to download via API
-    return true;
+    return checkDownloadableUrl(url);
   };
 
   // Check if URL is an iframe-only URL that cannot be downloaded
@@ -153,18 +127,6 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
            !lowerUrl.includes('mediadelivery.net');
   };
 
-  // Get potential direct download URL for mediadelivery.net
-  const getMediaDeliveryDownloadUrl = (url: string): string | null => {
-    if (!url) return null;
-    const match = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
-    if (match) {
-      const libraryId = match[1];
-      const videoId = match[2];
-      // Try different quality options
-      return `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`;
-    }
-    return null;
-  };
 
   const handleDownload = async () => {
     // Safety check: if already downloading, don't start again
@@ -204,146 +166,62 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     }, 30000);
     
     try {
-      // For mediadelivery.net, try to use direct download URL first
-      let downloadUrl = videoUrl;
-      if (videoUrl.includes('mediadelivery.net')) {
-        const directUrl = getMediaDeliveryDownloadUrl(videoUrl);
-        console.log('[DOWNLOAD DEBUG] mediadelivery.net detected, direct URL:', directUrl);
-        if (directUrl) {
-          downloadUrl = directUrl;
-        }
-      }
+      // Try to get the best download URL (e.g., for mediadelivery.net)
+      let downloadUrl = getBestDownloadUrl(videoUrl) || videoUrl;
       
-      const apiUrl = `/api/download?url=${encodeURIComponent(downloadUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`;
-      console.log('[DOWNLOAD DEBUG] Calling API:', apiUrl);
-      console.log('[DOWNLOAD DEBUG] Download URL being sent:', downloadUrl);
-      
-      const response = await fetch(apiUrl);
-      
-      console.log('[DOWNLOAD DEBUG] API Response Status:', response.status);
-      console.log('[DOWNLOAD DEBUG] API Response OK?', response.ok);
-      console.log('[DOWNLOAD DEBUG] Response Headers:', {
-        'content-type': response.headers.get('content-type'),
-        'content-length': response.headers.get('content-length'),
-        'content-disposition': response.headers.get('content-disposition')
-      });
-      
-      if (response.ok) {
-        // Check if the response is actually a video file
-        const contentType = response.headers.get('content-type') || '';
-        const contentLength = response.headers.get('content-length');
-        
-        console.log('[DOWNLOAD DEBUG] Content-Type:', contentType);
-        console.log('[DOWNLOAD DEBUG] Content-Length:', contentLength);
-        
-        // If it's a video content type or has substantial content length, download it
-        const isVideoContent = contentType.includes('video/') || contentType.includes('application/octet-stream') || (contentLength && parseInt(contentLength) > 10000);
-        console.log('[DOWNLOAD DEBUG] Is video content?', isVideoContent);
-        
-        if (isVideoContent) {
-          // It's a real video file, proceed with download
-          console.log('[DOWNLOAD DEBUG] Starting blob fetch...');
-          
-          // For large files, use streaming approach - create download link directly from response
-          // This prevents loading entire file into memory and keeps UI responsive
-          const contentLength = response.headers.get('content-length');
-          const isLargeFile = contentLength && parseInt(contentLength) > 50 * 1024 * 1024; // > 50MB
-          
-          if (isLargeFile) {
-            console.log('[DOWNLOAD DEBUG] Large file detected, using streaming download...');
-            // For large files, create download link directly from response URL
-            const downloadLink = document.createElement('a');
-            downloadLink.href = apiUrl;
-            downloadLink.download = `${movie.title}.mp4`;
-            downloadLink.style.display = 'none';
-            document.body.appendChild(downloadLink);
-            downloadLink.click();
-            
-            // Reset loading state immediately
-            setIsDownloading(false);
-            
-            // Clean up after a delay
-            setTimeout(() => {
-              document.body.removeChild(downloadLink);
-              console.log('[DOWNLOAD DEBUG] Download link cleaned up');
-            }, 100);
-            return; // Exit early for large files
-          }
-          
-          // For smaller files, fetch blob
-          try {
-            const blob = await response.blob();
-            console.log('[DOWNLOAD DEBUG] Blob size:', blob.size, 'bytes');
-            
-            // Double-check blob size to ensure it's not an error message
-            if (blob.size > 10000) {
-              console.log('[DOWNLOAD DEBUG] Blob size is valid, creating download link...');
-              const url = window.URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `${movie.title}.mp4`;
-              a.style.display = 'none';
-              document.body.appendChild(a);
-              console.log('[DOWNLOAD DEBUG] Triggering download click...');
-              a.click();
-              
-              // Reset loading state immediately after triggering download
-              setIsDownloading(false);
-              
-              // Clean up after a delay to ensure download starts
-              setTimeout(() => {
-                window.URL.revokeObjectURL(url);
-                document.body.removeChild(a);
-                console.log('[DOWNLOAD DEBUG] Download link cleaned up');
-              }, 100);
-            } else {
-              console.warn('[DOWNLOAD DEBUG] Blob size too small, might be error message. Size:', blob.size);
-              setIsDownloading(false);
-              // Small blob might be an error message, try to parse it
-              const text = await blob.text();
-              console.log('[DOWNLOAD DEBUG] Blob text content:', text.substring(0, 200));
-              try {
-                const errorData = JSON.parse(text);
-                console.log('[DOWNLOAD DEBUG] Parsed error data:', errorData);
-                setError(errorData.error || errorData.message || 'Download failed. The video file may not be accessible.');
-              } catch {
-                console.error('[DOWNLOAD DEBUG] Failed to parse error');
-                setError('Download failed. The response was not a valid video file.');
+      // Try to access video element from iframe if possible (for blob URLs)
+      let videoElement: HTMLVideoElement | null = null;
+      if (iframeRef.current) {
+        try {
+          const iframeDoc = iframeRef.current.contentDocument || iframeRef.current.contentWindow?.document;
+          if (iframeDoc) {
+            videoElement = iframeDoc.querySelector('video');
+            if (videoElement) {
+              const videoSrc = videoElement.currentSrc || videoElement.src;
+              if (videoSrc && videoSrc.startsWith('blob:')) {
+                console.log('[DOWNLOAD DEBUG] Found blob URL in iframe, using blob download method');
+                // Use blob download method
+                await downloadVideo(videoElement, `${movie.title}.mp4`, { useApi: false });
+                setIsDownloading(false);
+                clearTimeout(timeoutId);
+                return;
+              } else if (videoSrc) {
+                // Use the video source URL instead
+                downloadUrl = videoSrc;
+                console.log('[DOWNLOAD DEBUG] Found video source in iframe:', downloadUrl);
               }
             }
-          } catch (blobError) {
-            console.error('[DOWNLOAD DEBUG] Error fetching blob:', blobError);
-            setIsDownloading(false);
-            setError('Failed to download video. The file may be too large or corrupted.');
           }
-        } else {
-          console.warn('[DOWNLOAD DEBUG] Response is not video content, trying to parse as error...');
-          setIsDownloading(false);
-          // Not a video file, try to get error message from response
-          const text = await response.text();
-          console.log('[DOWNLOAD DEBUG] Response text:', text.substring(0, 200));
-          try {
-            const errorData = JSON.parse(text);
-            console.log('[DOWNLOAD DEBUG] Parsed error data:', errorData);
-            setError(errorData.error || errorData.message || 'Download failed. The response was not a video file.');
-          } catch {
-            console.error('[DOWNLOAD DEBUG] Failed to parse error');
-            setError('Download failed. The server response was not a valid video file.');
-          }
-        }
-      } else {
-        console.error('[DOWNLOAD DEBUG] API returned error status:', response.status);
-        setIsDownloading(false);
-        // API returned an error, try to get error message from response
-        try {
-          const errorData = await response.json();
-          console.log('[DOWNLOAD DEBUG] Error response data:', errorData);
-          setError(errorData.error || errorData.message || `Download failed with status ${response.status}`);
-        } catch (parseError) {
-          console.error('[DOWNLOAD DEBUG] Failed to parse error response:', parseError);
-          setError(`Download failed with status ${response.status}. Please try again later.`);
+        } catch (e) {
+          // CORS restriction - cannot access iframe content
+          console.log('[DOWNLOAD DEBUG] Cannot access iframe content (CORS), using URL method');
         }
       }
+      
+      // Also check for video elements in the main document
+      if (!videoElement) {
+        const mainVideoElement = document.querySelector('video');
+        if (mainVideoElement) {
+          const videoSrc = mainVideoElement.currentSrc || mainVideoElement.src;
+          if (videoSrc && videoSrc.startsWith('blob:')) {
+            console.log('[DOWNLOAD DEBUG] Found blob URL in main document, using blob download method');
+            await downloadVideo(mainVideoElement, `${movie.title}.mp4`, { useApi: false });
+            setIsDownloading(false);
+            clearTimeout(timeoutId);
+            return;
+          }
+        }
+      }
+      
+      // Use the enhanced download utility
+      console.log('[DOWNLOAD DEBUG] Using URL download method:', downloadUrl);
+      await downloadVideo(downloadUrl, `${movie.title}.mp4`, { 
+        useApi: true,
+        fallbackToDirect: true 
+      });
+      
+      setIsDownloading(false);
+      clearTimeout(timeoutId);
     } catch (error) {
       console.error('[DOWNLOAD DEBUG] Download failed with exception:', error);
       console.error('[DOWNLOAD DEBUG] Error details:', {
@@ -352,8 +230,6 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       });
       setIsDownloading(false);
       setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
-    } finally {
-      // Always clear timeout
       clearTimeout(timeoutId);
     }
   };
