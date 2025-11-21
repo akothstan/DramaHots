@@ -119,12 +119,30 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
           window.URL.revokeObjectURL(url);
           document.body.removeChild(a);
         } else {
-          // Not a video file, open in new tab as fallback
-          window.open(videoUrl, '_blank');
+          // Not a video file, check if API returned a fallback URL
+          try {
+            const errorData = await response.json();
+            if (errorData.fallbackUrl) {
+              window.open(errorData.fallbackUrl, '_blank');
+            } else {
+              window.open(videoUrl, '_blank');
+            }
+          } catch {
+            window.open(videoUrl, '_blank');
+          }
         }
       } else {
-        // Open video URL in new tab as fallback
-        window.open(videoUrl, '_blank');
+        // API returned an error, try to get fallback URL from error response
+        try {
+          const errorData = await response.json();
+          if (errorData.fallbackUrl) {
+            window.open(errorData.fallbackUrl, '_blank');
+          } else {
+            window.open(videoUrl, '_blank');
+          }
+        } catch {
+          window.open(videoUrl, '_blank');
+        }
       }
     } catch (error) {
       console.error('Download failed:', error);

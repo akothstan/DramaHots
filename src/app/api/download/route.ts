@@ -60,6 +60,31 @@ function isVideoResponse(response: Response): boolean {
   return true;
 }
 
+// Check if URL is a direct video file URL
+function isDirectVideoUrl(url: string): boolean {
+  const videoExtensions = ['.mp4', '.webm', '.ogg', '.avi', '.mov', '.wmv', '.flv', '.mkv', '.m3u8'];
+  const lowerUrl = url.toLowerCase();
+  return videoExtensions.some(ext => lowerUrl.includes(ext));
+}
+
+// Extract Google Drive file ID from URL
+function extractGoogleDriveFileId(url: string): string | null {
+  const patterns = [
+    /\/file\/d\/([a-zA-Z0-9-_]+)/,
+    /[?&]id=([a-zA-Z0-9-_]+)/,
+    /\/d\/([a-zA-Z0-9-_]+)/,
+  ];
+  
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) {
+      return match[1];
+    }
+  }
+  
+  return null;
+}
+
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
@@ -73,77 +98,126 @@ export async function GET(request: NextRequest) {
     // Decode the URL
     const decodedUrl = decodeURIComponent(videoUrl);
     
-    // Extract Google Drive file ID
-    const fileIdMatch = decodedUrl.match(/\/file\/d\/([a-zA-Z0-9-_]+)/);
-    if (!fileIdMatch) {
-      return NextResponse.json({ error: 'Invalid Google Drive URL' }, { status: 400 });
-    }
+    // Handle different types of URLs
     
-    const fileId = fileIdMatch[1];
-    
-    // Get the direct download URL
-    const directUrl = await getGoogleDriveDirectUrl(fileId);
-    if (!directUrl) {
-      return NextResponse.json({ 
-        error: 'Unable to get direct download URL',
-        fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
-      }, { status: 400 });
-    }
+    // 1. Direct video file URLs (.mp4, .webm, etc.) - download directly
+    if (isDirectVideoUrl(decodedUrl)) {
+      console.log(`Attempting direct download from: ${decodedUrl}`);
+      
+      const response = await fetch(decodedUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': '*/*',
+          'Referer': new URL(decodedUrl).origin,
+        },
+        redirect: 'follow'
+      });
 
-    console.log(`Attempting download with URL: ${directUrl}`);
-    
-    // Try to download the file
-    const response = await fetch(directUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': '*/*',
-        'Accept-Language': 'en-US,en;q=0.9',
-        'Accept-Encoding': 'identity',
-        'Referer': 'https://drive.google.com/',
-      },
-      redirect: 'follow'
-    });
+      if (!response.ok) {
+        return NextResponse.json({ 
+          error: `Download failed: HTTP ${response.status}`,
+          fallbackUrl: decodedUrl
+        }, { status: response.status });
+      }
 
-    if (!response.ok) {
-      return NextResponse.json({ 
-        error: `Download failed: HTTP ${response.status}`,
-        fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
-      }, { status: response.status });
-    }
+      if (!isVideoResponse(response)) {
+        return NextResponse.json({ 
+          error: 'URL does not point to a video file',
+          fallbackUrl: decodedUrl
+        }, { status: 400 });
+      }
 
-    // Check if we got a real video file
-    if (!isVideoResponse(response)) {
-      return NextResponse.json({ 
-        error: 'Download returned non-video content. The file may not be publicly accessible.',
-        fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`,
-        suggestions: [
-          'Make sure the Google Drive file is set to "Anyone with the link can view"',
-          'Try downloading directly from Google Drive',
-          'The file might be too large for direct download'
-        ]
-      }, { status: 400 });
-    }
-
-    console.log(`Download successful! Content-Type: ${response.headers.get('content-type')}`);
-    
-    // Create response headers for download
-    const headers = new Headers();
-    headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
-    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-    headers.set('Access-Control-Allow-Origin', '*');
-    headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-    headers.set('Access-Control-Allow-Headers', 'Range');
-    
-    // Copy relevant headers from the original response
-    if (response.headers.get('content-length')) {
-      headers.set('Content-Length', response.headers.get('content-length')!);
+      console.log(`Direct download successful! Content-Type: ${response.headers.get('content-type')}`);
+      
+      const headers = new Headers();
+      headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
+      headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+      headers.set('Access-Control-Allow-Origin', '*');
+      headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      headers.set('Access-Control-Allow-Headers', 'Range');
+      
+      if (response.headers.get('content-length')) {
+        headers.set('Content-Length', response.headers.get('content-length')!);
+      }
+      
+      return new NextResponse(response.body, {
+        status: response.status,
+        headers
+      });
     }
     
-    // Return the video stream for download
-    return new NextResponse(response.body, {
-      status: response.status,
-      headers
-    });
+    // 2. Google Drive URLs - use existing logic
+    const fileId = extractGoogleDriveFileId(decodedUrl);
+    if (fileId) {
+      console.log(`Attempting Google Drive download for file ID: ${fileId}`);
+      
+      const directUrl = await getGoogleDriveDirectUrl(fileId);
+      if (!directUrl) {
+        return NextResponse.json({ 
+          error: 'Unable to get direct download URL',
+          fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
+        }, { status: 400 });
+      }
+
+      console.log(`Attempting download with URL: ${directUrl}`);
+      
+      const response = await fetch(directUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+          'Accept': '*/*',
+          'Accept-Language': 'en-US,en;q=0.9',
+          'Accept-Encoding': 'identity',
+          'Referer': 'https://drive.google.com/',
+        },
+        redirect: 'follow'
+      });
+
+      if (!response.ok) {
+        return NextResponse.json({ 
+          error: `Download failed: HTTP ${response.status}`,
+          fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
+        }, { status: response.status });
+      }
+
+      if (!isVideoResponse(response)) {
+        return NextResponse.json({ 
+          error: 'Download returned non-video content. The file may not be publicly accessible.',
+          fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`,
+          suggestions: [
+            'Make sure the Google Drive file is set to "Anyone with the link can view"',
+            'Try downloading directly from Google Drive',
+            'The file might be too large for direct download'
+          ]
+        }, { status: 400 });
+      }
+
+      console.log(`Download successful! Content-Type: ${response.headers.get('content-type')}`);
+      
+      const headers = new Headers();
+      headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
+      headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+      headers.set('Access-Control-Allow-Origin', '*');
+      headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+      headers.set('Access-Control-Allow-Headers', 'Range');
+      
+      if (response.headers.get('content-length')) {
+        headers.set('Content-Length', response.headers.get('content-length')!);
+      }
+      
+      return new NextResponse(response.body, {
+        status: response.status,
+        headers
+      });
+    }
+    
+    // 3. Other URLs (iframe URLs like mediadelivery.net, YouTube, Vimeo, etc.)
+    // For these, we can't directly download, so return the URL for the client to handle
+    console.log(`URL type not directly downloadable: ${decodedUrl}`);
+    return NextResponse.json({ 
+      error: 'This video URL cannot be downloaded directly. Please use the video player or open the link in a new tab.',
+      fallbackUrl: decodedUrl,
+      message: 'For iframe-embeddable videos (like mediadelivery.net), direct download is not supported. The video URL will be opened in a new tab instead.'
+    }, { status: 400 });
     
   } catch (error) {
     console.error('Download error:', error);
