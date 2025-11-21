@@ -179,10 +179,15 @@ export default function HomePage() {
     const [scrollDirection, setScrollDirection] = React.useState<'left' | 'right'>('right');
     const [isScrolling, setIsScrolling] = React.useState(false);
 
-    // Duplicate items for infinite scroll (3 copies for seamless loop)
+    // Duplicate items for infinite scroll only if there are enough items
+    // If there are few items, show them once without duplication
     const duplicatedItems = React.useMemo(() => {
       if (items.length === 0) return [];
-      return [...items, ...items, ...items];
+      // Only duplicate if we have 5+ items, otherwise show them once
+      if (items.length >= 5) {
+        return [...items, ...items, ...items];
+      }
+      return items; // Show items once if there are few
     }, [items]);
 
     const scroll = (direction: 'left' | 'right') => {
@@ -197,10 +202,10 @@ export default function HomePage() {
       }
     };
 
-    // Infinite scroll reset handler
+    // Infinite scroll reset handler (only for duplicated items)
     React.useEffect(() => {
       const container = scrollRef.current;
-      if (!container || items.length === 0) return;
+      if (!container || items.length === 0 || items.length < 5) return; // Skip if not duplicated
 
       const handleScroll = () => {
         if (!container) return;
@@ -229,9 +234,9 @@ export default function HomePage() {
       return () => container.removeEventListener('scroll', handleScroll);
     }, [items.length]);
 
-    // Initialize scroll position to middle set
+    // Initialize scroll position to middle set (only for duplicated items)
     React.useEffect(() => {
-      if (scrollRef.current && items.length > 0) {
+      if (scrollRef.current && items.length > 0 && items.length >= 5) {
         const itemWidth = 208;
         const singleSetWidth = items.length * itemWidth;
         scrollRef.current.scrollTo({
@@ -241,9 +246,9 @@ export default function HomePage() {
       }
     }, [items.length]);
 
-    // Enhanced auto-scroll functionality with direction switching
+    // Enhanced auto-scroll functionality with direction switching (only for duplicated items)
     React.useEffect(() => {
-      if (items.length <= 3 || isHovered || isPaused || isScrolling) return;
+      if (items.length < 5 || isHovered || isPaused || isScrolling) return; // Only auto-scroll if we have 5+ items
 
       const autoScroll = () => {
         if (scrollRef.current && !isScrolling) {
@@ -269,7 +274,7 @@ export default function HomePage() {
 
     // Auto-reverse direction when reaching edges (for bi-directional infinite scroll)
     React.useEffect(() => {
-      if (items.length <= 3 || isHovered || isPaused) return;
+      if (items.length < 5 || isHovered || isPaused) return; // Only for duplicated items
 
       const checkDirection = () => {
         if (scrollRef.current) {
@@ -538,7 +543,7 @@ export default function HomePage() {
           >
             {duplicatedItems.map((item, index) => {
               // Use original index for proper key
-              const originalIndex = index % items.length;
+              const originalIndex = items.length >= 5 ? index % items.length : index;
               return (
                 <React.Fragment key={`${item.id}-${index}`}>
                   {getItemComponent(item, originalIndex)}
@@ -547,8 +552,8 @@ export default function HomePage() {
             })}
           </div>
           
-          {/* Enhanced Auto-scroll controls */}
-          {items.length > 3 && (
+          {/* Enhanced Auto-scroll controls (only show if we have enough items) */}
+          {items.length >= 5 && (
             <div className="absolute top-2 right-2 flex items-center space-x-2 z-20">
               {/* Direction toggle */}
               <motion.button
@@ -585,8 +590,8 @@ export default function HomePage() {
             </div>
           )}
           
-          {/* Scroll indicator dots */}
-          {items.length > 3 && !isPaused && (
+          {/* Scroll indicator dots (only show if we have enough items) */}
+          {items.length >= 5 && !isPaused && (
             <div className="absolute bottom-0 left-1/2 transform -translate-x-1/2 flex items-center space-x-1 z-10">
               <motion.div
                 animate={{ 
