@@ -122,27 +122,55 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         const contentType = response.headers.get('content-type') || '';
         const contentLength = response.headers.get('content-length');
         
-        if (contentType.includes('video/') || (contentLength && parseInt(contentLength) > 10000)) {
+        // If it's a video content type or has substantial content length, download it
+        if (contentType.includes('video/') || contentType.includes('application/octet-stream') || (contentLength && parseInt(contentLength) > 10000)) {
           // It's a real video file, proceed with download
           const blob = await response.blob();
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${movie.title}.mp4`;
-          document.body.appendChild(a);
-          a.click();
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(a);
+          
+          // Double-check blob size to ensure it's not an error message
+          if (blob.size > 10000) {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${movie.title}.mp4`;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            
+            // Clean up after a delay to ensure download starts
+            setTimeout(() => {
+              window.URL.revokeObjectURL(url);
+              document.body.removeChild(a);
+            }, 100);
+          } else {
+            // Small blob might be an error message, try to parse it
+            const text = await blob.text();
+            try {
+              const errorData = JSON.parse(text);
+              if (errorData.fallbackUrl) {
+                window.open(errorData.fallbackUrl, '_blank');
+              } else {
+                // Try direct download from original URL
+                window.open(videoUrl, '_blank');
+              }
+            } catch {
+              // Not JSON, try direct download from original URL
+              window.open(videoUrl, '_blank');
+            }
+          }
         } else {
-          // Not a video file, check if API returned a fallback URL
+          // Not a video file, try to get fallback URL from error response
+          const text = await response.text();
           try {
-            const errorData = await response.json();
+            const errorData = JSON.parse(text);
             if (errorData.fallbackUrl) {
               window.open(errorData.fallbackUrl, '_blank');
             } else {
+              // Try direct download from original URL
               window.open(videoUrl, '_blank');
             }
           } catch {
+            // Not JSON, try direct download from original URL
             window.open(videoUrl, '_blank');
           }
         }
@@ -153,16 +181,44 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
           if (errorData.fallbackUrl) {
             window.open(errorData.fallbackUrl, '_blank');
           } else {
-            window.open(videoUrl, '_blank');
+            // Try direct download from original URL as last resort
+            const a = document.createElement('a');
+            a.href = videoUrl;
+            a.download = `${movie.title}.mp4`;
+            a.target = '_blank';
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            setTimeout(() => document.body.removeChild(a), 100);
           }
         } catch {
-          window.open(videoUrl, '_blank');
+          // Try direct download from original URL as last resort
+          const a = document.createElement('a');
+          a.href = videoUrl;
+          a.download = `${movie.title}.mp4`;
+          a.target = '_blank';
+          a.style.display = 'none';
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(() => document.body.removeChild(a), 100);
         }
       }
     } catch (error) {
       console.error('Download failed:', error);
-      // Fallback: open video URL in new tab
-      window.open(videoUrl, '_blank');
+      // Last resort: try direct download from original URL
+      try {
+        const a = document.createElement('a');
+        a.href = videoUrl;
+        a.download = `${movie.title}.mp4`;
+        a.target = '_blank';
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => document.body.removeChild(a), 100);
+      } catch {
+        // Final fallback: open in new tab
+        window.open(videoUrl, '_blank');
+      }
     } finally {
       setIsDownloading(false);
     }
