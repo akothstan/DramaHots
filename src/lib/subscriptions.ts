@@ -532,7 +532,34 @@ export const completePayment = async (
           completedAt: payment.completedAt?.toDate ? payment.completedAt.toDate() : null,
         })) || [],
       } as User;
-      console.log('User found by userId:', user.uid);
+      
+      // Check if the user's phone number matches the payment phone number
+      // If not, try to find the user by the payment phone number (actual payer)
+      const { normalizePhoneNumber, getUserByPhoneNumber } = await import('./admin');
+      const userPhoneNormalized = normalizePhoneNumber(user.phoneNumber || '');
+      const paymentPhoneNormalized = normalizePhoneNumber(payment.phoneNumber || '');
+      
+      if (userPhoneNormalized !== paymentPhoneNormalized && payment.phoneNumber) {
+        console.log('⚠️ User phone number mismatch - userId user phone:', userPhoneNormalized, 'vs payment phone:', paymentPhoneNormalized);
+        console.log('🔍 Searching for user by actual payer phone number:', payment.phoneNumber);
+        
+        // Try to find user by the actual payer's phone number
+        const payerUser = await getUserByPhoneNumber(payment.phoneNumber);
+        
+        if (payerUser) {
+          console.log('✅ Found user by payer phone number:', payerUser.uid);
+          user = payerUser;
+          // Update the payment record with the correct userId
+          await updateDoc(paymentRef, {
+            userId: user.uid
+          });
+          console.log('✅ Payment userId updated to payer:', user.uid);
+        } else {
+          console.log('⚠️ User not found by payer phone number, using userId user:', user.uid);
+        }
+      } else {
+        console.log('✅ User found by userId and phone number matches:', user.uid);
+      }
     } else {
       // If user not found by userId, try to find by phone number
       console.log('User not found by userId, trying to find by phone number:', payment.phoneNumber);

@@ -40,6 +40,25 @@ export async function POST(request: NextRequest) {
 
     if (payment_status === 'COMPLETED') {
       console.log('🎉 Processing completed payment via webhook...');
+      
+      // Update payment record with actual payer's phone number if different
+      // This ensures the subscription is activated for the user who actually paid
+      if (phone_number && phone_number !== paymentData.phoneNumber) {
+        console.log('📱 Updating payment with actual payer phone number:', {
+          original: paymentData.phoneNumber,
+          actualPayer: phone_number
+        });
+        
+        const { updateDoc, doc } = await import('firebase/firestore');
+        
+        await updateDoc(doc(db, 'payments', paymentId), {
+          phoneNumber: phone_number,
+          actualPayerPhone: phone_number // Store both for reference
+        });
+        
+        console.log('✅ Payment phone number updated to actual payer:', phone_number);
+      }
+      
       // Complete the payment
       await completePayment(paymentId, false, 'zenopay-webhook');
       console.log('✅ Payment completed successfully via webhook:', order_id);
