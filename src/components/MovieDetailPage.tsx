@@ -358,10 +358,10 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
               whileTap={{ scale: 0.98 }}
               className="flex-1"
             >
-              <Button
-                onClick={handleDownload}
-                disabled={isDownloading}
-                variant="outline"
+            <Button
+              onClick={handleDownload}
+              disabled={isDownloading}
+              variant="outline"
                 className={`
                   w-full relative overflow-hidden
                   bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700
@@ -376,12 +376,12 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
                 `}
               >
                 <div className="relative z-10 flex items-center justify-center">
-                  {isDownloading ? (
+              {isDownloading ? (
                     <>
                       <div className="w-4 h-4 mr-2 animate-spin border-2 border-white border-t-transparent rounded-full" />
                       <span>Downloading...</span>
                     </>
-                  ) : (
+              ) : (
                     <>
                       <Download className="w-4 h-4 mr-2 transition-transform hover:translate-y-[-2px]" />
                       <span>Download</span>
@@ -401,7 +401,7 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
                     transition={{ duration: 1, repeat: Infinity }}
                   />
                 )}
-              </Button>
+            </Button>
             </motion.div>
           )}
           

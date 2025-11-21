@@ -199,21 +199,21 @@ export async function GET(request: NextRequest) {
 
     console.log(`Download successful! Content-Type: ${response.headers.get('content-type')}`);
     
-      const headers = new Headers();
-      headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
-      headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-      headers.set('Access-Control-Allow-Origin', '*');
-      headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-      headers.set('Access-Control-Allow-Headers', 'Range');
-      
-      if (response.headers.get('content-length')) {
-        headers.set('Content-Length', response.headers.get('content-length')!);
-      }
-      
-      return new NextResponse(response.body, {
-        status: response.status,
-        headers
-      });
+    const headers = new Headers();
+    headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
+    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+    headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+    headers.set('Access-Control-Allow-Headers', 'Range');
+    
+    if (response.headers.get('content-length')) {
+      headers.set('Content-Length', response.headers.get('content-length')!);
+    }
+    
+    return new NextResponse(response.body, {
+      status: response.status,
+      headers
+    });
     }
     
     // 3. mediadelivery.net URLs - try to extract and download direct video URL

@@ -229,6 +229,9 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
             console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Triggering download click...');
             a.click();
             
+            // Reset loading state immediately after triggering download
+            setIsDownloading(false);
+            
             // Clean up after a delay to ensure download starts
             setTimeout(() => {
               window.URL.revokeObjectURL(url);
@@ -237,6 +240,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
             }, 100);
           } else {
             console.warn('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Blob size too small, might be error message. Size:', blob.size);
+            setIsDownloading(false);
             // Small blob might be an error message, try to parse it
             const text = await blob.text();
             console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Blob text content:', text.substring(0, 200));
@@ -251,6 +255,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
           }
         } else {
           console.warn('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Response is not video content, trying to parse as error...');
+          setIsDownloading(false);
           // Not a video file, try to get error message from response
           const text = await response.text();
           console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Response text:', text.substring(0, 200));
@@ -265,6 +270,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
         }
       } else {
         console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] API returned error status:', response.status);
+        setIsDownloading(false);
         // API returned an error, try to get error message from response
         try {
           const errorData = await response.json();
@@ -281,10 +287,8 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : undefined
       });
-      setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
-    } finally {
       setIsDownloading(false);
-      console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Download process completed');
+      setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
     }
   };
 

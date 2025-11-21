@@ -228,44 +228,83 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         
         if (isVideoContent) {
           // It's a real video file, proceed with download
-          console.log('[DOWNLOAD DEBUG] Fetching blob...');
-          const blob = await response.blob();
-          console.log('[DOWNLOAD DEBUG] Blob size:', blob.size, 'bytes');
+          console.log('[DOWNLOAD DEBUG] Starting blob fetch...');
           
-          // Double-check blob size to ensure it's not an error message
-          if (blob.size > 10000) {
-            console.log('[DOWNLOAD DEBUG] Blob size is valid, creating download link...');
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${movie.title}.mp4`;
-            a.style.display = 'none';
-          document.body.appendChild(a);
-            console.log('[DOWNLOAD DEBUG] Triggering download click...');
-          a.click();
+          // For large files, use streaming approach - create download link directly from response
+          // This prevents loading entire file into memory and keeps UI responsive
+          const contentLength = response.headers.get('content-length');
+          const isLargeFile = contentLength && parseInt(contentLength) > 50 * 1024 * 1024; // > 50MB
+          
+          if (isLargeFile) {
+            console.log('[DOWNLOAD DEBUG] Large file detected, using streaming download...');
+            // For large files, create download link directly from response URL
+            const downloadLink = document.createElement('a');
+            downloadLink.href = apiUrl;
+            downloadLink.download = `${movie.title}.mp4`;
+            downloadLink.style.display = 'none';
+            document.body.appendChild(downloadLink);
+            downloadLink.click();
             
-            // Clean up after a delay to ensure download starts
+            // Reset loading state immediately
+            setIsDownloading(false);
+            
+            // Clean up after a delay
             setTimeout(() => {
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(a);
+              document.body.removeChild(downloadLink);
               console.log('[DOWNLOAD DEBUG] Download link cleaned up');
             }, 100);
-          } else {
-            console.warn('[DOWNLOAD DEBUG] Blob size too small, might be error message. Size:', blob.size);
-            // Small blob might be an error message, try to parse it
-            const text = await blob.text();
-            console.log('[DOWNLOAD DEBUG] Blob text content:', text.substring(0, 200));
-            try {
-              const errorData = JSON.parse(text);
-              console.log('[DOWNLOAD DEBUG] Parsed error data:', errorData);
-              setError(errorData.error || errorData.message || 'Download failed. The video file may not be accessible.');
-            } catch {
-              console.error('[DOWNLOAD DEBUG] Failed to parse error');
-              setError('Download failed. The response was not a valid video file.');
+            return; // Exit early for large files
+          }
+          
+          // For smaller files, fetch blob
+          try {
+            const blob = await response.blob();
+            console.log('[DOWNLOAD DEBUG] Blob size:', blob.size, 'bytes');
+            
+            // Double-check blob size to ensure it's not an error message
+            if (blob.size > 10000) {
+              console.log('[DOWNLOAD DEBUG] Blob size is valid, creating download link...');
+              const url = window.URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `${movie.title}.mp4`;
+              a.style.display = 'none';
+              document.body.appendChild(a);
+              console.log('[DOWNLOAD DEBUG] Triggering download click...');
+              a.click();
+              
+              // Reset loading state immediately after triggering download
+              setIsDownloading(false);
+              
+              // Clean up after a delay to ensure download starts
+              setTimeout(() => {
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                console.log('[DOWNLOAD DEBUG] Download link cleaned up');
+              }, 100);
+            } else {
+              console.warn('[DOWNLOAD DEBUG] Blob size too small, might be error message. Size:', blob.size);
+              setIsDownloading(false);
+              // Small blob might be an error message, try to parse it
+              const text = await blob.text();
+              console.log('[DOWNLOAD DEBUG] Blob text content:', text.substring(0, 200));
+              try {
+                const errorData = JSON.parse(text);
+                console.log('[DOWNLOAD DEBUG] Parsed error data:', errorData);
+                setError(errorData.error || errorData.message || 'Download failed. The video file may not be accessible.');
+              } catch {
+                console.error('[DOWNLOAD DEBUG] Failed to parse error');
+                setError('Download failed. The response was not a valid video file.');
+              }
             }
+          } catch (blobError) {
+            console.error('[DOWNLOAD DEBUG] Error fetching blob:', blobError);
+            setIsDownloading(false);
+            setError('Failed to download video. The file may be too large or corrupted.');
           }
         } else {
           console.warn('[DOWNLOAD DEBUG] Response is not video content, trying to parse as error...');
+          setIsDownloading(false);
           // Not a video file, try to get error message from response
           const text = await response.text();
           console.log('[DOWNLOAD DEBUG] Response text:', text.substring(0, 200));
@@ -280,6 +319,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         }
       } else {
         console.error('[DOWNLOAD DEBUG] API returned error status:', response.status);
+        setIsDownloading(false);
         // API returned an error, try to get error message from response
         try {
           const errorData = await response.json();
@@ -296,10 +336,8 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : undefined
       });
-      setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
-    } finally {
       setIsDownloading(false);
-      console.log('[DOWNLOAD DEBUG] Download process completed');
+      setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
     }
   };
 
@@ -671,9 +709,9 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                           
                           {/* Icon */}
                           <div className="relative z-10 text-white">
-                            {isDownloading ? (
-                              <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-                            ) : (
+                        {isDownloading ? (
+                          <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                        ) : (
                               <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-[-2px]" />
                             )}
                           </div>
@@ -697,7 +735,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                         >
                           <Download className="w-4 h-4 sm:w-5 sm:h-5" />
                         </button>
-                      )}
+                        )}
 
                       {/* Keyboard Shortcuts Hint - Mobile */}
                       <div className="text-xs text-gray-400 hidden sm:block">
