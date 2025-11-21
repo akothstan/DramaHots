@@ -713,6 +713,10 @@ html.light .modal-overlay {
   }
 }
 
+.animate-shimmer {
+  animation: shimmer 2s infinite;
+}
+
 @keyframes float {
   0%, 100% {
     transform: translateY(0px);

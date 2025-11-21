@@ -643,24 +643,56 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4 pointer-events-auto">
                   <div className="flex items-center justify-between gap-2 sm:gap-4">
                     <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
-                      {/* Download Button - Hide or disable for iframe-only URLs */}
+                      {/* Download Button - Stunning Design */}
                       {!isIframeOnlyUrl(videoUrl) ? (
-                      <button
+                      <motion.button
                         onClick={handleDownload}
                         disabled={isDownloading}
-                        className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50 touch-manipulation"
+                        whileHover={{ scale: 1.1 }}
+                        whileTap={{ scale: 0.95 }}
+                        className="relative group"
                         title="Download Video"
                       >
-                        {isDownloading ? (
-                          <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-                        ) : (
-                          <Download className="w-4 h-4 sm:w-5 sm:h-5" />
-                        )}
-                      </button>
+                        <div className={`
+                          relative p-2.5 sm:p-3 rounded-lg
+                          bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700
+                          shadow-lg shadow-primary-500/50
+                          backdrop-blur-sm
+                          transition-all duration-300
+                          ${isDownloading 
+                            ? 'animate-pulse cursor-wait' 
+                            : 'hover:shadow-xl hover:shadow-primary-500/70 hover:from-primary-400 hover:via-primary-500 hover:to-primary-600'
+                          }
+                          disabled:opacity-50 disabled:cursor-not-allowed
+                          touch-manipulation
+                        `}>
+                          {/* Shine effect */}
+                          <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer transition-opacity duration-500" />
+                          
+                          {/* Icon */}
+                          <div className="relative z-10 text-white">
+                            {isDownloading ? (
+                              <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                            ) : (
+                              <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-[-2px]" />
+                            )}
+                          </div>
+                          
+                          {/* Ripple effect on click */}
+                          {isDownloading && (
+                            <motion.div
+                              className="absolute inset-0 rounded-lg bg-white/30"
+                              initial={{ scale: 0, opacity: 0.8 }}
+                              animate={{ scale: 1.5, opacity: 0 }}
+                              transition={{ duration: 1, repeat: Infinity }}
+                            />
+                          )}
+                        </div>
+                      </motion.button>
                       ) : (
                         <button
                           disabled
-                          className="p-2 text-gray-500 cursor-not-allowed touch-manipulation"
+                          className="relative p-2.5 sm:p-3 rounded-lg bg-gray-700/50 text-gray-400 cursor-not-allowed touch-manipulation opacity-60"
                           title="Download not available for this video type. Please use the video player controls or open in a new tab."
                         >
                           <Download className="w-4 h-4 sm:w-5 sm:h-5" />
