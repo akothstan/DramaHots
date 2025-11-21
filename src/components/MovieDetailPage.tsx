@@ -228,10 +228,10 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
           <VideoThumbnail
             videoUrl={movie.googleDriveUrl}
             thumbnailUrl={movie.thumbnailUrl}
-            alt={movie.title}
-            className="w-full h-full object-cover"
+              alt={movie.title}
+              className="w-full h-full object-cover"
             fallbackIcon={<Play size={48} className="text-dark-500" />}
-          />
+            />
           
           {/* Play Button Overlay */}
           <div className="absolute inset-0 bg-black/50 flex items-center justify-center">

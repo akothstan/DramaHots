@@ -43,14 +43,10 @@ export default function SubscriptionsPage() {
 
   const subscriptionStatus = getUserSubscriptionStatus(user);
 
-  // Initialize phone number with user's phone number or default for testing
+  // Initialize phone number with default for testing (users can enter any number)
   useEffect(() => {
-    if (user?.phoneNumber) {
-      // Format phone number to remove +255 prefix if present
-      const formattedPhone = user.phoneNumber.replace(/^\+255/, '0');
-      setPhoneNumber(formattedPhone);
-    } else {
-      // Default for testing when no user is logged in
+    // Default for testing when no user is logged in
+    if (!user) {
       setPhoneNumber('0788672140');
     }
   }, [user]);
@@ -334,7 +330,7 @@ export default function SubscriptionsPage() {
           {/* Phone Number Display/Input */}
             <div className="glass-effect rounded-lg p-6 mb-6">
             <h3 className="text-lg font-semibold text-dark-100 mb-4">
-              {user ? 'Payment Phone Number' : 'Test Mode - Enter Phone Number'}
+              {user ? 'Enter Payment Phone Number' : 'Test Mode - Enter Phone Number'}
             </h3>
               <div className="flex space-x-3">
                 <input
@@ -343,7 +339,6 @@ export default function SubscriptionsPage() {
                   onChange={(e) => setPhoneNumber(e.target.value)}
                   placeholder="Enter phone number (06XXXXXXXX or 07XXXXXXXX)"
                   className="flex-1 px-4 py-2 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus:outline-none focus:border-primary-500"
-                disabled={user && user.phoneNumber ? true : false}
                 />
               {!user && (
                 <button
@@ -354,11 +349,7 @@ export default function SubscriptionsPage() {
                 </button>
               )}
               </div>
-            {user && user.phoneNumber ? (
-              <p className="text-sm text-dark-400 mt-2">
-                Using your registered phone number: {user.phoneNumber}
-              </p>
-            ) : (
+            {!user && (
               <p className="text-sm text-dark-400 mt-2">
                 This is for testing purposes. In production, users will be authenticated.
               </p>
