@@ -42,12 +42,56 @@ export function convertToEmbedUrl(url: string): VideoSource {
     return handleGoogleDriveUrl(trimmedUrl);
   }
   
-  // All other URLs - treat as iframe-embeddable (mediadelivery.net, etc.)
+  // mediadelivery.net URLs - try to extract video info for potential download
+  if (trimmedUrl.includes('mediadelivery.net') || trimmedUrl.includes('iframe.mediadelivery.net')) {
+    return handleMediaDeliveryUrl(trimmedUrl);
+  }
+  
+  // All other URLs - treat as iframe-embeddable
   return {
     type: 'iframe',
     originalUrl: trimmedUrl,
     embedUrl: trimmedUrl
   };
+}
+
+/**
+ * Handle mediadelivery.net (Bunny.net) URLs
+ */
+function handleMediaDeliveryUrl(url: string): VideoSource {
+  try {
+    // Extract library ID and video ID from URL
+    // Format: https://iframe.mediadelivery.net/play/LIBRARY_ID/VIDEO_ID
+    const match = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+    if (match) {
+      const libraryId = match[1];
+      const videoId = match[2];
+      
+      // Try to construct direct video URL (Bunny.net CDN format)
+      // Note: This may not always work depending on Bunny.net configuration
+      const directVideoUrl = `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`;
+      
+      return {
+        type: 'iframe',
+        originalUrl: url,
+        embedUrl: url,
+        downloadUrl: directVideoUrl // Attempt direct download URL
+      };
+    }
+    
+    // If pattern doesn't match, return as-is
+    return {
+      type: 'iframe',
+      originalUrl: url,
+      embedUrl: url
+    };
+  } catch (error) {
+    return {
+      type: 'iframe',
+      originalUrl: url,
+      embedUrl: url
+    };
+  }
 }
 
 /**

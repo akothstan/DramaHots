@@ -111,10 +111,13 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
       return true;
     }
     
-    // Iframe-only URLs (mediadelivery.net, YouTube, Vimeo, etc.) cannot be directly downloaded
-    if (lowerUrl.includes('iframe.') || 
-        lowerUrl.includes('mediadelivery.net') ||
-        lowerUrl.includes('youtube.com') || 
+    // mediadelivery.net URLs - we can try to download via direct URL
+    if (lowerUrl.includes('mediadelivery.net')) {
+      return true; // Try to download via constructed direct URL
+    }
+    
+    // Iframe-only URLs (YouTube, Vimeo, etc.) cannot be directly downloaded
+    if (lowerUrl.includes('youtube.com') || 
         lowerUrl.includes('youtu.be') ||
         lowerUrl.includes('vimeo.com')) {
       return false;
@@ -124,15 +127,28 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     return true;
   };
 
-  // Check if URL is an iframe-only URL
+  // Check if URL is an iframe-only URL that cannot be downloaded
   const isIframeOnlyUrl = (url: string): boolean => {
     if (!url) return false;
     const lowerUrl = url.toLowerCase();
-    return lowerUrl.includes('iframe.') || 
-           lowerUrl.includes('mediadelivery.net') ||
-           lowerUrl.includes('youtube.com') || 
+    // mediadelivery.net can potentially be downloaded, so don't disable
+    return (lowerUrl.includes('youtube.com') || 
            lowerUrl.includes('youtu.be') ||
-           lowerUrl.includes('vimeo.com');
+           lowerUrl.includes('vimeo.com')) && 
+           !lowerUrl.includes('mediadelivery.net');
+  };
+
+  // Get potential direct download URL for mediadelivery.net
+  const getMediaDeliveryDownloadUrl = (url: string): string | null => {
+    if (!url) return null;
+    const match = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+    if (match) {
+      const libraryId = match[1];
+      const videoId = match[2];
+      // Try different quality options
+      return `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`;
+    }
+    return null;
   };
 
   const handleDownload = async () => {
@@ -140,14 +156,23 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     
     // Check if URL is downloadable before making API call
     if (!isDownloadableUrl(videoUrl)) {
-      // For iframe-only URLs, just open in new tab (no API call needed)
+      // For iframe-only URLs that can't be downloaded, just open in new tab
       window.open(videoUrl, '_blank');
       return;
     }
     
     setIsDownloading(true);
     try {
-      const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
+      // For mediadelivery.net, try to use direct download URL first
+      let downloadUrl = videoUrl;
+      if (videoUrl.includes('mediadelivery.net')) {
+        const directUrl = getMediaDeliveryDownloadUrl(videoUrl);
+        if (directUrl) {
+          downloadUrl = directUrl;
+        }
+      }
+      
+      const response = await fetch(`/api/download?url=${encodeURIComponent(downloadUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
       
       if (response.ok) {
         // Check if the response is actually a video file
