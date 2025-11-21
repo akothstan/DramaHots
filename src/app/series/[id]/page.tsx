@@ -77,7 +77,8 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const handleSeasonPlay = (season: Season) => {
-    if (season.googleDriveUrl) {
+    const videoUrl = season.videoUrl || season.googleDriveUrl;
+    if (videoUrl) {
       // Check if user has access to this content
       const accessCheck = checkContentAccess(user, series?.requiredPackages || []);
       if (!accessCheck.hasAccess) {
@@ -93,6 +94,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
         episodeNumber: 1,
         title: season.title,
         description: season.description,
+        videoUrl: season.videoUrl,
         googleDriveUrl: season.googleDriveUrl,
         thumbnailUrl: season.thumbnailUrl || '',
         duration: 0,
@@ -249,7 +251,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                   
                   {series.seasons.map((season, seasonIndex) => {
                     const isExpanded = expandedSeasons.has(season.id);
-                    const hasSeasonVideo = season.googleDriveUrl;
+                    const hasSeasonVideo = season.videoUrl || season.googleDriveUrl;
                     const hasEpisodes = season.episodes && season.episodes.length > 0;
                     
                     return (

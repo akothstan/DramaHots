@@ -111,7 +111,9 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
     
     setIsDownloading(true);
     try {
-      const response = await fetch(`/api/download?url=${encodeURIComponent(movie.googleDriveUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
+      const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
+      if (!videoUrl) return;
+      const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
       
       if (response.ok) {
         // Check if the response is actually a video file
@@ -138,15 +140,14 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
         const errorData = await response.json().catch(() => ({}));
         console.error('Download failed:', errorData);
         
-        // Use fallback URL from response if available
-        const fallbackUrl = errorData.fallbackUrl || `https://drive.google.com/uc?export=download&id=${extractGoogleDriveFileId(movie.googleDriveUrl)}&confirm=t`;
+        // Use fallback URL from response if available, or open video URL
+        const fallbackUrl = errorData.fallbackUrl || videoUrl;
         window.open(fallbackUrl, '_blank');
       }
     } catch (error) {
       console.error('Download failed:', error);
-      // Fallback to direct Google Drive download
-      const fallbackUrl = `https://drive.google.com/uc?export=download&id=${extractGoogleDriveFileId(movie.googleDriveUrl)}&confirm=t`;
-      window.open(fallbackUrl, '_blank');
+      // Fallback: open video URL in new tab
+      window.open(videoUrl, '_blank');
     } finally {
       setIsDownloading(false);
     }
@@ -226,7 +227,7 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
         {/* Movie Thumbnail - Auto-playing Video Preview */}
         <div className="aspect-video w-full rounded-lg overflow-hidden bg-dark-800">
           <VideoThumbnail
-            videoUrl={movie.googleDriveUrl}
+            videoUrl={movie.videoUrl || movie.googleDriveUrl || ''}
             thumbnailUrl={movie.thumbnailUrl}
               alt={movie.title}
               className="w-full h-full object-cover"
