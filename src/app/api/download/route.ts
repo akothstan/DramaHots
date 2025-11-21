@@ -120,26 +120,6 @@ export async function GET(request: NextRequest) {
         }, { status: response.status });
       }
 
-      // Check if response is HTML (CDN page, error page, etc.)
-      const contentType = response.headers.get('content-type') || '';
-      if (contentType.includes('text/html')) {
-        // Clone the response to check content without consuming the body
-        const clonedResponse = response.clone();
-        const text = await clonedResponse.text();
-        if (text.includes('bunny.net') || text.includes('CDN') || text.includes('metrics service') || text.length < 1000) {
-          return NextResponse.json({ 
-            error: 'URL returned HTML instead of video file. The file may be behind a CDN or require authentication.',
-            fallbackUrl: decodedUrl
-          }, { status: 400 });
-        }
-        // If it's HTML but not an error page, it's still not a video
-        return NextResponse.json({ 
-          error: 'URL does not point to a video file',
-          fallbackUrl: decodedUrl
-        }, { status: 400 });
-      }
-      
-      // Check if it's a valid video response
       if (!isVideoResponse(response)) {
         return NextResponse.json({ 
           error: 'URL does not point to a video file',
@@ -230,13 +210,75 @@ export async function GET(request: NextRequest) {
       });
     }
     
-    // 3. Other URLs (iframe URLs like mediadelivery.net, YouTube, Vimeo, etc.)
-    // For these, we can't directly download, so return the URL for the client to handle
+    // 3. mediadelivery.net URLs - try to extract and download direct video URL
+    if (decodedUrl.includes('mediadelivery.net')) {
+      console.log(`Attempting mediadelivery.net download: ${decodedUrl}`);
+      
+      // Extract library ID and video ID
+      const match = decodedUrl.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+      if (match) {
+        const libraryId = match[1];
+        const videoId = match[2];
+        
+        // Try different quality options (720p, 1080p, original)
+        const qualityOptions = [
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/play_1080p.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/play.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/original.mp4`
+        ];
+        
+        // Try each quality option until one works
+        for (const directUrl of qualityOptions) {
+          try {
+            const response = await fetch(directUrl, {
+              headers: {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept': '*/*',
+                'Referer': 'https://iframe.mediadelivery.net/',
+              },
+              redirect: 'follow'
+            });
+
+            if (response.ok && isVideoResponse(response)) {
+              console.log(`mediadelivery.net download successful! Using URL: ${directUrl}`);
+              
+              const headers = new Headers();
+              headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
+              headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+              headers.set('Access-Control-Allow-Origin', '*');
+              headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+              headers.set('Access-Control-Allow-Headers', 'Range');
+              
+              if (response.headers.get('content-length')) {
+                headers.set('Content-Length', response.headers.get('content-length')!);
+              }
+              
+              return new NextResponse(response.body, {
+                status: response.status,
+                headers
+              });
+            }
+          } catch (error) {
+            // Try next quality option
+            continue;
+          }
+        }
+        
+        // If all quality options failed, return fallback
+        return NextResponse.json({ 
+          error: 'Unable to download video from mediadelivery.net. The video may require authentication or may not be publicly accessible.',
+          fallbackUrl: decodedUrl
+        }, { status: 400 });
+      }
+    }
+    
+    // 4. Other URLs (YouTube, Vimeo, etc.) - cannot be directly downloaded
     console.log(`URL type not directly downloadable: ${decodedUrl}`);
     return NextResponse.json({ 
       error: 'This video URL cannot be downloaded directly. Please use the video player or open the link in a new tab.',
       fallbackUrl: decodedUrl,
-      message: 'For iframe-embeddable videos (like mediadelivery.net), direct download is not supported. The video URL will be opened in a new tab instead.'
+      message: 'For iframe-embeddable videos (like YouTube, Vimeo), direct download is not supported. The video URL will be opened in a new tab instead.'
     }, { status: 400 });
     
   } catch (error) {
