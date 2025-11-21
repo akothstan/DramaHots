@@ -152,6 +152,12 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
   };
 
   const handleDownload = async () => {
+    // Safety check: if already downloading, don't start again
+    if (isDownloading) {
+      console.warn('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Download already in progress, ignoring click');
+      return;
+    }
+    
     console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Starting download process...');
     console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Original videoUrl:', videoUrl);
     
@@ -174,6 +180,14 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     
     setIsDownloading(true);
     setError(null); // Clear any previous errors
+    
+    // Safety timeout: reset loading state after 30 seconds if still loading
+    const timeoutId = setTimeout(() => {
+      console.error('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Download timeout - resetting state');
+      setIsDownloading(false);
+      setError('Download timed out. Please try again.');
+    }, 30000);
+    
     try {
       // For mediadelivery.net, try to use direct download URL first
       let downloadUrl = videoUrl;
@@ -289,6 +303,9 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
       });
       setIsDownloading(false);
       setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
+    } finally {
+      // Always clear timeout
+      clearTimeout(timeoutId);
     }
   };
 
