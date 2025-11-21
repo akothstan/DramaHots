@@ -95,22 +95,50 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     }
   };
 
+  // Check if URL is downloadable (not an iframe-only URL)
+  const isDownloadableUrl = (url: string): boolean => {
+    if (!url) return false;
+    const lowerUrl = url.toLowerCase();
+    
+    // Direct video file URLs are downloadable
+    const videoExtensions = ['.mp4', '.webm', '.ogg', '.avi', '.mov', '.wmv', '.flv', '.mkv'];
+    if (videoExtensions.some(ext => lowerUrl.includes(ext))) {
+      return true;
+    }
+    
+    // Google Drive URLs can be downloaded
+    if (lowerUrl.includes('drive.google.com') || lowerUrl.includes('docs.google.com')) {
+      return true;
+    }
+    
+    // Iframe-only URLs (mediadelivery.net, YouTube, Vimeo, etc.) cannot be directly downloaded
+    if (lowerUrl.includes('iframe.') || 
+        lowerUrl.includes('mediadelivery.net') ||
+        lowerUrl.includes('youtube.com') || 
+        lowerUrl.includes('youtu.be') ||
+        lowerUrl.includes('vimeo.com')) {
+      return false;
+    }
+    
+    // For other URLs, try to download via API
+    return true;
+  };
+
   const handleDownload = async () => {
     if (!videoUrl) return;
     
+    // Check if URL is downloadable before making API call
+    if (!isDownloadableUrl(videoUrl)) {
+      // For iframe-only URLs, just open in new tab (no API call needed)
+      window.open(videoUrl, '_blank');
+      return;
+    }
+    
     setIsDownloading(true);
     try {
-      // Use a separate fetch to avoid interfering with page resources
-      const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`, {
-        method: 'GET',
-        headers: {
-          'Accept': 'video/*, application/octet-stream, */*',
-        },
-        // Don't follow redirects automatically - handle them manually
-        redirect: 'manual'
-      });
+      const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
       
-      if (response.ok || response.status === 200) {
+      if (response.ok) {
         // Check if the response is actually a video file
         const contentType = response.headers.get('content-type') || '';
         const contentLength = response.headers.get('content-length');
@@ -135,7 +163,6 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
               window.URL.revokeObjectURL(url);
               document.body.removeChild(a);
             }, 100);
-            return; // Success, exit early
           } else {
             // Small blob might be an error message, try to parse it
             const text = await blob.text();
@@ -143,63 +170,44 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
               const errorData = JSON.parse(text);
               if (errorData.fallbackUrl) {
                 window.open(errorData.fallbackUrl, '_blank');
-                return;
+              } else {
+                window.open(videoUrl, '_blank');
               }
             } catch {
-              // Not JSON, continue to fallback
+              window.open(videoUrl, '_blank');
             }
           }
         } else {
           // Not a video file, try to get fallback URL from error response
+          const text = await response.text();
           try {
-            const text = await response.text();
             const errorData = JSON.parse(text);
             if (errorData.fallbackUrl) {
               window.open(errorData.fallbackUrl, '_blank');
-              return;
+            } else {
+              window.open(videoUrl, '_blank');
             }
           } catch {
-            // Not JSON, continue to fallback
+            window.open(videoUrl, '_blank');
           }
         }
-      }
-      
-      // If we get here, the API didn't return a downloadable file
-      // Try to get error message from response
-      try {
-        const errorData = await response.json();
-        if (errorData.fallbackUrl) {
-          window.open(errorData.fallbackUrl, '_blank');
-          return;
+      } else {
+        // API returned an error, try to get fallback URL from error response
+        try {
+          const errorData = await response.json();
+          if (errorData.fallbackUrl) {
+            window.open(errorData.fallbackUrl, '_blank');
+          } else {
+            window.open(videoUrl, '_blank');
+          }
+        } catch {
+          window.open(videoUrl, '_blank');
         }
-      } catch {
-        // Not JSON, continue to direct download attempt
       }
-      
-      // Try direct download from original URL
-      const a = document.createElement('a');
-      a.href = videoUrl;
-      a.download = `${movie.title}.mp4`;
-      a.style.display = 'none';
-      document.body.appendChild(a);
-      a.click();
-      setTimeout(() => document.body.removeChild(a), 100);
-      
     } catch (error) {
       console.error('Download failed:', error);
-      // Last resort: try direct download from original URL
-      try {
-        const a = document.createElement('a');
-        a.href = videoUrl;
-        a.download = `${movie.title}.mp4`;
-        a.style.display = 'none';
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(() => document.body.removeChild(a), 100);
-      } catch {
-        // Final fallback: open in new tab
-        window.open(videoUrl, '_blank');
-      }
+      // Fallback: open in new tab
+      window.open(videoUrl, '_blank');
     } finally {
       setIsDownloading(false);
     }
