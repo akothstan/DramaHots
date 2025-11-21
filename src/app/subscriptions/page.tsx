@@ -41,6 +41,7 @@ export default function SubscriptionsPage() {
   const [phoneNumber, setPhoneNumber] = useState('');
   const [showTestUserModal, setShowTestUserModal] = useState(false);
   const phoneInputRef = useRef<HTMLInputElement>(null);
+  const modalPhoneInputRef = useRef<HTMLInputElement>(null);
 
   const subscriptionStatus = getUserSubscriptionStatus(user);
 
@@ -49,6 +50,9 @@ export default function SubscriptionsPage() {
     // Default for testing when no user is logged in
     if (!user) {
       setPhoneNumber('0788672140');
+    } else if (user.phoneNumber) {
+      // Pre-fill with user's phone number if available
+      setPhoneNumber(user.phoneNumber.replace(/^\+255/, '0'));
     }
   }, [user]);
 
@@ -153,33 +157,59 @@ export default function SubscriptionsPage() {
       }
     }
 
-    setLoading(true);
+    // Check if user is authenticated
+    if (!user) {
+      alert(t('pleaseLogInFirst'));
+      window.location.href = '/auth';
+      return;
+    }
+
+    // Format and validate phone number
+    const formattedPhone = formatPhoneNumber(phoneNumber);
+    if (!validatePhoneNumber(formattedPhone)) {
+      alert(t('validPhoneNumber'));
+      // Focus on phone input field
+      setTimeout(() => {
+        phoneInputRef.current?.focus();
+        phoneInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 100);
+      return;
+    }
+
+    // Open payment modal first (don't initiate payment yet)
     setSelectedPackage(packageType);
+    setShowPaymentModal(true);
+    setPaymentRequest(null);
+    setPaymentStatus('pending');
+    setStatusMessage('');
+    
+    // Focus on modal phone input
+    setTimeout(() => {
+      modalPhoneInputRef.current?.focus();
+    }, 100);
+  };
+
+  const handleConfirmPayment = async () => {
+    if (!user || !selectedPackage) return;
+
+    setLoading(true);
 
     try {
-      // Check if user is authenticated
-      if (!user) {
-        alert(t('pleaseLogInFirst'));
-        window.location.href = '/auth';
-        return;
-      }
-
-      // Format and validate phone number
-      const formattedPhone = formatPhoneNumber(phoneNumber);
+      // Use phone number from modal input or fallback to main input
+      const phoneToUse = phoneNumber || (user.phoneNumber || '');
+      const formattedPhone = formatPhoneNumber(phoneToUse);
+      
       if (!validatePhoneNumber(formattedPhone)) {
         alert(t('validPhoneNumber'));
-        // Focus on phone input field
         setTimeout(() => {
-          phoneInputRef.current?.focus();
-          phoneInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          modalPhoneInputRef.current?.focus();
         }, 100);
         setLoading(false);
         return;
       }
 
-      const payment = await initiatePayment(user, packageType, formattedPhone);
+      const payment = await initiatePayment(user, selectedPackage, formattedPhone);
       setPaymentRequest(payment);
-      setShowPaymentModal(true);
       setPaymentStatus('pending');
       setStatusMessage(t('paymentRequestSent'));
       
@@ -188,7 +218,6 @@ export default function SubscriptionsPage() {
     } catch (error) {
       console.error('Payment initiation failed:', error);
       alert(t('paymentInitiationFailed'));
-    } finally {
       setLoading(false);
     }
   };
@@ -503,7 +532,7 @@ export default function SubscriptionsPage() {
         </div>
 
         {/* Payment Modal */}
-        {showPaymentModal && paymentRequest && (
+        {showPaymentModal && selectedPackage && (
           <div className="modal-overlay">
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }}
@@ -515,18 +544,33 @@ export default function SubscriptionsPage() {
                   <Smartphone size={32} className="text-white" />
                 </div>
                 <h3 className="text-xl font-bold text-dark-100 mb-2">
-                  Complete Payment
+                  {paymentRequest ? 'Complete Payment' : 'Confirm Payment'}
                 </h3>
                 <p className="text-dark-400">
-                  {selectedPackage} Package - TSH {SUBSCRIPTION_PACKAGES[selectedPackage!].price.toLocaleString()}
+                  {selectedPackage} Package - TSH {SUBSCRIPTION_PACKAGES[selectedPackage].price.toLocaleString()}
                 </p>
               </div>
 
               <div className="space-y-4 mb-6">
-                <div className="p-4 bg-dark-800/50 rounded-lg">
-                  <p className="text-sm text-dark-400 mb-2">{t('phoneNumberLabel')}</p>
-                  <p className="text-dark-100 font-semibold">{paymentRequest.phoneNumber}</p>
-                </div>
+                {/* Phone Number Input/Display */}
+                {paymentRequest ? (
+                  <div className="p-4 bg-dark-800/50 rounded-lg">
+                    <p className="text-sm text-dark-400 mb-2">{t('phoneNumberLabel')}</p>
+                    <p className="text-dark-100 font-semibold">{paymentRequest.phoneNumber}</p>
+                  </div>
+                ) : (
+                  <div className="p-4 bg-dark-800/50 rounded-lg">
+                    <label className="text-sm text-dark-400 mb-2 block">{t('phoneNumberLabel')}</label>
+                    <input
+                      ref={modalPhoneInputRef}
+                      type="tel"
+                      value={phoneNumber}
+                      onChange={(e) => setPhoneNumber(e.target.value)}
+                      placeholder="Enter phone number (06XXXXXXXX or 07XXXXXXXX)"
+                      className="w-full px-4 py-2 bg-dark-900 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus:outline-none focus:border-primary-500"
+                    />
+                  </div>
+                )}
 
                 {/* Payment Operators Section */}
                 <div className="space-y-4">
@@ -611,52 +655,78 @@ export default function SubscriptionsPage() {
                   </div>
                 )}
 
-                {/* Payment Warnings */}
-                <div className="bg-yellow-500/20 border border-yellow-500/50 rounded-lg p-4 mb-4">
-                  <div className="flex items-start space-x-3 mb-3">
-                    <span className="text-lg">⚠️</span>
-                    <div className="text-sm text-yellow-800 dark:text-yellow-200">
-                      <strong>{t('defaultNumberWarning')}</strong>
+                {/* Payment Warnings - Only show minimum amount warning, not phone number warning */}
+                {paymentRequest && (
+                  <div className="bg-yellow-500/20 border border-yellow-500/50 rounded-lg p-4 mb-4">
+                    <div className="flex items-start space-x-3">
+                      <span className="text-lg">💰</span>
+                      <div className="text-sm text-yellow-800 dark:text-yellow-200">
+                        <strong>{t('minimumAmountWarning')}</strong>
+                      </div>
                     </div>
                   </div>
-                  <div className="flex items-start space-x-3">
-                    <span className="text-lg">💰</span>
-                    <div className="text-sm text-yellow-800 dark:text-yellow-200">
-                      <strong>{t('minimumAmountWarning')}</strong>
-                    </div>
-                  </div>
-                </div>
+                )}
 
-                <div className="text-center text-sm text-dark-400">
-                  <div className="space-y-2">
-                    <p>📱 {t('checkPhonePrompt')}</p>
-                    <p>💳 {t('enterPinPrompt')}</p>
-                    <p>⏳ {t('waitForConfirmation')}</p>
-                  </div>
-                  <p className="mt-3 text-xs text-dark-500">{t('subscriptionWillActivate')}</p>
-                  {pollingInterval && (
-                    <div className="mt-3 flex items-center justify-center space-x-2 text-primary-400">
-                      <div className="w-4 h-4 border-2 border-primary-400 border-t-transparent rounded-full animate-spin"></div>
-                      <span className="text-xs">{t('checkingPaymentStatusAuto')}</span>
+                {/* Payment Instructions - Only show after payment is initiated */}
+                {paymentRequest && (
+                  <div className="text-center text-sm text-dark-400">
+                    <div className="space-y-2">
+                      <p>📱 {t('checkPhonePrompt')}</p>
+                      <p>💳 {t('enterPinPrompt')}</p>
+                      <p>⏳ {t('waitForConfirmation')}</p>
                     </div>
-                  )}
-                </div>
+                    <p className="mt-3 text-xs text-dark-500">{t('subscriptionWillActivate')}</p>
+                    {pollingInterval && (
+                      <div className="mt-3 flex items-center justify-center space-x-2 text-primary-400">
+                        <div className="w-4 h-4 border-2 border-primary-400 border-t-transparent rounded-full animate-spin"></div>
+                        <span className="text-xs">{t('checkingPaymentStatusAuto')}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               <div className="flex space-x-3">
-                <button
-                  onClick={closePaymentModal}
-                  className="button-secondary flex-1"
-                >
-                  Close
-                </button>
-                <button
-                  onClick={handleCheckStatus}
-                  disabled={paymentStatus === 'checking' || paymentStatus === 'completed'}
-                  className="button-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {paymentStatus === 'checking' ? 'Checking...' : 'Check Status'}
-                </button>
+                {paymentRequest ? (
+                  <>
+                    <button
+                      onClick={closePaymentModal}
+                      className="button-secondary flex-1"
+                    >
+                      Close
+                    </button>
+                    <button
+                      onClick={handleCheckStatus}
+                      disabled={paymentStatus === 'checking' || paymentStatus === 'completed'}
+                      className="button-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {paymentStatus === 'checking' ? 'Checking...' : 'Check Status'}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button
+                      onClick={closePaymentModal}
+                      className="button-secondary flex-1"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={handleConfirmPayment}
+                      disabled={loading}
+                      className="button-primary flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {loading ? (
+                        <>
+                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin mr-2"></div>
+                          Processing...
+                        </>
+                      ) : (
+                        'Confirm & Pay'
+                      )}
+                    </button>
+                  </>
+                )}
               </div>
             </motion.div>
           </div>
