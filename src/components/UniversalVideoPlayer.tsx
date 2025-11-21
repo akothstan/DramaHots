@@ -235,19 +235,19 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
           // Double-check blob size to ensure it's not an error message
           if (blob.size > 10000) {
             console.log('[DOWNLOAD DEBUG] Blob size is valid, creating download link...');
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url;
-            a.download = `${movie.title}.mp4`;
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `${movie.title}.mp4`;
             a.style.display = 'none';
-            document.body.appendChild(a);
+          document.body.appendChild(a);
             console.log('[DOWNLOAD DEBUG] Triggering download click...');
-            a.click();
+          a.click();
             
             // Clean up after a delay to ensure download starts
             setTimeout(() => {
-              window.URL.revokeObjectURL(url);
-              document.body.removeChild(a);
+          window.URL.revokeObjectURL(url);
+          document.body.removeChild(a);
               console.log('[DOWNLOAD DEBUG] Download link cleaned up');
             }, 100);
           } else {
@@ -645,18 +645,18 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                     <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
                       {/* Download Button - Hide or disable for iframe-only URLs */}
                       {!isIframeOnlyUrl(videoUrl) ? (
-                        <button
-                          onClick={handleDownload}
-                          disabled={isDownloading}
-                          className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50 touch-manipulation"
-                          title="Download Video"
-                        >
-                          {isDownloading ? (
-                            <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-                          ) : (
-                            <Download className="w-4 h-4 sm:w-5 sm:h-5" />
-                          )}
-                        </button>
+                      <button
+                        onClick={handleDownload}
+                        disabled={isDownloading}
+                        className="p-2 text-white hover:text-primary-400 transition-colors disabled:opacity-50 touch-manipulation"
+                        title="Download Video"
+                      >
+                        {isDownloading ? (
+                          <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                        ) : (
+                          <Download className="w-4 h-4 sm:w-5 sm:h-5" />
+                        )}
+                      </button>
                       ) : (
                         <button
                           disabled

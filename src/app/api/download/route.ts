@@ -131,8 +131,8 @@ export async function GET(request: NextRequest) {
           error: 'URL does not point to a video file',
           fallbackUrl: decodedUrl
         }, { status: 400 });
-      }
-
+    }
+    
       console.log(`Direct download successful! Content-Type: ${response.headers.get('content-type')}`);
       
       const headers = new Headers();
@@ -157,48 +157,48 @@ export async function GET(request: NextRequest) {
     if (fileId) {
       console.log(`Attempting Google Drive download for file ID: ${fileId}`);
       
-      const directUrl = await getGoogleDriveDirectUrl(fileId);
-      if (!directUrl) {
-        return NextResponse.json({ 
-          error: 'Unable to get direct download URL',
-          fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
-        }, { status: 400 });
-      }
+    const directUrl = await getGoogleDriveDirectUrl(fileId);
+    if (!directUrl) {
+      return NextResponse.json({ 
+        error: 'Unable to get direct download URL',
+        fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
+      }, { status: 400 });
+    }
 
-      console.log(`Attempting download with URL: ${directUrl}`);
-      
-      const response = await fetch(directUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Accept': '*/*',
-          'Accept-Language': 'en-US,en;q=0.9',
-          'Accept-Encoding': 'identity',
-          'Referer': 'https://drive.google.com/',
-        },
-        redirect: 'follow'
-      });
+    console.log(`Attempting download with URL: ${directUrl}`);
+    
+    const response = await fetch(directUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+        'Accept': '*/*',
+        'Accept-Language': 'en-US,en;q=0.9',
+        'Accept-Encoding': 'identity',
+        'Referer': 'https://drive.google.com/',
+      },
+      redirect: 'follow'
+    });
 
-      if (!response.ok) {
-        return NextResponse.json({ 
-          error: `Download failed: HTTP ${response.status}`,
-          fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
-        }, { status: response.status });
-      }
+    if (!response.ok) {
+      return NextResponse.json({ 
+        error: `Download failed: HTTP ${response.status}`,
+        fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`
+      }, { status: response.status });
+    }
 
-      if (!isVideoResponse(response)) {
-        return NextResponse.json({ 
-          error: 'Download returned non-video content. The file may not be publicly accessible.',
-          fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`,
-          suggestions: [
-            'Make sure the Google Drive file is set to "Anyone with the link can view"',
-            'Try downloading directly from Google Drive',
-            'The file might be too large for direct download'
-          ]
-        }, { status: 400 });
-      }
+    if (!isVideoResponse(response)) {
+      return NextResponse.json({ 
+        error: 'Download returned non-video content. The file may not be publicly accessible.',
+        fallbackUrl: `https://drive.google.com/uc?export=download&id=${fileId}&confirm=t`,
+        suggestions: [
+          'Make sure the Google Drive file is set to "Anyone with the link can view"',
+          'Try downloading directly from Google Drive',
+          'The file might be too large for direct download'
+        ]
+      }, { status: 400 });
+    }
 
-      console.log(`Download successful! Content-Type: ${response.headers.get('content-type')}`);
-      
+    console.log(`Download successful! Content-Type: ${response.headers.get('content-type')}`);
+    
       const headers = new Headers();
       headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
       headers.set('Content-Disposition', `attachment; filename="${filename}"`);
@@ -261,21 +261,21 @@ export async function GET(request: NextRequest) {
             if (response.ok && isVideoResponse(response)) {
               console.log(`[API DEBUG] mediadelivery.net download successful! Using URL: ${directUrl}`);
               
-              const headers = new Headers();
-              headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
-              headers.set('Content-Disposition', `attachment; filename="${filename}"`);
-              headers.set('Access-Control-Allow-Origin', '*');
-              headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
-              headers.set('Access-Control-Allow-Headers', 'Range');
-              
-              if (response.headers.get('content-length')) {
-                headers.set('Content-Length', response.headers.get('content-length')!);
-              }
-              
-              return new NextResponse(response.body, {
-                status: response.status,
-                headers
-              });
+    const headers = new Headers();
+    headers.set('Content-Type', response.headers.get('content-type') || 'video/mp4');
+    headers.set('Content-Disposition', `attachment; filename="${filename}"`);
+    headers.set('Access-Control-Allow-Origin', '*');
+    headers.set('Access-Control-Allow-Methods', 'GET, HEAD, OPTIONS');
+    headers.set('Access-Control-Allow-Headers', 'Range');
+    
+    if (response.headers.get('content-length')) {
+      headers.set('Content-Length', response.headers.get('content-length')!);
+    }
+    
+    return new NextResponse(response.body, {
+      status: response.status,
+      headers
+    });
             } else {
               console.log(`[API DEBUG] Quality option ${i + 1} failed: response.ok=${response.ok}, isVideoResponse=${isVideoResponse(response)}`);
             }
