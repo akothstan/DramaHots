@@ -604,10 +604,10 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                       value={seasonForm.videoUrl || seasonForm.googleDriveUrl || ''}
                       onChange={(e) => setSeasonForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }))}
                       className="form-input"
-                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
+                      placeholder="https://iframe.mediadelivery.net/play/155292/d0a47428-434e-4f6d-805a-f88caaeb7877"
                     />
                     <p className="text-xs text-dark-400 mt-1">
-                      Supports any iframe-embeddable video URL
+                      Supports Bunny.net (MediaDelivery), Google Drive, YouTube, Vimeo, or direct video URLs
                     </p>
                   </div>
                   <div>
@@ -697,10 +697,10 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                       value={episodeForm.videoUrl || episodeForm.googleDriveUrl || ''}
                       onChange={(e) => setEpisodeForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }))}
                       className="form-input"
-                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
+                      placeholder="https://iframe.mediadelivery.net/play/155292/d0a47428-434e-4f6d-805a-f88caaeb7877"
                     />
                     <p className="text-xs text-dark-400 mt-1">
-                      Supports any iframe-embeddable video URL
+                      Supports Bunny.net (MediaDelivery), Google Drive, YouTube, Vimeo, or direct video URLs
                     </p>
                   </div>
                   <div>

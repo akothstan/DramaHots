@@ -521,13 +521,16 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 className="w-full h-full"
                 frameBorder="0"
                 allowFullScreen
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share; fullscreen"
+                sandbox="allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
                 onLoad={handleIframeLoad}
                 onError={handleIframeError}
                 title={movie.title}
                 style={{
                   touchAction: 'manipulation',
                   WebkitTouchCallout: 'none',
+                  border: 'none',
+                  outline: 'none',
                 }}
               />
             </div>

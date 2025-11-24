@@ -425,12 +425,26 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
                         }
                       }}
                       className={`form-input ${errors.videoUrl ? 'border-red-500' : ''}`}
-                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
+                      placeholder="https://iframe.mediadelivery.net/play/155292/d0a47428-434e-4f6d-805a-f88caaeb7877"
                     />
                     {errors.videoUrl && <p className="text-red-400 text-sm mt-1">{errors.videoUrl}</p>}
-                    <p className="text-xs text-dark-400 mt-1">
-                      Supports any iframe-embeddable video URL (mediadelivery.net, Google Drive, YouTube, etc.)
-                    </p>
+                    
+                    {/* Help Text */}
+                    <div className="mt-2 p-3 bg-blue-900/20 border border-blue-700/30 rounded-lg">
+                      <p className="text-xs text-blue-300 mb-2">
+                        <strong>📹 Supported Video URL Formats:</strong>
+                      </p>
+                      <ul className="text-xs text-blue-200/80 space-y-1 ml-4 list-disc">
+                        <li><strong>Bunny.net (MediaDelivery):</strong> <code className="bg-dark-800 px-1 rounded">https://iframe.mediadelivery.net/play/LIBRARY_ID/VIDEO_ID</code></li>
+                        <li><strong>Google Drive:</strong> <code className="bg-dark-800 px-1 rounded">https://drive.google.com/file/d/FILE_ID/view</code></li>
+                        <li><strong>YouTube:</strong> <code className="bg-dark-800 px-1 rounded">https://youtube.com/watch?v=VIDEO_ID</code></li>
+                        <li><strong>Vimeo:</strong> <code className="bg-dark-800 px-1 rounded">https://vimeo.com/VIDEO_ID</code></li>
+                        <li><strong>Direct MP4:</strong> <code className="bg-dark-800 px-1 rounded">https://example.com/video.mp4</code></li>
+                      </ul>
+                      <p className="text-xs text-blue-200/80 mt-2">
+                        💡 <strong>Recommended:</strong> Use Bunny.net (MediaDelivery) iframe URLs for best performance and quality.
+                      </p>
+                    </div>
                   </div>
 
                   <div>
