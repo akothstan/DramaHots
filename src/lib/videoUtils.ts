@@ -56,28 +56,7 @@ export function convertToEmbedUrl(url: string): VideoSource {
 }
 
 /**
- * Check if URL is a Bunny.net Stream URL (has built-in download functionality)
- */
-export function isBunnyNetStreamUrl(url: string): boolean {
-  if (!url) return false;
-  const lowerUrl = url.toLowerCase();
-  // Bunny.net Stream iframe URLs
-  return lowerUrl.includes('iframe.mediadelivery.net') || 
-         lowerUrl.includes('mediadelivery.net/play');
-}
-
-/**
- * Check if URL is a Bunny.net CDN URL
- */
-export function isBunnyNetCdnUrl(url: string): boolean {
-  if (!url) return false;
-  const lowerUrl = url.toLowerCase();
-  return lowerUrl.includes('.b-cdn.net') || lowerUrl.includes('bunny.net');
-}
-
-/**
- * Handle mediadelivery.net (Bunny.net Stream) URLs
- * Bunny.net Stream player has built-in download functionality via three-dot menu
+ * Handle mediadelivery.net (Bunny.net) URLs
  */
 function handleMediaDeliveryUrl(url: string): VideoSource {
   try {
@@ -85,11 +64,18 @@ function handleMediaDeliveryUrl(url: string): VideoSource {
     // Format: https://iframe.mediadelivery.net/play/LIBRARY_ID/VIDEO_ID
     const match = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
     if (match) {
+      const libraryId = match[1];
+      const videoId = match[2];
+      
+      // Try to construct direct video URL (Bunny.net CDN format)
+      // Note: This may not always work depending on Bunny.net configuration
+      const directVideoUrl = `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`;
+      
       return {
         type: 'iframe',
         originalUrl: url,
-        embedUrl: url
-        // No downloadUrl - Bunny.net Stream player has built-in download via three-dot menu
+        embedUrl: url,
+        downloadUrl: directVideoUrl // Attempt direct download URL
       };
     }
     

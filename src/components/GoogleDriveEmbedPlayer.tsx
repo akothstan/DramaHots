@@ -15,7 +15,6 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { watchHistoryService } from '@/lib/userFeatures';
 import { downloadVideo, isDownloadableUrl as checkDownloadableUrl, getBestDownloadUrl } from '@/lib/videoDownloadUtils';
-import { isBunnyNetStreamUrl } from '@/lib/videoUtils';
 
 interface GoogleDriveEmbedPlayerProps {
   isOpen: boolean;
@@ -106,10 +105,6 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
   const isIframeOnlyUrl = (url: string): boolean => {
     if (!url) return false;
     const lowerUrl = url.toLowerCase();
-    // Bunny.net Stream has built-in download, so don't show separate download button
-    if (isBunnyNetStreamUrl(url)) {
-      return true; // Hide download button - player has it built-in
-    }
     // mediadelivery.net can potentially be downloaded, so don't disable
     return (lowerUrl.includes('youtube.com') || 
            lowerUrl.includes('youtu.be') ||

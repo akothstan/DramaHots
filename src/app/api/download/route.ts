@@ -220,11 +220,8 @@ export async function GET(request: NextRequest) {
     if (decodedUrl.includes('mediadelivery.net')) {
       console.log(`[API DEBUG] Attempting mediadelivery.net download: ${decodedUrl}`);
       
-      // Extract library ID and video ID (supports both iframe.mediadelivery.net and mediadelivery.net)
-      let match = decodedUrl.match(/iframe\.mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
-      if (!match) {
-        match = decodedUrl.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
-      }
+      // Extract library ID and video ID
+      const match = decodedUrl.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
       if (match) {
         const libraryId = match[1];
         const videoId = match[2];
@@ -288,13 +285,12 @@ export async function GET(request: NextRequest) {
           urlsToTry.push(extractedVideoUrl);
         }
         
-        // Add constructed CDN URLs with different patterns - prioritize /original for best quality
+        // Add constructed CDN URLs with different patterns
         urlsToTry.push(
-          `https://vz-${libraryId}.b-cdn.net/${videoId}/original`,
-          `https://vz-${libraryId}.b-cdn.net/${videoId}/original.mp4`,
-          `https://vz-${libraryId}.b-cdn.net/${videoId}/play_1080p.mp4`,
           `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/play_1080p.mp4`,
           `https://vz-${libraryId}.b-cdn.net/${videoId}/play.mp4`,
+          `https://vz-${libraryId}.b-cdn.net/${videoId}/original.mp4`,
           `https://vz-${libraryId}.b-cdn.net/${videoId}/play_480p.mp4`,
           `https://vz-${libraryId}.b-cdn.net/${videoId}/play_360p.mp4`,
           `https://vz-${libraryId}.b-cdn.net/${videoId}/video.mp4`,

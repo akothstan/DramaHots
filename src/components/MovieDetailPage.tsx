@@ -6,7 +6,6 @@ import {
   Play, 
   Heart, 
   Share2, 
-  Download, 
   Star, 
   Clock, 
   Calendar,
@@ -22,8 +21,7 @@ import { Movie, SubscriptionPackage } from '@/types';
 import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/ui/Loading';
 import { UserBackButton } from '@/components/ui/BackButton';
-import { GoogleDriveEmbedPlayer } from './GoogleDriveEmbedPlayer';
-import { isBunnyNetStreamUrl } from '@/lib/videoUtils';
+import { BunnyNetPlayer } from './BunnyNetPlayer';
 import { useRouter } from 'next/navigation';
 import { VideoThumbnail } from './VideoThumbnail';
 
@@ -39,7 +37,6 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showVideoPlayer, setShowVideoPlayer] = useState(false);
-  const [isDownloading, setIsDownloading] = useState(false);
 
   const subscriptionStatus = getUserSubscriptionStatus(user);
   const hasAccess = hasAccessToContent(user, movie?.requiredPackages || []);
@@ -107,81 +104,6 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
     }
   };
 
-  const handleDownload = async () => {
-    if (!movie || !hasAccess) return;
-    
-    const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
-    if (!videoUrl) {
-      setError('No video URL available for download');
-      return;
-    }
-    
-    setIsDownloading(true);
-    setError(null); // Clear any previous errors
-    try {
-      const response = await fetch(`/api/download?url=${encodeURIComponent(videoUrl)}&filename=${encodeURIComponent(movie.title)}.mp4`);
-      
-      if (response.ok) {
-        // Check if the response is actually a video file
-        const contentType = response.headers.get('content-type') || '';
-        const contentLength = response.headers.get('content-length');
-        
-        if (contentType.includes('video/') || contentType.includes('application/octet-stream') || (contentLength && parseInt(contentLength) > 10000)) {
-          // It's a real video file, proceed with download
-          const blob = await response.blob();
-          
-          // Double-check blob size to ensure it's not an error message
-          if (blob.size > 10000) {
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `${movie.title}.mp4`;
-            a.style.display = 'none';
-          document.body.appendChild(a);
-          a.click();
-            
-            // Clean up after a delay to ensure download starts
-            setTimeout(() => {
-          window.URL.revokeObjectURL(url);
-          document.body.removeChild(a);
-            }, 100);
-          } else {
-            // Small blob might be an error message
-            const text = await blob.text();
-            try {
-              const errorData = JSON.parse(text);
-              setError(errorData.error || errorData.message || 'Download failed. The video file may not be accessible.');
-            } catch {
-              setError('Download failed. The response was not a valid video file.');
-            }
-          }
-        } else {
-          // Not a video file, try to get error message from response
-          const text = await response.text();
-          try {
-            const errorData = JSON.parse(text);
-            setError(errorData.error || errorData.message || 'Download failed. The response was not a video file.');
-          } catch {
-            setError('Download failed. The server response was not a valid video file.');
-          }
-        }
-      } else {
-        // Try to get error details from response
-        try {
-          const errorData = await response.json();
-        console.error('Download failed:', errorData);
-          setError(errorData.error || errorData.message || `Download failed with status ${response.status}`);
-        } catch {
-          setError(`Download failed with status ${response.status}. Please try again later.`);
-        }
-      }
-    } catch (error) {
-      console.error('Download failed:', error);
-      setError(error instanceof Error ? error.message : 'Download failed. Please check your connection and try again.');
-    } finally {
-      setIsDownloading(false);
-    }
-  };
 
   const extractGoogleDriveFileId = (url: string): string | null => {
     const patterns = [
@@ -257,7 +179,7 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
         {/* Movie Thumbnail - Auto-playing Video Preview */}
         <div className="aspect-video w-full rounded-lg overflow-hidden bg-dark-800">
           <VideoThumbnail
-            videoUrl={movie.videoUrl || movie.googleDriveUrl || ''}
+            videoUrl={movie.videoUrl || ''}
             thumbnailUrl={movie.thumbnailUrl}
               alt={movie.title}
               className="w-full h-full object-cover"
@@ -353,7 +275,6 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
             {hasAccess ? 'Play Movie' : 'Subscribe to Play'}
           </Button>
           
-          {/* Download button removed - Bunny.net Stream player has built-in download via three-dot menu */}
           
           <Button
             onClick={handleShare}
@@ -389,14 +310,13 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
 
       {/* Video Player Modal */}
       {showVideoPlayer && movie && (
-        <GoogleDriveEmbedPlayer
+        <BunnyNetPlayer
           isOpen={showVideoPlayer}
           onClose={() => setShowVideoPlayer(false)}
           movie={{
             id: movie.id,
             title: movie.title,
             videoUrl: movie.videoUrl,
-            googleDriveUrl: movie.googleDriveUrl,
             thumbnailUrl: movie.thumbnailUrl
           }}
         />
