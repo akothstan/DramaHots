@@ -104,6 +104,28 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     return getBunnyCDNQualityUrl(bunnyCDNInfo.baseUrl, currentQuality);
   };
 
+  const handleExternalOpen = useCallback(() => {
+    if (videoUrl) {
+      // For BunnyCDN, use the current quality URL
+      const urlToOpen = isBunnyCDN && bunnyCDNInfo 
+        ? getBunnyCDNQualityUrl(bunnyCDNInfo.baseUrl, currentQuality)
+        : videoUrl;
+      
+      // Open in new tab with proper attributes
+      const newWindow = window.open(urlToOpen, '_blank', 'noopener,noreferrer');
+      
+      // Fallback if popup blocked
+      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+        // Try alternative method
+        const link = document.createElement('a');
+        link.href = urlToOpen;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.click();
+      }
+    }
+  }, [videoUrl, isBunnyCDN, bunnyCDNInfo, currentQuality]);
+
   useEffect(() => {
     if (isOpen) {
       setIsLoading(true);
@@ -280,28 +302,6 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     setIsLoading(false);
     setError('Unable to load video. Please check if the video URL is accessible and supports embedding.');
   };
-
-  const handleExternalOpen = useCallback(() => {
-    if (videoUrl) {
-      // For BunnyCDN, use the current quality URL
-      const urlToOpen = isBunnyCDN && bunnyCDNInfo 
-        ? getBunnyCDNQualityUrl(bunnyCDNInfo.baseUrl, currentQuality)
-        : videoUrl;
-      
-      // Open in new tab with proper attributes
-      const newWindow = window.open(urlToOpen, '_blank', 'noopener,noreferrer');
-      
-      // Fallback if popup blocked
-      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
-        // Try alternative method
-        const link = document.createElement('a');
-        link.href = urlToOpen;
-        link.target = '_blank';
-        link.rel = 'noopener noreferrer';
-        link.click();
-      }
-    }
-  }, [videoUrl, isBunnyCDN, bunnyCDNInfo, currentQuality]);
 
   // Check if URL is downloadable (not an iframe-only URL)
   const isDownloadableUrl = (url: string): boolean => {
