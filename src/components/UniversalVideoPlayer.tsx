@@ -202,7 +202,8 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     setIsPlaying(false);
   };
 
-  const handleVideoError = (e?: React.SyntheticEvent<HTMLVideoElement, Event>) => {
+  // Handle video error - works with both native DOM events (addEventListener) and React synthetic events (onError)
+  const handleVideoError = (e?: Event | React.SyntheticEvent<HTMLVideoElement, Event>) => {
     setIsLoading(false);
     
     // Check if this is a BunnyCDN URL that failed to load
@@ -232,6 +233,16 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     
     // For other errors, show standard error message
     setError('Unable to load video. Please check your internet connection and try again.');
+  };
+
+  // Wrapper for React onError prop (expects React synthetic event)
+  const handleVideoErrorReact = (e: React.SyntheticEvent<HTMLVideoElement, Event>) => {
+    handleVideoError(e);
+  };
+
+  // Wrapper for native addEventListener (expects native Event)
+  const handleVideoErrorNative = (e: Event) => {
+    handleVideoError(e);
   };
 
   const togglePlayPause = () => {
@@ -512,7 +523,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     video.addEventListener('play', handleVideoPlay);
     video.addEventListener('pause', handleVideoPause);
     video.addEventListener('ended', handleVideoEnded);
-    video.addEventListener('error', handleVideoError);
+    video.addEventListener('error', handleVideoErrorNative);
 
     return () => {
       video.removeEventListener('loadedmetadata', handleVideoLoadedMetadata);
@@ -520,7 +531,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       video.removeEventListener('play', handleVideoPlay);
       video.removeEventListener('pause', handleVideoPause);
       video.removeEventListener('ended', handleVideoEnded);
-      video.removeEventListener('error', handleVideoError);
+      video.removeEventListener('error', handleVideoErrorNative);
     };
   }, [isBunnyCDN, currentQuality]);
 
@@ -797,7 +808,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                     e.preventDefault();
                     handleExternalOpen();
                   }}
-                  onError={handleVideoError}
+                  onError={handleVideoErrorReact}
                   onLoadStart={() => {
                     // For BunnyCDN URLs, if they fail to load, the error handler will open externally
                     // This is just a placeholder to ensure error handler is called
