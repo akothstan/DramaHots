@@ -51,10 +51,55 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   // Get video URL - prioritize videoUrl, fallback to googleDriveUrl for backward compatibility
   const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
 
-  // Get embed URL - use any URL directly in iframe (supports all iframe-embeddable URLs)
+  /**
+   * Converts Bunny.net Stream URLs to embed format
+   * Supports:
+   * - Direct CDN URLs: https://vz-xxx.b-cdn.net/videoId/original
+   * - Embed URLs: https://iframe.mediadelivery.net/embed/libraryId/videoId
+   */
+  const getBunnyNetEmbedUrl = (url: string): string => {
+    if (!url) return '';
+    
+    // If already an embed URL, return as is
+    if (url.includes('iframe.mediadelivery.net/embed')) {
+      return url;
+    }
+
+    // Extract video ID from CDN URL pattern: https://vz-xxx.b-cdn.net/videoId/original
+    const cdnPattern = /vz-([a-zA-Z0-9-]+)\.b-cdn\.net\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i;
+    const cdnMatch = url.match(cdnPattern);
+    
+    if (cdnMatch) {
+      const libraryId = cdnMatch[1];
+      const videoId = cdnMatch[2];
+      return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}`;
+    }
+
+    // Fallback: Try to extract video ID from any URL pattern
+    const videoIdPattern = /([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i;
+    const videoIdMatch = url.match(videoIdPattern);
+    
+    if (videoIdMatch) {
+      const videoId = videoIdMatch[1];
+      const libraryIdMatch = url.match(/vz-([a-zA-Z0-9-]+)/);
+      const libraryId = libraryIdMatch ? libraryIdMatch[1] : 'default';
+      return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}`;
+    }
+
+    // If no pattern matches, return original URL
+    return url;
+  };
+
+  // Get embed URL - convert Bunny.net URLs to embed format, otherwise use URL directly
   const getEmbedUrl = () => {
     if (!videoUrl) return '';
-    // Use the URL directly - iframe can handle any embeddable URL
+    
+    // Check if it's a Bunny.net CDN URL and convert it
+    if (videoUrl.includes('b-cdn.net') || videoUrl.includes('mediadelivery.net')) {
+      return getBunnyNetEmbedUrl(videoUrl);
+    }
+    
+    // Use the URL directly for other embeddable URLs
     return videoUrl;
   };
 

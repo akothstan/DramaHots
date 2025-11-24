@@ -40,20 +40,19 @@ function getBunnyNetEmbedUrl(videoUrl: string): string {
   }
 
   // Extract video ID from CDN URL pattern: https://vz-xxx.b-cdn.net/videoId/original
-  const cdnPattern = /vz-[a-zA-Z0-9-]+\.b-cdn\.net\/([a-zA-Z0-9-]+)\//;
+  // Pattern matches: vz-xxx.b-cdn.net/videoId/anything (including /original, /play_480p, etc.)
+  const cdnPattern = /vz-([a-zA-Z0-9-]+)\.b-cdn\.net\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i;
   const cdnMatch = videoUrl.match(cdnPattern);
   
   if (cdnMatch) {
-    const videoId = cdnMatch[1];
-    // Extract library ID from subdomain (vz-1bb50f2e-8ea -> 1bb50f2e-8ea)
-    const subdomainMatch = videoUrl.match(/vz-([a-zA-Z0-9-]+)\.b-cdn\.net/);
-    const libraryId = subdomainMatch ? subdomainMatch[1] : 'default';
+    const libraryId = cdnMatch[1]; // Extract library ID from subdomain (vz-1bb50f2e-8ea -> 1bb50f2e-8ea)
+    const videoId = cdnMatch[2]; // Extract video ID (UUID format)
     
     return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}`;
   }
 
-  // If it's a direct video URL, try to extract video ID
-  // Pattern: /videoId/ or ?videoId= or just videoId
+  // Fallback: Try to extract video ID from any URL pattern
+  // Pattern: UUID format video ID
   const videoIdPattern = /([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i;
   const videoIdMatch = videoUrl.match(videoIdPattern);
   
