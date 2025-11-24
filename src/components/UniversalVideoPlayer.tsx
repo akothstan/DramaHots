@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -73,6 +73,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout>();
   const progressUpdateRef = useRef<NodeJS.Timeout>();
+  const loadTimeoutRef = useRef<NodeJS.Timeout>();
 
   // Get video URL - prioritize videoUrl, fallback to googleDriveUrl for backward compatibility
   const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
@@ -109,48 +110,33 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       setError(null);
       setIsVideoLoaded(false);
       
-      // For BunnyCDN URLs, check if video is accessible before loading
+      // For BunnyCDN URLs, set a timeout to open externally if video doesn't load
+      // This catches cases where video doesn't fire error event but also doesn't load (e.g., 403)
       if (isBunnyCDN && videoUrl) {
-        const checkVideoAccess = async () => {
-          try {
-            const videoSourceUrl = getVideoSourceUrl();
-            const response = await fetch(videoSourceUrl, { 
-              method: 'HEAD',
-              mode: 'no-cors' // Use no-cors to avoid CORS issues, but we can't read status
-            });
-            
-            // If we can't check (CORS), try loading the video and let error handler deal with it
-            // For now, just proceed with loading
-          } catch (error) {
-            // If fetch fails, it might be a 403 or CORS issue
-            // The video error handler will catch it
+        loadTimeoutRef.current = setTimeout(() => {
+          // If still loading after 10 seconds, try opening externally
+          if (isLoading && !isVideoLoaded) {
+            setError('Video is taking too long to load. Opening in external player...');
+            setTimeout(() => {
+              handleExternalOpen();
+            }, 1500);
           }
-        };
-        
-        // Small delay to check access
-        const checkTimeout = setTimeout(() => {
-          checkVideoAccess();
-        }, 500);
-        
-        // Auto-hide controls after 3 seconds
-        const timeout = setTimeout(() => {
-          setShowControls(false);
-        }, 3000);
-        
-        return () => {
-          clearTimeout(timeout);
-          clearTimeout(checkTimeout);
-        };
-      } else {
-        // Auto-hide controls after 3 seconds
-        const timeout = setTimeout(() => {
-          setShowControls(false);
-        }, 3000);
-        
-        return () => clearTimeout(timeout);
+        }, 10000); // 10 second timeout
       }
+      
+      // Auto-hide controls after 3 seconds
+      const timeout = setTimeout(() => {
+        setShowControls(false);
+      }, 3000);
+      
+      return () => {
+        clearTimeout(timeout);
+        if (loadTimeoutRef.current) {
+          clearTimeout(loadTimeoutRef.current);
+        }
+      };
     }
-  }, [isOpen, isBunnyCDN, videoUrl]);
+  }, [isOpen, isBunnyCDN, videoUrl, isLoading, isVideoLoaded, handleExternalOpen]);
 
   const handleMouseMove = () => {
     setShowControls(true);
@@ -168,6 +154,11 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       setDuration(videoRef.current.duration);
       setIsLoading(false);
       setIsVideoLoaded(true);
+      // Clear the load timeout since video loaded successfully
+      if (loadTimeoutRef.current) {
+        clearTimeout(loadTimeoutRef.current);
+        loadTimeoutRef.current = undefined;
+      }
     }
   };
 
@@ -189,51 +180,35 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     setIsPlaying(false);
   };
 
-  const handleVideoError = async (e?: React.SyntheticEvent<HTMLVideoElement, Event>) => {
+  const handleVideoError = (e?: React.SyntheticEvent<HTMLVideoElement, Event>) => {
     setIsLoading(false);
     
-    // Check if this is a 403 Forbidden error (access denied)
-    // This typically happens with BunnyCDN URLs that require external player
+    // Check if this is a BunnyCDN URL that failed to load
+    // BunnyCDN URLs that return 403 or fail to load should open externally
     const video = videoRef.current;
     if (video && video.src) {
-      // For BunnyCDN URLs, if video fails to load, try to open externally
+      // For BunnyCDN URLs, if video fails to load, automatically open externally
+      // This handles 403 Forbidden errors and other access issues
       if (isBunnyCDN && videoUrl) {
-        // Check if URL might be blocked (403) by trying to fetch
-        try {
-          // Try to fetch with a simple request to check access
-          const testUrl = video.src;
-          const response = await fetch(testUrl, { 
-            method: 'HEAD',
-            mode: 'no-cors' // Use no-cors, but we can't read status
-          });
-          
-          // Since we can't read status with no-cors, if video errored and it's BunnyCDN,
-          // assume it might need external player
-          setError('This video requires an external player. Opening in new tab...');
-          setTimeout(() => {
-            handleExternalOpen();
-          }, 1000);
-          return;
-        } catch (fetchError) {
-          // Fetch failed - likely CORS or 403, open externally
-          setError('This video requires an external player. Opening in new tab...');
-          setTimeout(() => {
-            handleExternalOpen();
-          }, 1000);
-          return;
-        }
+        setError('This video requires an external player. Opening in new tab...');
+        // Small delay to show the message, then open externally
+        setTimeout(() => {
+          handleExternalOpen();
+        }, 1500);
+        return;
       }
       
-      // For non-BunnyCDN URLs, check if it's a known external-only URL pattern
+      // Also check for BunnyCDN URLs by pattern (fallback)
       if (videoUrl && (videoUrl.includes('b-cdn.net') || videoUrl.includes('bunnycdn.com'))) {
         setError('This video requires an external player. Opening in new tab...');
         setTimeout(() => {
           handleExternalOpen();
-        }, 1000);
+        }, 1500);
         return;
       }
     }
     
+    // For other errors, show standard error message
     setError('Unable to load video. Please check your internet connection and try again.');
   };
 
@@ -306,7 +281,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     setError('Unable to load video. Please check if the video URL is accessible and supports embedding.');
   };
 
-  const handleExternalOpen = () => {
+  const handleExternalOpen = useCallback(() => {
     if (videoUrl) {
       // For BunnyCDN, use the current quality URL
       const urlToOpen = isBunnyCDN && bunnyCDNInfo 
@@ -326,7 +301,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         link.click();
       }
     }
-  };
+  }, [videoUrl, isBunnyCDN, bunnyCDNInfo, currentQuality]);
 
   // Check if URL is downloadable (not an iframe-only URL)
   const isDownloadableUrl = (url: string): boolean => {
