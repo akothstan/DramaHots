@@ -2,8 +2,10 @@
  * Video utility functions for handling different video sources and formats
  */
 
+import { isBunnyCDNUrl } from './bunnyCDN';
+
 export interface VideoSource {
-  type: 'iframe' | 'youtube' | 'vimeo' | 'direct' | 'other';
+  type: 'iframe' | 'youtube' | 'vimeo' | 'direct' | 'bunnycdn' | 'other';
   originalUrl: string;
   embedUrl: string;
   downloadUrl?: string;
@@ -13,9 +15,20 @@ export interface VideoSource {
 /**
  * Convert various video URLs to embeddable formats
  * Now supports any iframe-embeddable URL (mediadelivery.net, Google Drive, YouTube, Vimeo, etc.)
+ * BunnyCDN URLs are treated as direct video URLs for native HTML5 video playback
  */
 export function convertToEmbedUrl(url: string): VideoSource {
   const trimmedUrl = url.trim();
+  
+  // BunnyCDN URLs - treat as direct video URLs (use native HTML5 video)
+  if (isBunnyCDNUrl(trimmedUrl)) {
+    return {
+      type: 'bunnycdn',
+      originalUrl: trimmedUrl,
+      embedUrl: trimmedUrl,
+      downloadUrl: trimmedUrl
+    };
+  }
   
   // Direct video file URLs (should use <video> tag, not iframe)
   if (isDirectVideoUrl(trimmedUrl)) {

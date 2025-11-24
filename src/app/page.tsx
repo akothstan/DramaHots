@@ -334,7 +334,7 @@ export default function HomePage() {
                 {/* Video thumbnail or image */}
                 {type === 'movies' || type === 'series' ? (
                   <VideoThumbnail
-                    videoUrl={item.videoUrl || ''}
+                    videoUrl={item.videoUrl || item.googleDriveUrl || ''}
                     thumbnailUrl={item.thumbnailUrl}
                     alt={item.title}
                     className="w-full h-full object-cover group-hover:scale-[1.15] transition-transform duration-700 ease-out"

@@ -198,7 +198,7 @@ export default function SeriesPage() {
                   {/* Series Thumbnail - Auto-playing Video Preview */}
                   <div className={`relative ${viewMode === 'list' ? 'w-32 h-20 flex-shrink-0' : 'aspect-video'}`}>
                     <VideoThumbnail
-                      videoUrl={seriesItem.seasons?.[0]?.episodes?.[0]?.videoUrl || seriesItem.seasons?.[0]?.videoUrl || ''}
+                      videoUrl={seriesItem.seasons?.[0]?.episodes?.[0]?.videoUrl || seriesItem.seasons?.[0]?.episodes?.[0]?.googleDriveUrl || seriesItem.seasons?.[0]?.videoUrl || seriesItem.seasons?.[0]?.googleDriveUrl || ''}
                       thumbnailUrl={seriesItem.thumbnailUrl}
                       alt={seriesItem.title}
                       className="w-full h-full object-cover"

@@ -310,6 +310,11 @@ export function isDownloadableUrl(url: string): boolean {
   
   const lowerUrl = url.toLowerCase();
   
+  // BunnyCDN URLs are downloadable (direct MP4 files)
+  if (lowerUrl.includes('b-cdn.net') || lowerUrl.includes('bunnycdn.com')) {
+    return true;
+  }
+  
   // Direct video file URLs are downloadable
   const videoExtensions = ['.mp4', '.webm', '.ogg', '.avi', '.mov', '.wmv', '.flv', '.mkv', '.m3u8'];
   if (videoExtensions.some(ext => lowerUrl.includes(ext))) {
@@ -348,6 +353,19 @@ export function isDownloadableUrl(url: string): boolean {
  */
 export function getBestDownloadUrl(url: string): string | null {
   if (!url) return null;
+  
+  // BunnyCDN URLs - use original quality for download
+  if (url.includes('b-cdn.net') || url.includes('bunnycdn.com')) {
+    // Ensure we use the original quality for downloads
+    const bunnyMatch = url.match(/https?:\/\/vz-([a-zA-Z0-9-]+)\.b-cdn\.net\/([a-zA-Z0-9-]+)\/([a-zA-Z0-9_-]+)/);
+    if (bunnyMatch) {
+      const libraryId = bunnyMatch[1];
+      const videoId = bunnyMatch[2];
+      return `https://vz-${libraryId}.b-cdn.net/${videoId}/original`;
+    }
+    // Return as-is if pattern doesn't match
+    return url;
+  }
   
   // mediadelivery.net - construct direct CDN URL
   const mediaDeliveryMatch = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);

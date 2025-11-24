@@ -13,7 +13,7 @@ import Link from 'next/link';
 import { Loading } from '@/components/ui/Loading';
 import { useRouter } from 'next/navigation';
 import { checkContentAccess } from '@/lib/content';
-import { BunnyNetPlayer } from '@/components/BunnyNetPlayer';
+import { UniversalVideoPlayer } from '@/components/UniversalVideoPlayer';
 
 export default function SeriesDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { t } = useLanguage();
@@ -77,7 +77,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const handleSeasonPlay = (season: Season) => {
-    const videoUrl = season.videoUrl;
+    const videoUrl = season.videoUrl || season.googleDriveUrl;
     if (videoUrl) {
       // Check if user has access to this content
       const accessCheck = checkContentAccess(user, series?.requiredPackages || []);
@@ -95,6 +95,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
         title: season.title,
         description: season.description,
         videoUrl: season.videoUrl,
+        googleDriveUrl: season.googleDriveUrl,
         thumbnailUrl: season.thumbnailUrl || '',
         duration: 0,
         quality: ['HD'],
@@ -250,7 +251,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                   
                   {series.seasons.map((season, seasonIndex) => {
                     const isExpanded = expandedSeasons.has(season.id);
-                    const hasSeasonVideo = season.videoUrl;
+                    const hasSeasonVideo = season.videoUrl || season.googleDriveUrl;
                     const hasEpisodes = season.episodes && season.episodes.length > 0;
                     
                     return (
@@ -424,13 +425,14 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                   </button>
                 </div>
                 <div className="aspect-video">
-                  <BunnyNetPlayer
+                  <UniversalVideoPlayer
                     isOpen={true}
                     onClose={() => setSelectedEpisode(null)}
                     movie={{
                       id: selectedEpisode.id,
                       title: selectedEpisode.title,
                       videoUrl: selectedEpisode.videoUrl,
+                      googleDriveUrl: selectedEpisode.googleDriveUrl,
                       thumbnailUrl: selectedEpisode.thumbnailUrl
                     }}
                   />

@@ -206,7 +206,7 @@ export default function MoviesPage() {
                   {/* Movie Thumbnail - Auto-playing Video Preview */}
                   <div className={`relative ${viewMode === 'list' ? 'w-32 h-20 flex-shrink-0' : 'aspect-video'}`}>
                     <VideoThumbnail
-                      videoUrl={movie.videoUrl || ''}
+                      videoUrl={movie.videoUrl || movie.googleDriveUrl || ''}
                       thumbnailUrl={movie.thumbnailUrl}
                       alt={movie.title}
                       className="w-full h-full object-cover"

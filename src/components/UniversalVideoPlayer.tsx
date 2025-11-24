@@ -10,11 +10,25 @@ import {
   AlertCircle,
   RotateCcw,
   Loader,
-  Download
+  Download,
+  Settings,
+  Play,
+  Pause,
+  Volume2,
+  VolumeX,
+  SkipBack,
+  SkipForward
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { watchHistoryService } from '@/lib/userFeatures';
 import { downloadVideo, isDownloadableUrl as checkDownloadableUrl, getBestDownloadUrl } from '@/lib/videoDownloadUtils';
+import { 
+  isBunnyCDNUrl, 
+  parseBunnyCDNUrl, 
+  getBunnyCDNQualityUrl,
+  BUNNY_CDN_QUALITIES,
+  type BunnyCDNVideoInfo 
+} from '@/lib/bunnyCDN';
 
 interface UniversalVideoPlayerProps {
   isOpen: boolean;
@@ -42,65 +56,51 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   const [isDownloading, setIsDownloading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+  
+  // BunnyCDN specific states
+  const [isBunnyCDN, setIsBunnyCDN] = useState(false);
+  const [bunnyCDNInfo, setBunnyCDNInfo] = useState<BunnyCDNVideoInfo | null>(null);
+  const [currentQuality, setCurrentQuality] = useState('original');
+  const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [isMuted, setIsMuted] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout>();
   const progressUpdateRef = useRef<NodeJS.Timeout>();
 
   // Get video URL - prioritize videoUrl, fallback to googleDriveUrl for backward compatibility
   const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
-
-  /**
-   * Converts Bunny.net Stream URLs to embed format
-   * Supports:
-   * - Direct CDN URLs: https://vz-xxx.b-cdn.net/videoId/original
-   * - Embed URLs: https://iframe.mediadelivery.net/embed/libraryId/videoId
-   */
-  const getBunnyNetEmbedUrl = (url: string): string => {
-    if (!url) return '';
-    
-    // If already an embed URL, return as is
-    if (url.includes('iframe.mediadelivery.net/embed')) {
-      return url;
+  
+  // Check if URL is BunnyCDN
+  useEffect(() => {
+    const bunnyCDN = isBunnyCDNUrl(videoUrl);
+    setIsBunnyCDN(bunnyCDN);
+    if (bunnyCDN) {
+      const info = parseBunnyCDNUrl(videoUrl);
+      setBunnyCDNInfo(info);
+      if (info) {
+        setCurrentQuality(info.currentQuality || 'original');
+      }
     }
+  }, [videoUrl]);
 
-    // Extract video ID from CDN URL pattern: https://vz-xxx.b-cdn.net/videoId/original
-    const cdnPattern = /vz-([a-zA-Z0-9-]+)\.b-cdn\.net\/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i;
-    const cdnMatch = url.match(cdnPattern);
-    
-    if (cdnMatch) {
-      const libraryId = cdnMatch[1];
-      const videoId = cdnMatch[2];
-      return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}`;
-    }
-
-    // Fallback: Try to extract video ID from any URL pattern
-    const videoIdPattern = /([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i;
-    const videoIdMatch = url.match(videoIdPattern);
-    
-    if (videoIdMatch) {
-      const videoId = videoIdMatch[1];
-      const libraryIdMatch = url.match(/vz-([a-zA-Z0-9-]+)/);
-      const libraryId = libraryIdMatch ? libraryIdMatch[1] : 'default';
-      return `https://iframe.mediadelivery.net/embed/${libraryId}/${videoId}`;
-    }
-
-    // If no pattern matches, return original URL
-    return url;
-  };
-
-  // Get embed URL - convert Bunny.net URLs to embed format, otherwise use URL directly
+  // Get embed URL - use any URL directly in iframe (supports all iframe-embeddable URLs)
   const getEmbedUrl = () => {
     if (!videoUrl) return '';
-    
-    // Check if it's a Bunny.net CDN URL and convert it
-    if (videoUrl.includes('b-cdn.net') || videoUrl.includes('mediadelivery.net')) {
-      return getBunnyNetEmbedUrl(videoUrl);
-    }
-    
-    // Use the URL directly for other embeddable URLs
+    // Use the URL directly - iframe can handle any embeddable URL
     return videoUrl;
+  };
+  
+  // Get current video source URL (for BunnyCDN with quality)
+  const getVideoSourceUrl = () => {
+    if (!isBunnyCDN || !bunnyCDNInfo) return videoUrl;
+    return getBunnyCDNQualityUrl(bunnyCDNInfo.baseUrl, currentQuality);
   };
 
   useEffect(() => {
@@ -126,6 +126,85 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     controlsTimeoutRef.current = setTimeout(() => {
       setShowControls(false);
     }, 3000);
+  };
+
+  // Video element event handlers (for BunnyCDN)
+  const handleVideoLoadedMetadata = () => {
+    if (videoRef.current) {
+      setDuration(videoRef.current.duration);
+      setIsLoading(false);
+      setIsVideoLoaded(true);
+    }
+  };
+
+  const handleVideoTimeUpdate = () => {
+    if (videoRef.current) {
+      setCurrentTime(videoRef.current.currentTime);
+    }
+  };
+
+  const handleVideoPlay = () => {
+    setIsPlaying(true);
+  };
+
+  const handleVideoPause = () => {
+    setIsPlaying(false);
+  };
+
+  const handleVideoEnded = () => {
+    setIsPlaying(false);
+  };
+
+  const handleVideoError = () => {
+    setIsLoading(false);
+    setError('Unable to load video. Please check your internet connection and try again.');
+  };
+
+  const togglePlayPause = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+      } else {
+        videoRef.current.play();
+      }
+    }
+  };
+
+  const handleSeek = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (videoRef.current) {
+      const newTime = parseFloat(e.target.value);
+      videoRef.current.currentTime = newTime;
+      setCurrentTime(newTime);
+    }
+  };
+
+  const handleVolumeChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (videoRef.current) {
+      const newVolume = parseFloat(e.target.value);
+      videoRef.current.volume = newVolume;
+      setVolume(newVolume);
+      setIsMuted(newVolume === 0);
+    }
+  };
+
+  const toggleMute = () => {
+    if (videoRef.current) {
+      videoRef.current.muted = !isMuted;
+      setIsMuted(!isMuted);
+    }
+  };
+
+  const skipTime = (seconds: number) => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seconds));
+    }
+  };
+
+  const handleQualityChange = (quality: string) => {
+    setCurrentQuality(quality);
+    setShowQualityMenu(false);
+    setIsLoading(true);
+    // Video source will update automatically via getVideoSourceUrl()
   };
 
   const handleIframeLoad = () => {
@@ -297,13 +376,22 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     if (!user || !watchStartTime) return;
 
     try {
-      // For iframe videos, we can't get exact progress, so we estimate based on time watched
-      const now = new Date();
-      const watchedSeconds = (now.getTime() - watchStartTime.getTime()) / 1000;
+      let progress = 0;
+      let watchedSeconds = 0;
+      let videoDuration = 0;
 
-      // Estimate progress (assuming average movie is 2 hours)
-      const estimatedDuration = 7200; // 2 hours in seconds
-      const progress = Math.min((watchedSeconds / estimatedDuration) * 100, 95); // Cap at 95% for estimation
+      // For BunnyCDN videos, use actual video progress
+      if (isBunnyCDN && videoRef.current) {
+        watchedSeconds = videoRef.current.currentTime;
+        videoDuration = videoRef.current.duration || 7200;
+        progress = videoDuration > 0 ? (watchedSeconds / videoDuration) * 100 : 0;
+      } else {
+        // For iframe videos, estimate based on time watched
+        const now = new Date();
+        watchedSeconds = (now.getTime() - watchStartTime.getTime()) / 1000;
+        videoDuration = 7200; // 2 hours default
+        progress = Math.min((watchedSeconds / videoDuration) * 100, 95);
+      }
 
       // Update more frequently for better tracking (every 1% or minimum 30 seconds)
       if (progress > lastProgressUpdate + 1 || watchedSeconds >= 30) {
@@ -311,7 +399,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
           userId: user.phoneNumber,
           movieId: movie.id,
           progress: progress,
-          duration: estimatedDuration,
+          duration: videoDuration,
           completed: progress >= 90, // Consider 90%+ as completed
           lastPosition: watchedSeconds
         };
@@ -346,6 +434,37 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     }
   };
 
+  // Video element event listeners (for BunnyCDN)
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || !isBunnyCDN) return;
+
+    video.addEventListener('loadedmetadata', handleVideoLoadedMetadata);
+    video.addEventListener('timeupdate', handleVideoTimeUpdate);
+    video.addEventListener('play', handleVideoPlay);
+    video.addEventListener('pause', handleVideoPause);
+    video.addEventListener('ended', handleVideoEnded);
+    video.addEventListener('error', handleVideoError);
+
+    return () => {
+      video.removeEventListener('loadedmetadata', handleVideoLoadedMetadata);
+      video.removeEventListener('timeupdate', handleVideoTimeUpdate);
+      video.removeEventListener('play', handleVideoPlay);
+      video.removeEventListener('pause', handleVideoPause);
+      video.removeEventListener('ended', handleVideoEnded);
+      video.removeEventListener('error', handleVideoError);
+    };
+  }, [isBunnyCDN, currentQuality]);
+
+  // Update video source when quality changes
+  useEffect(() => {
+    if (videoRef.current && isBunnyCDN && bunnyCDNInfo) {
+      const newUrl = getBunnyCDNQualityUrl(bunnyCDNInfo.baseUrl, currentQuality);
+      videoRef.current.src = newUrl;
+      videoRef.current.load();
+    }
+  }, [currentQuality, isBunnyCDN, bunnyCDNInfo]);
+
   // Start tracking when video loads
   useEffect(() => {
     if (!isLoading && !error && isOpen && isVideoLoaded) {
@@ -357,7 +476,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     };
   }, [isLoading, error, isOpen, isVideoLoaded, user]);
 
-  // Keyboard shortcuts for iframe player
+  // Keyboard shortcuts
   useEffect(() => {
     if (!isOpen) return;
 
@@ -367,11 +486,12 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         return;
       }
 
-      // Space bar - play/pause (works with iframe player when focused)
+      // Space bar - play/pause
       if (e.code === 'Space') {
         e.preventDefault();
-        // Focus iframe to allow video player controls
-        if (iframeRef.current) {
+        if (isBunnyCDN && videoRef.current) {
+          togglePlayPause();
+        } else if (iframeRef.current) {
           try {
             iframeRef.current.focus();
           } catch (e) {
@@ -380,13 +500,17 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         }
       }
       
-      // Arrow keys for seeking (when iframe is focused)
+      // Arrow keys for seeking
       if (e.code === 'ArrowLeft') {
-        // -10 seconds
         e.preventDefault();
+        if (isBunnyCDN) {
+          skipTime(-10);
+        }
       } else if (e.code === 'ArrowRight') {
-        // +10 seconds
         e.preventDefault();
+        if (isBunnyCDN) {
+          skipTime(10);
+        }
       }
       
       // F key for fullscreen
@@ -395,15 +519,18 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         toggleFullscreen();
       }
       
-      // M key for mute (when iframe is focused)
+      // M key for mute
       if (e.code === 'KeyM') {
         e.preventDefault();
+        if (isBunnyCDN) {
+          toggleMute();
+        }
       }
     };
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [isOpen]);
+  }, [isOpen, isBunnyCDN]);
 
   // Fullscreen change handler
   useEffect(() => {
@@ -415,6 +542,21 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     return () => document.removeEventListener('fullscreenchange', handleFullscreenChange);
   }, []);
 
+  // Close quality menu when clicking outside
+  useEffect(() => {
+    if (!showQualityMenu) return;
+
+    const handleClickOutside = (e: MouseEvent) => {
+      const target = e.target as HTMLElement;
+      if (!target.closest('.quality-menu-container')) {
+        setShowQualityMenu(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [showQualityMenu]);
+
   // Cleanup on unmount
   useEffect(() => {
     return () => {
@@ -424,12 +566,25 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     };
   }, []);
 
+  const formatTime = (time: number): string => {
+    const hours = Math.floor(time / 3600);
+    const minutes = Math.floor((time % 3600) / 60);
+    const seconds = Math.floor(time % 60);
+
+    if (hours > 0) {
+      return `${hours}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+    }
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  };
+
   const handleRetry = () => {
     setError(null);
     setIsLoading(true);
     setIsVideoLoaded(false);
-    // Reload iframe
-    if (iframeRef.current) {
+    // Reload video or iframe
+    if (isBunnyCDN && videoRef.current) {
+      videoRef.current.load();
+    } else if (iframeRef.current) {
       iframeRef.current.src = iframeRef.current.src;
     }
   };
@@ -557,24 +712,36 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
             </div>
           )}
 
-          {/* Video Content - Iframe Embed */}
+          {/* Video Content - Native HTML5 Video for BunnyCDN, Iframe for others */}
           {!error && (
             <div className="relative w-full h-full">
-              <iframe
-                ref={iframeRef}
-                src={getEmbedUrl()}
-                className="w-full h-full"
-                frameBorder="0"
-                allowFullScreen
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                onLoad={handleIframeLoad}
-                onError={handleIframeError}
-                title={movie.title}
-                style={{
-                  touchAction: 'manipulation',
-                  WebkitTouchCallout: 'none',
-                }}
-              />
+              {isBunnyCDN ? (
+                <video
+                  ref={videoRef}
+                  src={getVideoSourceUrl()}
+                  className="w-full h-full"
+                  playsInline
+                  preload="metadata"
+                  onClick={togglePlayPause}
+                  onDoubleClick={toggleFullscreen}
+                />
+              ) : (
+                <iframe
+                  ref={iframeRef}
+                  src={getEmbedUrl()}
+                  className="w-full h-full"
+                  frameBorder="0"
+                  allowFullScreen
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                  onLoad={handleIframeLoad}
+                  onError={handleIframeError}
+                  title={movie.title}
+                  style={{
+                    touchAction: 'manipulation',
+                    WebkitTouchCallout: 'none',
+                  }}
+                />
+              )}
             </div>
           )}
 
@@ -617,65 +784,172 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
 
                 {/* Bottom Controls */}
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4 pointer-events-auto">
+                  {/* Progress Bar - Only for BunnyCDN */}
+                  {isBunnyCDN && duration > 0 && (
+                    <div className="mb-3">
+                      <input
+                        type="range"
+                        min="0"
+                        max={duration || 0}
+                        value={currentTime}
+                        onChange={handleSeek}
+                        className="w-full h-1.5 bg-white/20 rounded-lg appearance-none cursor-pointer"
+                        style={{
+                          background: `linear-gradient(to right, #3b82f6 0%, #3b82f6 ${(currentTime / duration) * 100}%, rgba(255,255,255,0.2) ${(currentTime / duration) * 100}%, rgba(255,255,255,0.2) 100%)`
+                        }}
+                      />
+                      <div className="flex justify-between text-xs text-gray-400 mt-1">
+                        <span>{formatTime(currentTime)}</span>
+                        <span>{formatTime(duration)}</span>
+                      </div>
+                    </div>
+                  )}
+                  
                   <div className="flex items-center justify-between gap-2 sm:gap-4">
                     <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
-                      {/* Download Button - Stunning Design */}
-                      {!isIframeOnlyUrl(videoUrl) ? (
-                      <motion.button
-                        onClick={handleDownload}
-                        disabled={isDownloading}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.95 }}
-                        className="relative group"
-                        title="Download Video"
-                      >
-                        <div className={`
-                          relative p-2.5 sm:p-3 rounded-lg
-                          bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700
-                          shadow-lg shadow-primary-500/50
-                          backdrop-blur-sm
-                          transition-all duration-300
-                          ${isDownloading 
-                            ? 'animate-pulse cursor-wait' 
-                            : 'hover:shadow-xl hover:shadow-primary-500/70 hover:from-primary-400 hover:via-primary-500 hover:to-primary-600'
-                          }
-                          disabled:opacity-50 disabled:cursor-not-allowed
-                          touch-manipulation
-                        `}>
-                          {/* Shine effect */}
-                          <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer transition-opacity duration-500" />
+                      {/* Play/Pause - Only for BunnyCDN */}
+                      {isBunnyCDN && (
+                        <button
+                          onClick={togglePlayPause}
+                          className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                          title="Play/Pause"
+                        >
+                          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
+                        </button>
+                      )}
+                      
+                      {/* Skip Buttons - Only for BunnyCDN */}
+                      {isBunnyCDN && (
+                        <>
+                          <button
+                            onClick={() => skipTime(-10)}
+                            className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                            title="Rewind 10s"
+                          >
+                            <SkipBack className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => skipTime(10)}
+                            className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                            title="Forward 10s"
+                          >
+                            <SkipForward className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                      
+                      {/* Volume Control - Only for BunnyCDN */}
+                      {isBunnyCDN && (
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={toggleMute}
+                            className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                            title="Mute/Unmute"
+                          >
+                            {isMuted || volume === 0 ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                          </button>
+                          <input
+                            type="range"
+                            min="0"
+                            max="1"
+                            step="0.1"
+                            value={isMuted ? 0 : volume}
+                            onChange={handleVolumeChange}
+                            className="w-20 h-1 bg-white/20 rounded-lg appearance-none cursor-pointer hidden sm:block"
+                          />
+                        </div>
+                      )}
+                      
+                      {/* Quality Selector - Only for BunnyCDN */}
+                      {isBunnyCDN && bunnyCDNInfo && (
+                        <div className="relative quality-menu-container">
+                          <button
+                            onClick={() => setShowQualityMenu(!showQualityMenu)}
+                            className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation flex items-center gap-1"
+                            title="Quality Settings"
+                          >
+                            <Settings className="w-4 h-4" />
+                            <span className="text-xs hidden sm:inline">
+                              {BUNNY_CDN_QUALITIES.find(q => q.value === currentQuality)?.label || currentQuality}
+                            </span>
+                          </button>
                           
-                          {/* Icon */}
-                          <div className="relative z-10 text-white">
-                        {isDownloading ? (
-                          <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-                        ) : (
-                              <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-[-2px]" />
-                            )}
-                          </div>
-                          
-                          {/* Ripple effect on click */}
-                          {isDownloading && (
+                          {showQualityMenu && (
                             <motion.div
-                              className="absolute inset-0 rounded-lg bg-white/30"
-                              initial={{ scale: 0, opacity: 0.8 }}
-                              animate={{ scale: 1.5, opacity: 0 }}
-                              transition={{ duration: 1, repeat: Infinity }}
-                            />
+                              initial={{ opacity: 0, y: 10 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              className="absolute bottom-full right-0 mb-2 bg-black/90 rounded-lg p-2 min-w-32 z-20"
+                            >
+                              {BUNNY_CDN_QUALITIES.map((quality) => (
+                                <button
+                                  key={quality.value}
+                                  onClick={() => handleQualityChange(quality.value)}
+                                  className={`block w-full text-left px-3 py-2 rounded text-sm transition-colors ${
+                                    currentQuality === quality.value
+                                      ? 'text-primary-400 bg-primary-500/20'
+                                      : 'text-white hover:text-primary-400'
+                                  }`}
+                                >
+                                  {quality.label}
+                                </button>
+                              ))}
+                            </motion.div>
                           )}
                         </div>
-                      </motion.button>
+                      )}
+                      
+                      {/* Download Button */}
+                      {!isIframeOnlyUrl(videoUrl) ? (
+                        <motion.button
+                          onClick={handleDownload}
+                          disabled={isDownloading}
+                          whileHover={{ scale: 1.1 }}
+                          whileTap={{ scale: 0.95 }}
+                          className="relative group"
+                          title="Download Video"
+                        >
+                          <div className={`
+                            relative p-2.5 sm:p-3 rounded-lg
+                            bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700
+                            shadow-lg shadow-primary-500/50
+                            backdrop-blur-sm
+                            transition-all duration-300
+                            ${isDownloading 
+                              ? 'animate-pulse cursor-wait' 
+                              : 'hover:shadow-xl hover:shadow-primary-500/70 hover:from-primary-400 hover:via-primary-500 hover:to-primary-600'
+                            }
+                            disabled:opacity-50 disabled:cursor-not-allowed
+                            touch-manipulation
+                          `}>
+                            <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer transition-opacity duration-500" />
+                            <div className="relative z-10 text-white">
+                              {isDownloading ? (
+                                <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
+                              ) : (
+                                <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-[-2px]" />
+                              )}
+                            </div>
+                            {isDownloading && (
+                              <motion.div
+                                className="absolute inset-0 rounded-lg bg-white/30"
+                                initial={{ scale: 0, opacity: 0.8 }}
+                                animate={{ scale: 1.5, opacity: 0 }}
+                                transition={{ duration: 1, repeat: Infinity }}
+                              />
+                            )}
+                          </div>
+                        </motion.button>
                       ) : (
                         <button
                           disabled
                           className="relative p-2.5 sm:p-3 rounded-lg bg-gray-700/50 text-gray-400 cursor-not-allowed touch-manipulation opacity-60"
-                          title="Download not available for this video type. Please use the video player controls or open in a new tab."
+                          title="Download not available for this video type"
                         >
                           <Download className="w-4 h-4 sm:w-5 sm:h-5" />
                         </button>
-                        )}
+                      )}
 
-                      {/* Keyboard Shortcuts Hint - Mobile */}
+                      {/* Keyboard Shortcuts Hint */}
                       <div className="text-xs text-gray-400 hidden sm:block">
                         <span className="hidden md:inline">Click video for controls • </span>
                         <span>Space: Play/Pause • F: Fullscreen</span>

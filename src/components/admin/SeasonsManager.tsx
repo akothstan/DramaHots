@@ -44,6 +44,7 @@ interface SeasonFormData {
   title: string;
   description: string;
   videoUrl?: string;
+  googleDriveUrl?: string; // Keep for backward compatibility
   thumbnailUrl: string;
 }
 
@@ -52,6 +53,7 @@ interface EpisodeFormData {
   title: string;
   description: string;
   videoUrl?: string;
+  googleDriveUrl?: string; // Keep for backward compatibility
   thumbnailUrl: string;
   duration: number;
   quality: VideoQuality[];
@@ -79,6 +81,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
     title: '',
     description: '',
     videoUrl: '',
+    googleDriveUrl: '',
     thumbnailUrl: ''
   });
   
@@ -87,6 +90,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
     title: '',
     description: '',
     videoUrl: '',
+    googleDriveUrl: '',
     thumbnailUrl: '',
     duration: 0,
     quality: ['HD']
@@ -154,6 +158,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       title: '',
       description: '',
       videoUrl: '',
+      googleDriveUrl: '',
       thumbnailUrl: ''
     });
     setShowSeasonForm(true);
@@ -165,7 +170,8 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       seasonNumber: season.seasonNumber,
       title: season.title,
       description: season.description,
-      videoUrl: season.videoUrl || '',
+      videoUrl: season.videoUrl || season.googleDriveUrl || '',
+      googleDriveUrl: season.googleDriveUrl || '',
       thumbnailUrl: season.thumbnailUrl || ''
     });
     setShowSeasonForm(true);
@@ -214,7 +220,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       if (result.success) {
         setShowSeasonForm(false);
         setEditingSeason(null);
-        setSeasonForm({ seasonNumber: 1, title: '', description: '', videoUrl: '', thumbnailUrl: '' });
+        setSeasonForm({ seasonNumber: 1, title: '', description: '', videoUrl: '', googleDriveUrl: '', thumbnailUrl: '' });
       } else {
         setError(result.error || 'Failed to save season');
       }
@@ -233,7 +239,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       episodeNumber: (episodes[seasonId]?.length || 0) + 1,
       title: '',
       description: '',
-      videoUrl: '',
+      googleDriveUrl: '',
       thumbnailUrl: '',
       duration: 0,
       quality: ['HD']
@@ -248,7 +254,8 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
       episodeNumber: episode.episodeNumber,
       title: episode.title,
       description: episode.description,
-      videoUrl: episode.videoUrl || '',
+      videoUrl: episode.videoUrl || episode.googleDriveUrl || '',
+      googleDriveUrl: episode.googleDriveUrl || '',
       thumbnailUrl: episode.thumbnailUrl,
       duration: episode.duration,
       quality: episode.quality
@@ -291,7 +298,8 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
         episodeNumber: episodeForm.episodeNumber,
         title: episodeForm.title,
         description: episodeForm.description,
-        videoUrl: episodeForm.videoUrl,
+        videoUrl: episodeForm.videoUrl || episodeForm.googleDriveUrl,
+        googleDriveUrl: episodeForm.googleDriveUrl,
         thumbnailUrl: episodeForm.thumbnailUrl,
         duration: episodeForm.duration,
         quality: episodeForm.quality as VideoQuality[],
@@ -316,6 +324,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
           title: '',
           description: '',
           videoUrl: '',
+          googleDriveUrl: '',
           thumbnailUrl: '',
           duration: 0,
           quality: ['HD']
@@ -592,13 +601,13 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                     <label className="form-label">Video URL</label>
                     <input
                       type="url"
-                      value={seasonForm.videoUrl || ''}
-                      onChange={(e) => setSeasonForm(prev => ({ ...prev, videoUrl: e.target.value }))}
+                      value={seasonForm.videoUrl || seasonForm.googleDriveUrl || ''}
+                      onChange={(e) => setSeasonForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }))}
                       className="form-input"
-                      placeholder="https://vz-xxx.b-cdn.net/videoId/original or https://iframe.mediadelivery.net/embed/libraryId/videoId"
+                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
                     />
                     <p className="text-xs text-dark-400 mt-1">
-                      Bunny.net Stream URL. Download is available in the player menu.
+                      Supports any iframe-embeddable video URL
                     </p>
                   </div>
                   <div>
@@ -685,13 +694,13 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                     <label className="form-label">Video URL</label>
                     <input
                       type="url"
-                      value={episodeForm.videoUrl || ''}
-                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, videoUrl: e.target.value }))}
+                      value={episodeForm.videoUrl || episodeForm.googleDriveUrl || ''}
+                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }))}
                       className="form-input"
-                      placeholder="https://vz-xxx.b-cdn.net/videoId/original or https://iframe.mediadelivery.net/embed/libraryId/videoId"
+                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
                     />
                     <p className="text-xs text-dark-400 mt-1">
-                      Bunny.net Stream URL. Download is available in the player menu.
+                      Supports any iframe-embeddable video URL
                     </p>
                   </div>
                   <div>
