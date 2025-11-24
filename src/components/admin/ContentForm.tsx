@@ -413,7 +413,7 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="form-label">Video URL *</label>
+                    <label className="form-label">Video URL (Bunny.net Stream) *</label>
                     <input
                       type="url"
                       value={formData.videoUrl || formData.googleDriveUrl || ''}
@@ -425,12 +425,25 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
                         }
                       }}
                       className={`form-input ${errors.videoUrl ? 'border-red-500' : ''}`}
-                      placeholder="https://iframe.mediadelivery.net/play/... or any video URL"
+                      placeholder="https://iframe.mediadelivery.net/play/LIBRARY_ID/VIDEO_ID"
                     />
                     {errors.videoUrl && <p className="text-red-400 text-sm mt-1">{errors.videoUrl}</p>}
-                    <p className="text-xs text-dark-400 mt-1">
-                      Supports any iframe-embeddable video URL (mediadelivery.net, Google Drive, YouTube, etc.)
-                    </p>
+                    
+                    {/* Bunny.net Stream Help Text */}
+                    <div className="mt-2 p-3 bg-blue-900/20 border border-blue-700/30 rounded-lg">
+                      <p className="text-xs text-blue-300 mb-2">
+                        <strong>🎬 Recommended: Use Bunny.net Stream</strong>
+                      </p>
+                      <ul className="text-xs text-blue-200/80 space-y-1 ml-4 list-disc">
+                        <li>Bunny.net Stream provides a professional player with built-in download functionality</li>
+                        <li>Format: <code className="bg-dark-800 px-1 rounded">https://iframe.mediadelivery.net/play/LIBRARY_ID/VIDEO_ID</code></li>
+                        <li>The player includes download option in the three-dot menu (⋮)</li>
+                        <li>No separate download button needed - it's built into the player</li>
+                      </ul>
+                      <p className="text-xs text-blue-200/60 mt-2">
+                        <strong>Note:</strong> Google Drive links are deprecated. Please use Bunny.net Stream URLs for new content.
+                      </p>
+                    </div>
                   </div>
 
                   <div>

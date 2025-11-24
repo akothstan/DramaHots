@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/Button';
 import { Loading } from '@/components/ui/Loading';
 import { UserBackButton } from '@/components/ui/BackButton';
 import { GoogleDriveEmbedPlayer } from './GoogleDriveEmbedPlayer';
+import { isBunnyNetStreamUrl } from '@/lib/videoUtils';
 import { useRouter } from 'next/navigation';
 import { VideoThumbnail } from './VideoThumbnail';
 
@@ -352,58 +353,7 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
             {hasAccess ? 'Play Movie' : 'Subscribe to Play'}
           </Button>
           
-          {hasAccess && (
-            <motion.div
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className="flex-1"
-            >
-            <Button
-              onClick={handleDownload}
-              disabled={isDownloading}
-              variant="outline"
-                className={`
-                  w-full relative overflow-hidden
-                  bg-gradient-to-r from-primary-500 via-primary-600 to-primary-700
-                  border-primary-500/50
-                  text-white
-                  shadow-lg shadow-primary-500/50
-                  hover:shadow-xl hover:shadow-primary-500/70
-                  hover:from-primary-400 hover:via-primary-500 hover:to-primary-600
-                  disabled:opacity-50 disabled:cursor-not-allowed
-                  transition-all duration-300
-                  ${isDownloading ? 'animate-pulse' : ''}
-                `}
-              >
-                <div className="relative z-10 flex items-center justify-center">
-              {isDownloading ? (
-                    <>
-                      <div className="w-4 h-4 mr-2 animate-spin border-2 border-white border-t-transparent rounded-full" />
-                      <span>Downloading...</span>
-                    </>
-              ) : (
-                    <>
-                      <Download className="w-4 h-4 mr-2 transition-transform hover:translate-y-[-2px]" />
-                      <span>Download</span>
-                    </>
-                  )}
-                </div>
-                {/* Shine effect */}
-                {!isDownloading && (
-                  <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 hover:opacity-100 hover:animate-shimmer transition-opacity duration-500" />
-                )}
-                {/* Ripple effect when downloading */}
-                {isDownloading && (
-                  <motion.div
-                    className="absolute inset-0 bg-white/20"
-                    initial={{ scale: 0, opacity: 0.8 }}
-                    animate={{ scale: 1.5, opacity: 0 }}
-                    transition={{ duration: 1, repeat: Infinity }}
-                  />
-                )}
-            </Button>
-            </motion.div>
-          )}
+          {/* Download button removed - Bunny.net Stream player has built-in download via three-dot menu */}
           
           <Button
             onClick={handleShare}
