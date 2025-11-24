@@ -42,7 +42,7 @@ export function convertToEmbedUrl(url: string): VideoSource {
     return handleGoogleDriveUrl(trimmedUrl);
   }
   
-  // mediadelivery.net URLs - try to extract video info for potential download
+  // mediadelivery.net URLs - use iframe format for streaming
   if (trimmedUrl.includes('mediadelivery.net') || trimmedUrl.includes('iframe.mediadelivery.net')) {
     return handleMediaDeliveryUrl(trimmedUrl);
   }
@@ -57,25 +57,34 @@ export function convertToEmbedUrl(url: string): VideoSource {
 
 /**
  * Handle mediadelivery.net (Bunny.net) URLs
+ * Stream format: https://iframe.mediadelivery.net/play/{libraryId}/{videoId}
+ * Download format: https://vz-{libraryId}.b-cdn.net/{videoId}/original
  */
 function handleMediaDeliveryUrl(url: string): VideoSource {
   try {
     // Extract library ID and video ID from URL
     // Format: https://iframe.mediadelivery.net/play/LIBRARY_ID/VIDEO_ID
-    const match = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+    let match = url.match(/iframe\.mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+    if (!match) {
+      // Also try without iframe prefix
+      match = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+    }
+    
     if (match) {
       const libraryId = match[1];
       const videoId = match[2];
       
-      // Try to construct direct video URL (Bunny.net CDN format)
-      // Note: This may not always work depending on Bunny.net configuration
-      const directVideoUrl = `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`;
+      // Ensure URL uses iframe.mediadelivery.net format for streaming
+      const embedUrl = `https://iframe.mediadelivery.net/play/${libraryId}/${videoId}`;
+      
+      // Construct download URL using /original for best quality
+      const downloadUrl = `https://vz-${libraryId}.b-cdn.net/${videoId}/original`;
       
       return {
         type: 'iframe',
         originalUrl: url,
-        embedUrl: url,
-        downloadUrl: directVideoUrl // Attempt direct download URL
+        embedUrl: embedUrl,
+        downloadUrl: downloadUrl
       };
     }
     

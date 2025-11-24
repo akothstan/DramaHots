@@ -322,7 +322,7 @@ export function isDownloadableUrl(url: string): boolean {
   }
   
   // mediadelivery.net URLs can be downloaded
-  if (lowerUrl.includes('mediadelivery.net')) {
+  if (lowerUrl.includes('mediadelivery.net') || lowerUrl.includes('iframe.mediadelivery.net')) {
     return true;
   }
   
@@ -349,13 +349,24 @@ export function isDownloadableUrl(url: string): boolean {
 export function getBestDownloadUrl(url: string): string | null {
   if (!url) return null;
   
-  // mediadelivery.net - construct direct CDN URL
+  // mediadelivery.net - extract video ID and construct download URL
+  // Stream format: https://iframe.mediadelivery.net/play/{libraryId}/{videoId}
+  // Download format: https://vz-{libraryId}.b-cdn.net/{videoId}/original
   const mediaDeliveryMatch = url.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
   if (mediaDeliveryMatch) {
     const libraryId = mediaDeliveryMatch[1];
     const videoId = mediaDeliveryMatch[2];
-    // Try 720p first, fallback to other qualities
-    return `https://vz-${libraryId}.b-cdn.net/${videoId}/play_720p.mp4`;
+    // Use /original for best quality download
+    return `https://vz-${libraryId}.b-cdn.net/${videoId}/original`;
+  }
+  
+  // Also handle iframe.mediadelivery.net format
+  const iframeMediaDeliveryMatch = url.match(/iframe\.mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+  if (iframeMediaDeliveryMatch) {
+    const libraryId = iframeMediaDeliveryMatch[1];
+    const videoId = iframeMediaDeliveryMatch[2];
+    // Use /original for best quality download
+    return `https://vz-${libraryId}.b-cdn.net/${videoId}/original`;
   }
   
   // For other URLs, return as-is

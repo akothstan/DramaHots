@@ -10,7 +10,8 @@ import {
   Loader,
   Download,
   Maximize,
-  Minimize
+  Minimize,
+  MoreVertical
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
 import { watchHistoryService } from '@/lib/userFeatures';
@@ -41,20 +42,47 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
   const [lastProgressUpdate, setLastProgressUpdate] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout>();
   const progressUpdateRef = useRef<NodeJS.Timeout>();
+  const menuRef = useRef<HTMLDivElement>(null);
 
   // Get video URL - prioritize videoUrl, fallback to googleDriveUrl for backward compatibility
   const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
 
-  // Get embed URL - use any URL directly in iframe (supports all iframe-embeddable URLs)
+  // Get embed URL - ensure mediadelivery.net URLs use iframe format
   const getEmbedUrl = () => {
     if (!videoUrl) return '';
+    
+    // Ensure mediadelivery.net URLs use iframe.mediadelivery.net format
+    if (videoUrl.includes('mediadelivery.net')) {
+      const match = videoUrl.match(/mediadelivery\.net\/play\/(\d+)\/([a-zA-Z0-9-]+)/);
+      if (match) {
+        const libraryId = match[1];
+        const videoId = match[2];
+        return `https://iframe.mediadelivery.net/play/${libraryId}/${videoId}`;
+      }
+    }
+    
     // Use the URL directly - iframe can handle any embeddable URL
     return videoUrl;
   };
+
+  // Close menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
+        setShowMenu(false);
+      }
+    };
+
+    if (showMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }
+  }, [showMenu]);
 
   useEffect(() => {
     if (isOpen) {
@@ -405,51 +433,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
                 <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-2 sm:p-4 pointer-events-auto">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2 sm:gap-4">
-                      {/* Download Button - Stunning Design */}
-                      <motion.button
-                        onClick={handleDownload}
-                        disabled={isDownloading}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.95 }}
-                        className="relative group"
-                        title="Download Video"
-                      >
-                        <div className={`
-                          relative p-2.5 sm:p-3 rounded-lg
-                          bg-gradient-to-br from-primary-500 via-primary-600 to-primary-700
-                          shadow-lg shadow-primary-500/50
-                          backdrop-blur-sm
-                          transition-all duration-300
-                          ${isDownloading 
-                            ? 'animate-pulse cursor-wait' 
-                            : 'hover:shadow-xl hover:shadow-primary-500/70 hover:from-primary-400 hover:via-primary-500 hover:to-primary-600'
-                          }
-                          disabled:opacity-50 disabled:cursor-not-allowed
-                          touch-manipulation
-                        `}>
-                          {/* Shine effect */}
-                          <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer transition-opacity duration-500" />
-                          
-                          {/* Icon */}
-                          <div className="relative z-10 text-white">
-                            {isDownloading ? (
-                              <Loader className="w-4 h-4 sm:w-5 sm:h-5 animate-spin" />
-                            ) : (
-                              <Download className="w-4 h-4 sm:w-5 sm:h-5 transition-transform group-hover:translate-y-[-2px]" />
-                            )}
-                          </div>
-                          
-                          {/* Ripple effect on click */}
-                          {isDownloading && (
-                            <motion.div
-                              className="absolute inset-0 rounded-lg bg-white/30"
-                              initial={{ scale: 0, opacity: 0.8 }}
-                              animate={{ scale: 1.5, opacity: 0 }}
-                              transition={{ duration: 1, repeat: Infinity }}
-                            />
-                          )}
-                        </div>
-                      </motion.button>
+                      {/* Empty space for alignment */}
                     </div>
 
                     <div className="flex items-center gap-2 sm:gap-4">
@@ -470,6 +454,55 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
                       >
                         {isFullscreen ? <Minimize className="w-4 h-4 sm:w-5 sm:h-5" /> : <Maximize className="w-4 h-4 sm:w-5 sm:h-5" />}
                       </button>
+
+                      {/* Menu Button (Three Dots) */}
+                      <div className="relative" ref={menuRef}>
+                        <button
+                          onClick={() => setShowMenu(!showMenu)}
+                          className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
+                          title="More Options"
+                        >
+                          <MoreVertical className="w-4 h-4 sm:w-5 sm:h-5" />
+                        </button>
+
+                        {/* Menu Dropdown */}
+                        <AnimatePresence>
+                          {showMenu && (
+                            <motion.div
+                              initial={{ opacity: 0, scale: 0.95, y: -10 }}
+                              animate={{ opacity: 1, scale: 1, y: 0 }}
+                              exit={{ opacity: 0, scale: 0.95, y: -10 }}
+                              className="absolute bottom-full right-0 mb-2 bg-black/95 backdrop-blur-sm rounded-lg shadow-xl border border-white/10 min-w-[180px] overflow-hidden z-50"
+                            >
+                              {/* Download Option */}
+                              {!isIframeOnlyUrl(videoUrl) ? (
+                                <button
+                                  onClick={() => {
+                                    setShowMenu(false);
+                                    handleDownload();
+                                  }}
+                                  disabled={isDownloading}
+                                  className="w-full px-4 py-3 text-left text-white hover:bg-white/10 transition-colors flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
+                                >
+                                  {isDownloading ? (
+                                    <Loader className="w-4 h-4 animate-spin" />
+                                  ) : (
+                                    <Download className="w-4 h-4" />
+                                  )}
+                                  <span className="text-sm font-medium">
+                                    {isDownloading ? 'Downloading...' : 'Download'}
+                                  </span>
+                                </button>
+                              ) : (
+                                <div className="w-full px-4 py-3 text-left text-gray-400 flex items-center gap-3 cursor-not-allowed">
+                                  <Download className="w-4 h-4" />
+                                  <span className="text-sm">Download unavailable</span>
+                                </div>
+                              )}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
                     </div>
                   </div>
                 </div>
