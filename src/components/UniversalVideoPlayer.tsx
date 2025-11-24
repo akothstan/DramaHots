@@ -231,7 +231,23 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
 
   const handleExternalOpen = () => {
     if (videoUrl) {
-      window.open(videoUrl, '_blank');
+      // For BunnyCDN, use the current quality URL
+      const urlToOpen = isBunnyCDN && bunnyCDNInfo 
+        ? getBunnyCDNQualityUrl(bunnyCDNInfo.baseUrl, currentQuality)
+        : videoUrl;
+      
+      // Open in new tab with proper attributes
+      const newWindow = window.open(urlToOpen, '_blank', 'noopener,noreferrer');
+      
+      // Fallback if popup blocked
+      if (!newWindow || newWindow.closed || typeof newWindow.closed === 'undefined') {
+        // Try alternative method
+        const link = document.createElement('a');
+        link.href = urlToOpen;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.click();
+      }
     }
   };
 
@@ -705,7 +721,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                     className="px-6 py-3 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors flex items-center justify-center"
                   >
                     <ExternalLink className="w-4 h-4 mr-2" />
-                    Open Video
+                    Open in New Tab
                   </button>
                 </div>
               </div>
@@ -724,6 +740,11 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                   preload="metadata"
                   onClick={togglePlayPause}
                   onDoubleClick={toggleFullscreen}
+                  onContextMenu={(e) => {
+                    // Allow right-click context menu for "Open video in new tab"
+                    e.preventDefault();
+                    handleExternalOpen();
+                  }}
                 />
               ) : (
                 <iframe
@@ -957,13 +978,14 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                     </div>
 
                     <div className="flex items-center gap-2 sm:gap-4 flex-shrink-0">
-                      {/* External Link */}
+                      {/* Open in New Tab Button - More Prominent */}
                       <button
                         onClick={handleExternalOpen}
-                        className="p-2 text-white hover:text-primary-400 transition-colors touch-manipulation"
-                        title="Open Video"
+                        className="px-3 py-2 bg-primary-600/80 hover:bg-primary-600 text-white rounded-lg transition-colors touch-manipulation flex items-center gap-2 text-sm font-medium"
+                        title="Open Video in New Tab"
                       >
-                        <ExternalLink className="w-4 h-4 sm:w-5 sm:h-5" />
+                        <ExternalLink className="w-4 h-4" />
+                        <span className="hidden sm:inline">New Tab</span>
                       </button>
 
                       {/* Fullscreen */}
