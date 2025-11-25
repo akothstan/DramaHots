@@ -41,6 +41,7 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
   const [isDownloading, setIsDownloading] = useState(false);
 
   const subscriptionStatus = getUserSubscriptionStatus(user);
+  // Real-time access check - always validates expiry regardless of cached isActive flag
   const hasAccess = hasAccessToContent(user, movie?.requiredPackages || []);
 
   useEffect(() => {
@@ -97,8 +98,17 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
     }
   }, [user, refreshUserData]);
 
-  const handlePlay = () => {
-    if (hasAccess) {
+  const handlePlay = async () => {
+    // CRITICAL: Refresh user data before checking access to ensure we have latest subscription status
+    // This catches admin removals or expirations immediately
+    if (user) {
+      await refreshUserData();
+    }
+    
+    // Re-check access with fresh data - always validates expiry in real-time
+    const currentAccess = hasAccessToContent(user, movie?.requiredPackages || []);
+    
+    if (currentAccess) {
       setShowVideoPlayer(true);
     } else {
       // Redirect to subscriptions page if user doesn't have access
@@ -107,7 +117,14 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
   };
 
   const handleDownload = async () => {
-    if (!movie || !hasAccess) return;
+    // Refresh user data before checking access
+    if (user) {
+      await refreshUserData();
+    }
+    
+    // Re-check access with fresh data
+    const currentAccess = hasAccessToContent(user, movie?.requiredPackages || []);
+    if (!movie || !currentAccess) return;
     
     const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
     if (!videoUrl) {

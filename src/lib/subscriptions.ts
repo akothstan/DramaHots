@@ -170,13 +170,77 @@ export const processSubscription = async (
   return newSubscription;
 };
 
+// Validate and clean up expired subscriptions in real-time
+export const validateAndCleanupSubscriptions = async (user: User): Promise<void> => {
+  const now = new Date();
+  let needsUpdate = false;
+  const updates: any = {};
+
+  // Check current subscription
+  if (user.subscription && user.subscription.isActive) {
+    const endDate = user.subscription.endDate instanceof Date 
+      ? user.subscription.endDate 
+      : new Date(user.subscription.endDate);
+    
+    if (endDate <= now) {
+      // Subscription expired, deactivate it
+      updates['subscription.isActive'] = false;
+      needsUpdate = true;
+      console.log('🕒 Current subscription expired, deactivating:', user.uid);
+    }
+  }
+
+  // Check subscriptionHistory for expired subscriptions
+  if (user.subscriptionHistory && user.subscriptionHistory.length > 0) {
+    const updatedHistory = user.subscriptionHistory.map(sub => {
+      const endDate = sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate);
+      if (sub.isActive && endDate <= now) {
+        console.log('🕒 Subscription in history expired, deactivating:', sub.id);
+        return { ...sub, isActive: false };
+      }
+      return sub;
+    });
+
+    // Check if any subscriptions were updated
+    const hasChanges = updatedHistory.some((sub, index) => 
+      sub.isActive !== user.subscriptionHistory[index].isActive
+    );
+
+    if (hasChanges) {
+      updates.subscriptionHistory = updatedHistory.map(sub => ({
+        ...sub,
+        startDate: sub.startDate instanceof Date ? Timestamp.fromDate(sub.startDate) : sub.startDate,
+        endDate: sub.endDate instanceof Date ? Timestamp.fromDate(sub.endDate) : sub.endDate,
+        createdAt: sub.createdAt instanceof Date ? Timestamp.fromDate(sub.createdAt) : sub.createdAt
+      }));
+      needsUpdate = true;
+    }
+  }
+
+  // Update database if needed
+  if (needsUpdate) {
+    try {
+      const userRef = doc(db, 'users', user.uid);
+      await updateDoc(userRef, updates);
+      console.log('✅ Cleaned up expired subscriptions for user:', user.uid);
+    } catch (error) {
+      console.error('❌ Error cleaning up expired subscriptions:', error);
+    }
+  }
+};
+
 export const checkSubscriptionExpiry = async (user: User): Promise<boolean> => {
+  // First validate and cleanup expired subscriptions
+  await validateAndCleanupSubscriptions(user);
+
   if (!user.subscription || !user.subscription.isActive) {
     return false;
   }
 
   const now = new Date();
-  const endDate = new Date(user.subscription.endDate);
+  const endDate = user.subscription.endDate instanceof Date 
+    ? user.subscription.endDate 
+    : new Date(user.subscription.endDate);
 
   if (endDate <= now) {
     // Subscription expired, deactivate it
@@ -208,6 +272,22 @@ const hasPackageAccess = (
   return userPackageIndex >= requiredPackageIndex;
 };
 
+// Async version that validates subscriptions before checking access
+export const hasAccessToContentAsync = async (
+  user: User | null, 
+  requiredPackages: SubscriptionPackage[]
+): Promise<boolean> => {
+  if (!user) {
+    return false;
+  }
+
+  // Validate and cleanup expired subscriptions before checking access
+  await validateAndCleanupSubscriptions(user);
+  
+  // Then check access (this will use the updated user data)
+  return hasAccessToContent(user, requiredPackages);
+};
+
 export const hasAccessToContent = (
   user: User | null, 
   requiredPackages: SubscriptionPackage[]
@@ -227,48 +307,65 @@ export const hasAccessToContent = (
 
   const now = new Date();
   
-  // Check ALL active subscriptions from subscriptionHistory, not just user.subscription
-  // This allows users with multiple package subscriptions (e.g., Fedha, Chuma, Almasi) 
-  // to access content requiring ANY of their active packages
-  const activeSubscriptions = (user.subscriptionHistory || []).filter(sub => {
+  // CRITICAL: Always validate expiry in real-time, regardless of isActive flag
+  // This ensures that expired subscriptions or admin-removed subscriptions are immediately blocked
+  // Check ALL subscriptions from subscriptionHistory and validate expiry
+  const validSubscriptions = (user.subscriptionHistory || []).filter(sub => {
     const endDate = sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate);
+    // Validate: must be active AND not expired (real-time check)
+    // Even if isActive is true, if expired, deny access
     return sub.isActive && endDate > now;
   });
 
-  // Also check current subscription if it exists and is active
-  if (user.subscription && user.subscription.isActive) {
+  // Also check current subscription if it exists - validate expiry in real-time
+  if (user.subscription) {
     const currentEndDate = user.subscription.endDate instanceof Date 
       ? user.subscription.endDate 
       : new Date(user.subscription.endDate);
-    if (currentEndDate > now) {
-      // Check if current subscription is already in activeSubscriptions
-      const alreadyIncluded = activeSubscriptions.some(sub => 
+    
+    // Real-time validation: check both isActive flag AND expiry date
+    // If admin removed it (isActive=false) OR expired (endDate <= now), deny access
+    if (user.subscription.isActive && currentEndDate > now) {
+      // Check if current subscription is already in validSubscriptions
+      const alreadyIncluded = validSubscriptions.some(sub => 
         sub.id === user.subscription?.id
       );
       if (!alreadyIncluded) {
-        activeSubscriptions.push(user.subscription);
+        validSubscriptions.push(user.subscription);
+      }
+    } else {
+      // Subscription is inactive or expired - log for debugging
+      if (!user.subscription.isActive) {
+        console.log('⚠️ Subscription is inactive (possibly removed by admin)');
+      }
+      if (currentEndDate <= now) {
+        console.log('⚠️ Subscription expired:', { 
+          endDate: currentEndDate.toISOString(), 
+          now: now.toISOString() 
+        });
       }
     }
   }
 
-  if (activeSubscriptions.length === 0) {
-    console.log('No active subscriptions found for user');
+  if (validSubscriptions.length === 0) {
+    console.log('❌ No valid active subscriptions found for user');
     return false;
   }
 
   // Check if user has access to ANY of the required packages
   // Higher packages grant access to lower packages (e.g., ALMASI grants access to FEDHA, CHUMA, DHAHABU)
   const hasRequiredPackage = requiredPackages.some(requiredPkg => {
-    return activeSubscriptions.some(sub => 
+    return validSubscriptions.some(sub => 
       hasPackageAccess(sub.packageType, requiredPkg)
     );
   });
 
-  console.log('Subscription check result:', { 
+  console.log('✅ Subscription check result:', { 
     userId: user.uid,
-    activeSubscriptions: activeSubscriptions.map(sub => ({
+    validSubscriptions: validSubscriptions.map(sub => ({
       packageType: sub.packageType,
-      endDate: (sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate)).toISOString()
+      endDate: (sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate)).toISOString(),
+      isActive: sub.isActive
     })),
     requiredPackages, 
     hasRequiredPackage,

@@ -17,7 +17,7 @@ import { UniversalVideoPlayer } from '@/components/UniversalVideoPlayer';
 
 export default function SeriesDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { t } = useLanguage();
-  const { user } = useAuth();
+  const { user, refreshUserData } = useAuth();
   const router = useRouter();
   const [series, setSeries] = useState<Series | null>(null);
   const [loading, setLoading] = useState(true);
@@ -64,8 +64,13 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     });
   };
 
-  const handleEpisodePlay = (episode: Episode) => {
-    // Check if user has access to this content
+  const handleEpisodePlay = async (episode: Episode) => {
+    // CRITICAL: Refresh user data before checking access to ensure latest subscription status
+    if (user) {
+      await refreshUserData();
+    }
+    
+    // Check if user has access to this content - always validates expiry in real-time
     const accessCheck = checkContentAccess(user, episode.requiredPackages);
     if (!accessCheck.hasAccess) {
       // Show access denied message or redirect to subscription
@@ -76,10 +81,15 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     setSelectedEpisode(episode);
   };
 
-  const handleSeasonPlay = (season: Season) => {
+  const handleSeasonPlay = async (season: Season) => {
+    // CRITICAL: Refresh user data before checking access to ensure latest subscription status
+    if (user) {
+      await refreshUserData();
+    }
+    
     const videoUrl = season.videoUrl || season.googleDriveUrl;
     if (videoUrl) {
-      // Check if user has access to this content
+      // Check if user has access to this content - always validates expiry in real-time
       const accessCheck = checkContentAccess(user, series?.requiredPackages || []);
       if (!accessCheck.hasAccess) {
         alert('You need a subscription to watch this content');
