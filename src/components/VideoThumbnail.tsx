@@ -44,7 +44,6 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   fallbackIcon
 }) => {
   const [imageError, setImageError] = useState(false);
-  const [useVideo, setUseVideo] = useState(false);
   const [videoError, setVideoError] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -58,29 +57,34 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   // Only use video if no image thumbnail is available
   const shouldUseVideo = !actualThumbnailUrl && !imageError;
   
-  // Get video source only if we need to use video
+  // Get video source - prioritize thumbnailUrl if it's a video, otherwise use videoUrl
   const actualVideoSrc = shouldUseVideo ? (
     (() => {
-      // Get Google Drive file ID and create video URL
+      // If thumbnailUrl is a video URL, use it directly
+      if (thumbnailIsVideo && thumbnailUrl) {
+        return thumbnailUrl;
+      }
+      
+      // Otherwise, try to get video from videoUrl
       const fileId = extractGoogleDriveFileId(videoUrl);
       const googleDriveVideoSrc = fileId 
         ? `https://drive.google.com/uc?export=download&id=${fileId}`
         : null;
       
       return googleDriveVideoSrc || 
-             (videoUrl && isVideoUrl(videoUrl) ? videoUrl : null) ||
-             (thumbnailIsVideo ? thumbnailUrl! : null);
+             (videoUrl && isVideoUrl(videoUrl) ? videoUrl : null);
     })()
   ) : null;
 
   // Try to play video when component mounts (only if no image)
   useEffect(() => {
-    if (shouldUseVideo && videoRef.current && !videoError && actualVideoSrc) {
-      setUseVideo(true);
+    if (shouldUseVideo && actualVideoSrc && videoRef.current) {
       const video = videoRef.current;
       
-      // Set video source
-      video.src = actualVideoSrc;
+      // Ensure video source is set
+      if (video.src !== actualVideoSrc) {
+        video.src = actualVideoSrc;
+      }
       
       // Try to play the video
       const playPromise = video.play();
@@ -92,28 +96,25 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
             setVideoError(false);
           })
           .catch((error) => {
-            // Video failed to play
-            console.log('Video play failed:', error);
-            setVideoError(true);
-            setUseVideo(false);
+            // Video failed to play - this is okay, browser might block autoplay
+            // Video will still display, just won't autoplay
+            console.log('Video autoplay prevented (this is normal):', error);
+            setVideoError(false); // Don't mark as error, video is still loaded
           });
       }
     }
-  }, [shouldUseVideo, videoError, actualVideoSrc]);
+  }, [shouldUseVideo, actualVideoSrc]);
 
   // Handle video error
   const handleVideoError = () => {
+    console.error('Video failed to load:', actualVideoSrc);
     setVideoError(true);
-    setUseVideo(false);
   };
 
   // Handle image error
   const handleImageError = () => {
     setImageError(true);
-    // If image fails and we have video, try video
-    if (actualVideoSrc) {
-      setUseVideo(true);
-    }
+    // Image failed, component will automatically fall back to video if available
   };
 
   // Priority 1: Use image thumbnail if available
@@ -129,7 +130,7 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   }
 
   // Priority 2: Use video if no image is available and video source exists
-  if (shouldUseVideo && useVideo && !videoError && actualVideoSrc) {
+  if (shouldUseVideo && actualVideoSrc) {
     const isHLS = actualVideoSrc.includes('.m3u8');
     
     return (
@@ -147,7 +148,16 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
           // Video loaded successfully
           if (videoRef.current) {
             videoRef.current.play().catch(() => {
-              handleVideoError();
+              // Don't mark as error if autoplay fails, video might still display
+              console.log('Autoplay prevented, but video loaded');
+            });
+          }
+        }}
+        onCanPlay={() => {
+          // Video can play, ensure it's playing
+          if (videoRef.current && !videoError) {
+            videoRef.current.play().catch(() => {
+              // Autoplay might be blocked, but video is loaded
             });
           }
         }}
