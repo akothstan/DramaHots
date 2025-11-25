@@ -146,13 +146,11 @@ export const processSubscription = async (
   const userRef = doc(db, 'users', user.uid);
   const updatedSubscriptionHistory = [...(user.subscriptionHistory || []), newSubscription];
   
-  // Deactivate previous subscription if exists
-  if (user.subscription) {
-    const updatedHistory = updatedSubscriptionHistory.map(sub => 
-      sub.id === user.subscription?.id ? { ...sub, isActive: false } : sub
-    );
-    updatedSubscriptionHistory.splice(0, updatedSubscriptionHistory.length, ...updatedHistory);
-  }
+  // IMPORTANT: Do NOT deactivate previous subscriptions when adding a new one
+  // Users can have multiple active subscriptions (e.g., Fedha, Chuma, Almasi)
+  // All active subscriptions should remain active so users can access content from all packages they've paid for
+  // Only deactivate subscriptions that have actually expired (handled by checkSubscriptionExpiry)
+  // This allows users to accumulate subscription days across different packages
 
   await updateDoc(userRef, {
     subscription: {
@@ -203,32 +201,50 @@ export const hasAccessToContent = (
     return false;
   }
 
-  if (!user.subscription) {
-    console.log('No subscription found for user');
-    return false;
-  }
-
-  if (!user.subscription.isActive) {
-    console.log('Subscription is not active');
-    return false;
-  }
-
   const now = new Date();
-  const endDate = new Date(user.subscription.endDate);
   
-  if (endDate <= now) {
-    console.log('Subscription has expired', { endDate: endDate.toISOString(), now: now.toISOString() });
+  // Check ALL active subscriptions from subscriptionHistory, not just user.subscription
+  // This allows users with multiple package subscriptions (e.g., Fedha, Chuma, Almasi) 
+  // to access content requiring ANY of their active packages
+  const activeSubscriptions = (user.subscriptionHistory || []).filter(sub => {
+    const endDate = sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate);
+    return sub.isActive && endDate > now;
+  });
+
+  // Also check current subscription if it exists and is active
+  if (user.subscription && user.subscription.isActive) {
+    const currentEndDate = user.subscription.endDate instanceof Date 
+      ? user.subscription.endDate 
+      : new Date(user.subscription.endDate);
+    if (currentEndDate > now) {
+      // Check if current subscription is already in activeSubscriptions
+      const alreadyIncluded = activeSubscriptions.some(sub => 
+        sub.id === user.subscription?.id
+      );
+      if (!alreadyIncluded) {
+        activeSubscriptions.push(user.subscription);
+      }
+    }
+  }
+
+  if (activeSubscriptions.length === 0) {
+    console.log('No active subscriptions found for user');
     return false;
   }
 
-  const hasRequiredPackage = requiredPackages.includes(user.subscription.packageType);
+  // Check if ANY active subscription matches ANY required package
+  const hasRequiredPackage = activeSubscriptions.some(sub => 
+    requiredPackages.includes(sub.packageType)
+  );
+
   console.log('Subscription check result:', { 
     userId: user.uid,
-    userPackage: user.subscription.packageType, 
+    activeSubscriptions: activeSubscriptions.map(sub => ({
+      packageType: sub.packageType,
+      endDate: (sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate)).toISOString()
+    })),
     requiredPackages, 
     hasRequiredPackage,
-    isActive: user.subscription.isActive,
-    endDate: endDate.toISOString(),
     now: now.toISOString()
   });
 

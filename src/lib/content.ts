@@ -466,18 +466,41 @@ export const checkContentAccess = (
     return { hasAccess: false, messageKey: 'loginRequired' };
   }
 
-  if (!user.subscription || !user.subscription.isActive) {
+  const now = new Date();
+  
+  // Check ALL active subscriptions from subscriptionHistory, not just user.subscription
+  // This allows users with multiple package subscriptions to access content requiring ANY of their active packages
+  const activeSubscriptions = (user.subscriptionHistory || []).filter(sub => {
+    const endDate = sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate);
+    return sub.isActive && endDate > now;
+  });
+
+  // Also check current subscription if it exists and is active
+  if (user.subscription && user.subscription.isActive) {
+    const currentEndDate = user.subscription.endDate instanceof Date 
+      ? user.subscription.endDate 
+      : new Date(user.subscription.endDate);
+    if (currentEndDate > now) {
+      // Check if current subscription is already in activeSubscriptions
+      const alreadyIncluded = activeSubscriptions.some(sub => 
+        sub.id === user.subscription?.id
+      );
+      if (!alreadyIncluded) {
+        activeSubscriptions.push(user.subscription);
+      }
+    }
+  }
+
+  if (activeSubscriptions.length === 0) {
     return { hasAccess: false, messageKey: 'pleaseSubscribe' };
   }
 
-  const now = new Date();
-  const endDate = new Date(user.subscription.endDate);
-  
-  if (endDate <= now) {
-    return { hasAccess: false, messageKey: 'subscriptionExpired' };
-  }
+  // Check if ANY active subscription matches ANY required package
+  const hasRequiredPackage = activeSubscriptions.some(sub => 
+    requiredPackages.includes(sub.packageType)
+  );
 
-  if (!requiredPackages.includes(user.subscription.packageType)) {
+  if (!hasRequiredPackage) {
     return { hasAccess: false, messageKey: 'subscriptionRequired' };
   }
 
