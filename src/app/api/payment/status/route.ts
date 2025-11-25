@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import axios from 'axios';
 
 // Configuration
-const ZENOPAY_API_KEY = process.env.ZENOPAY_API_KEY || 'JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA';
+const ZENOPAY_API_KEY = process.env.ZENOPAY_API_KEY || 'D52N2EYmbYKwYxZedRZBiAoWC1JwjTzJ4NIGMILPY14l_3itgqoVRIMLb6lC8eN2yRijjFjdnddFTclRLeLm4A';
 
 export async function GET(request: NextRequest) {
   try {

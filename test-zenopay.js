@@ -1,7 +1,7 @@
 const axios = require('axios');
 
-const ZENOPAY_API_KEY = 'JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA';
-const ZENOPAY_ACCOUNT_ID = 'zp83780195';
+const ZENOPAY_API_KEY = 'D52N2EYmbYKwYxZedRZBiAoWC1JwjTzJ4NIGMILPY14l_3itgqoVRIMLb6lC8eN2yRijjFjdnddFTclRLeLm4A';
+const ZENOPAY_ACCOUNT_ID = 'zp72205349';
 
 async function testZenoPayAPI() {
   console.log('Testing ZenoPay API directly...\n');

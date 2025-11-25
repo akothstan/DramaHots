@@ -7,10 +7,10 @@ After deploying to Vercel, you need to set these environment variables in your V
 ### Required Environment Variables:
 
 1. **ZENOPAY_API_KEY**
-   - Value: `JI-xOjc3GqQdSQ8KUHuQmX_hXril-ABJpt2RRzW6orNSakMypE-5WY9bn_HqlABubh2vkVs9Mw6zJQWxXyHmZA`
+   - Value: `D52N2EYmbYKwYxZedRZBiAoWC1JwjTzJ4NIGMILPY14l_3itgqoVRIMLb6lC8eN2yRijjFjdnddFTclRLeLm4A`
 
 2. **ZENOPAY_ACCOUNT_ID**
-   - Value: `zp83780195`
+   - Value: `zp72205349`
 
 3. **WEBHOOK_URL**
    - Value: `https://your-app-name.vercel.app/api/webhook/zenopay`
