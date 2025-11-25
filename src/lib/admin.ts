@@ -312,13 +312,11 @@ export const addDirectSubscription = async (
     const userRef = doc(db, 'users', userId);
     const updatedSubscriptionHistory = [...(user.subscriptionHistory || []), newSubscription];
     
-    // Deactivate previous subscription if exists
-    if (user.subscription) {
-      const updatedHistory = updatedSubscriptionHistory.map(sub => 
-        sub.id === user.subscription?.id ? { ...sub, isActive: false } : sub
-      );
-      updatedSubscriptionHistory.splice(0, updatedSubscriptionHistory.length, ...updatedHistory);
-    }
+    // IMPORTANT: Do NOT deactivate previous subscriptions when adding a new one
+    // Users can have multiple active subscriptions (e.g., Fedha, Chuma, Almasi)
+    // All active subscriptions should remain active so users can access content from all packages they've paid for
+    // Only deactivate subscriptions that have actually expired (handled by checkSubscriptionExpiry)
+    // This matches the behavior of processSubscription function
 
     await updateDoc(userRef, {
       subscription: newSubscription,
