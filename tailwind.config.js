@@ -10,17 +10,17 @@ module.exports = {
     extend: {
       colors: {
         primary: {
-          50: '#eff6ff',
-          100: '#dbeafe',
-          200: '#bfdbfe',
-          300: '#93c5fd',
-          400: '#60a5fa',
-          500: '#3b82f6',
-          600: '#2563eb',
-          700: '#1d4ed8',
-          800: '#1e40af',
-          900: '#1e3a8a',
-          950: '#172554'
+          50: '#fdf2f8',
+          100: '#fce7f3',
+          200: '#fbcfe8',
+          300: '#f9a8d4',
+          400: '#f472b6',
+          500: '#ec4899',
+          600: '#db2777',
+          700: '#be185d',
+          800: '#9f1239',
+          900: '#831843',
+          950: '#500724'
         },
         dark: {
           50: '#f8fafc',
@@ -51,10 +51,10 @@ module.exports = {
       },
       backgroundImage: {
         'main-gradient': 'linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #334155 100%)',
-        'primary-gradient': 'linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%)',
+        'primary-gradient': 'linear-gradient(135deg, #9f1239 0%, #db2777 50%, #ec4899 100%)',
         'red-gradient': 'linear-gradient(135deg, #dc2626 0%, #ef4444 50%, #f87171 100%)',
         'accent-gradient': 'linear-gradient(135deg, #a21caf 0%, #c026d3 50%, #d946ef 100%)',
-        'blue-gradient': 'linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%)',
+        'blue-gradient': 'linear-gradient(135deg, #9f1239 0%, #db2777 50%, #ec4899 100%)',
       },
       screens: {
         'xs': '475px',

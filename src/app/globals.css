@@ -227,7 +227,7 @@ html.light .button-secondary:hover {
   width: 100%;
   height: 100%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.3) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(219, 39, 119, 0.3) 0%, transparent 70%);
   transform: translate(-50%, -50%);
   animation: splashRipple 2s ease-out infinite;
 }
@@ -240,7 +240,7 @@ html.light .button-secondary:hover {
   width: 80%;
   height: 80%;
   border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, 0.2) 0%, transparent 70%);
+  background: radial-gradient(circle, rgba(219, 39, 119, 0.2) 0%, transparent 70%);
   transform: translate(-50%, -50%);
   animation: splashRipple 2s ease-out infinite 0.5s;
 }
@@ -249,7 +249,7 @@ html.light .button-secondary:hover {
   position: relative;
   z-index: 2;
   border-radius: 50%;
-  background: linear-gradient(45deg, #3b82f6, #8b5cf6, #06b6d4);
+  background: linear-gradient(45deg, #ec4899, #db2777, #be185d);
   animation: splashPulse 1.5s ease-in-out infinite;
 }
 
@@ -320,11 +320,11 @@ html.light .button-secondary:hover {
 @keyframes splashPulse {
   0%, 100% {
     transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.4);
+    box-shadow: 0 0 0 0 rgba(219, 39, 119, 0.4);
   }
   50% {
     transform: scale(1.1);
-    box-shadow: 0 0 0 10px rgba(59, 130, 246, 0);
+    box-shadow: 0 0 0 10px rgba(219, 39, 119, 0);
   }
 }
 
@@ -353,7 +353,7 @@ html.light .button-secondary:hover {
   width: 0;
   height: 0;
   border-radius: 50%;
-  background: rgba(59, 130, 246, 0.1);
+  background: rgba(219, 39, 119, 0.1);
   transform: translate(-50%, -50%);
   animation: waterRipple 2s ease-out infinite;
 }
@@ -366,7 +366,7 @@ html.light .button-secondary:hover {
   width: 0;
   height: 0;
   border-radius: 50%;
-  background: rgba(59, 130, 246, 0.05);
+  background: rgba(219, 39, 119, 0.05);
   transform: translate(-50%, -50%);
   animation: waterRipple 2s ease-out infinite 0.7s;
 }
@@ -386,7 +386,7 @@ html.light .button-secondary:hover {
 
 /* Splash text animation */
 .splash-text {
-  background: linear-gradient(45deg, #3b82f6, #8b5cf6, #06b6d4, #10b981);
+  background: linear-gradient(45deg, #ec4899, #db2777, #be185d, #9f1239);
   background-size: 300% 300%;
   background-clip: text;
   -webkit-background-clip: text;
@@ -536,7 +536,7 @@ html.light .form-input::placeholder {
 }
 
 html.light .form-input:focus {
-  border-color: #3b82f6;
+  border-color: #ec4899;
   background-color: #ffffff;
 }
 
@@ -697,10 +697,10 @@ html.light .modal-overlay {
 /* Enhanced card animations */
 @keyframes cardGlow {
   0%, 100% {
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+    box-shadow: 0 0 20px rgba(219, 39, 119, 0.1);
   }
   50% {
-    box-shadow: 0 0 30px rgba(59, 130, 246, 0.2);
+    box-shadow: 0 0 30px rgba(219, 39, 119, 0.2);
   }
 }
 
@@ -750,7 +750,7 @@ html.light .modal-overlay {
 
 /* Glowing text effect */
 .glow-text {
-  text-shadow: 0 0 10px rgba(59, 130, 246, 0.5);
+  text-shadow: 0 0 10px rgba(219, 39, 119, 0.5);
 }
 
 /* Smooth scroll container */
@@ -815,7 +815,7 @@ html.light .modal-overlay {
   left: -100%;
   width: 100%;
   height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.8), transparent);
+  background: linear-gradient(90deg, transparent, rgba(219, 39, 119, 0.8), transparent);
   animation: scrollIndicator 3s linear infinite;
 }
 
@@ -835,7 +835,7 @@ html.light .modal-overlay {
 
 .pause-play-button:hover {
   transform: scale(1.1);
-  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+  box-shadow: 0 4px 12px rgba(219, 39, 119, 0.3);
 }
 
 /* Auto-scroll container */
@@ -913,22 +913,22 @@ html.light .glass-effect {
 }
 
 html.light [class*="bg-primary-500/20"] {
-  background-color: rgba(59, 130, 246, 0.15) !important;
+  background-color: rgba(236, 72, 153, 0.15) !important;
 }
 
 /* Primary color text overrides for light mode */
-html.light [class~="text-primary-50"] { color: #1e40af !important; }
-html.light [class~="text-primary-100"] { color: #1e40af !important; }
-html.light [class~="text-primary-200"] { color: #2563eb !important; }
-html.light [class~="text-primary-300"] { color: #3b82f6 !important; }
-html.light [class~="text-primary-400"] { color: #3b82f6 !important; }
-html.light [class*="text-primary-400"] { color: #3b82f6 !important; }
-html.light [class~="text-primary-500"] { color: #2563eb !important; }
-html.light [class~="text-primary-600"] { color: #1d4ed8 !important; }
-html.light [class~="text-primary-700"] { color: #1e40af !important; }
-html.light [class~="text-primary-800"] { color: #1e3a8a !important; }
-html.light [class~="text-primary-900"] { color: #172554 !important; }
-html.light [class~="text-primary-950"] { color: #172554 !important; }
+html.light [class~="text-primary-50"] { color: #9f1239 !important; }
+html.light [class~="text-primary-100"] { color: #9f1239 !important; }
+html.light [class~="text-primary-200"] { color: #be185d !important; }
+html.light [class~="text-primary-300"] { color: #db2777 !important; }
+html.light [class~="text-primary-400"] { color: #db2777 !important; }
+html.light [class*="text-primary-400"] { color: #db2777 !important; }
+html.light [class~="text-primary-500"] { color: #ec4899 !important; }
+html.light [class~="text-primary-600"] { color: #db2777 !important; }
+html.light [class~="text-primary-700"] { color: #be185d !important; }
+html.light [class~="text-primary-800"] { color: #9f1239 !important; }
+html.light [class~="text-primary-900"] { color: #831843 !important; }
+html.light [class~="text-primary-950"] { color: #500724 !important; }
 
 /* Accent color text overrides for light mode */
 html.light [class~="text-accent-50"] { color: #a21caf !important; }
@@ -996,17 +996,17 @@ html.light [class~="text-green-900"] { color: #14532d !important; }
 html.light [class~="text-green-950"] { color: #052e16 !important; }
 
 /* Blue color text overrides for light mode */
-html.light [class~="text-blue-50"] { color: #2563eb !important; }
-html.light [class~="text-blue-100"] { color: #2563eb !important; }
-html.light [class~="text-blue-200"] { color: #2563eb !important; }
-html.light [class~="text-blue-300"] { color: #3b82f6 !important; }
-html.light [class~="text-blue-400"] { color: #3b82f6 !important; }
-html.light [class~="text-blue-500"] { color: #2563eb !important; }
-html.light [class~="text-blue-600"] { color: #1d4ed8 !important; }
-html.light [class~="text-blue-700"] { color: #1e40af !important; }
-html.light [class~="text-blue-800"] { color: #1e3a8a !important; }
-html.light [class~="text-blue-900"] { color: #1e3a8a !important; }
-html.light [class~="text-blue-950"] { color: #172554 !important; }
+html.light [class~="text-blue-50"] { color: #db2777 !important; }
+html.light [class~="text-blue-100"] { color: #db2777 !important; }
+html.light [class~="text-blue-200"] { color: #db2777 !important; }
+html.light [class~="text-blue-300"] { color: #ec4899 !important; }
+html.light [class~="text-blue-400"] { color: #ec4899 !important; }
+html.light [class~="text-blue-500"] { color: #db2777 !important; }
+html.light [class~="text-blue-600"] { color: #be185d !important; }
+html.light [class~="text-blue-700"] { color: #9f1239 !important; }
+html.light [class~="text-blue-800"] { color: #831843 !important; }
+html.light [class~="text-blue-900"] { color: #831843 !important; }
+html.light [class~="text-blue-950"] { color: #500724 !important; }
 
 /* Gray color text overrides for light mode */
 html.light [class~="text-gray-50"] { color: #1e293b !important; }
@@ -1083,15 +1083,15 @@ html.light .glass-effect h6:not([class*="text-"]) {
 
 /* Fix for buttons with primary colors in light mode */
 html.light [class*="bg-primary-500/10"] {
-  background-color: rgba(59, 130, 246, 0.1) !important;
+  background-color: rgba(236, 72, 153, 0.1) !important;
 }
 
 html.light [class*="bg-primary-500/40"] {
-  background-color: rgba(59, 130, 246, 0.3) !important;
+  background-color: rgba(236, 72, 153, 0.3) !important;
 }
 
 html.light [class*="bg-primary-500/30"] {
-  background-color: rgba(59, 130, 246, 0.25) !important;
+  background-color: rgba(236, 72, 153, 0.25) !important;
 }
 
 /* Fix for red background overlays in light mode */
@@ -1126,23 +1126,23 @@ html.light [class*="bg-orange-500/50"] {
 
 /* Fix for blue background overlays in light mode */
 html.light [class*="bg-blue-500/20"] {
-  background-color: rgba(59, 130, 246, 0.15) !important;
+  background-color: rgba(236, 72, 153, 0.15) !important;
 }
 
 html.light [class*="bg-blue-500/50"] {
-  background-color: rgba(59, 130, 246, 0.3) !important;
+  background-color: rgba(236, 72, 153, 0.3) !important;
 }
 
 html.light [class*="bg-blue-600/20"] {
-  background-color: rgba(37, 99, 235, 0.15) !important;
+  background-color: rgba(219, 39, 119, 0.15) !important;
 }
 
 html.light [class*="bg-blue-700/50"] {
-  background-color: rgba(30, 64, 175, 0.3) !important;
+  background-color: rgba(190, 24, 93, 0.3) !important;
 }
 
 html.light [class*="bg-blue-900/20"] {
-  background-color: rgba(30, 58, 138, 0.15) !important;
+  background-color: rgba(159, 18, 57, 0.15) !important;
 }
 
 /* Fix for green background overlays in light mode */
@@ -1174,7 +1174,7 @@ html.light .text-white {
 
 /* Fix for gradient text in light mode */
 html.light .text-gradient {
-  background: linear-gradient(135deg, #1e40af 0%, #3b82f6 50%, #60a5fa 100%);
+  background: linear-gradient(135deg, #9f1239 0%, #db2777 50%, #ec4899 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
