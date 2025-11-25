@@ -145,9 +145,9 @@ function HomePageContent() {
                   {selectedCategory === 'series' && <Tv size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
                   {selectedCategory === 'stories' && <BookOpen size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
                   {selectedCategory === 'games' && <Gamepad2 size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
-                  {t(selectedCategory)}
-                </h2>
-              </div>
+                {t(selectedCategory)}
+                  </h2>
+                </div>
             </motion.div>
             
             <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
@@ -155,13 +155,13 @@ function HomePageContent() {
                 <div key={i} className="w-full">
                   <div className="bg-dark-800 rounded-lg sm:rounded-xl aspect-[2/3] border border-dark-700/50 animate-pulse">
                     <div className="w-full h-full flex items-center justify-center">
-                      <Loading size="md" variant="ripple" />
+                          <Loading size="md" variant="ripple" />
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </section>
+              </section>
 
         </div>
       </MainLayout>
@@ -262,7 +262,7 @@ function HomePageContent() {
               {/* Title - clean and simple */}
               <div className="mt-2 px-0.5">
                 <h3 className="text-xs sm:text-sm font-semibold text-dark-100 truncate group-hover:text-primary-400 transition-colors duration-300">
-                  {item.title}
+                {item.title}
                 </h3>
                 {/* Rating badge - if available */}
                 {item.rating && (
@@ -297,8 +297,8 @@ function HomePageContent() {
                 {type === 'series' && <Tv size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
                 {type === 'stories' && <BookOpen size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
                 {type === 'games' && <Gamepad2 size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
-                {title}
-              </h2>
+            {title}
+          </h2>
             </div>
           </motion.div>
           
@@ -341,7 +341,7 @@ function HomePageContent() {
           {/* Clean DramaBox-style section header */}
           <motion.div
             initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
+          animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
             className="mb-5 sm:mb-6"
           >
@@ -355,11 +355,11 @@ function HomePageContent() {
                 {type === 'series' && <Tv size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
                 {type === 'stories' && <BookOpen size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
                 {type === 'games' && <Gamepad2 size={24} className="mr-2.5 text-primary-400 hidden sm:block" />}
-                {title}
+              {title}
               </h2>
               <span className="text-xs sm:text-sm text-dark-400 font-medium">
                 {items.length}
-              </span>
+            </span>
             </div>
           </motion.div>
         
