@@ -187,14 +187,14 @@ function HomePageContent() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ 
-            delay: index * 0.03,
+            delay: index * 0.02,
             type: "spring",
             stiffness: 120,
             damping: 12
           }}
           whileHover={{ 
             scale: 1.05,
-            y: -8,
+            y: -4,
             transition: { 
               duration: 0.3,
               type: "spring",
@@ -206,72 +206,70 @@ function HomePageContent() {
         >
           <Link href={isGame ? `/games/${item.id}` : `/${type}/${item.id}`}>
             <div className="group cursor-pointer relative">
-              {/* Glowing border effect */}
-              <div className="absolute -inset-1 bg-gradient-to-r from-primary-500/20 via-purple-500/20 to-pink-500/20 rounded-xl blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
+              {/* Glowing border effect - smaller on mobile */}
+              <div className="absolute -inset-0.5 sm:-inset-1 bg-gradient-to-r from-primary-500/20 via-purple-500/20 to-pink-500/20 rounded-lg sm:rounded-xl blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
-              {/* Main card container */}
-              <div className="relative overflow-hidden rounded-2xl bg-dark-800/90 backdrop-blur-md aspect-video mb-3 border-2 border-dark-700/50 group-hover:border-primary-400/70 transition-all duration-500 shadow-2xl group-hover:shadow-[0_20px_60px_rgba(59,130,246,0.4)] transform-gpu">
-                {/* Video thumbnail or image */}
+              {/* Main card container - optimized for mobile */}
+              <div className="relative overflow-hidden rounded-lg sm:rounded-xl bg-dark-800/90 backdrop-blur-md aspect-video mb-1.5 sm:mb-2 border border-dark-700/50 group-hover:border-primary-400/70 transition-all duration-500 shadow-lg group-hover:shadow-xl transform-gpu">
+                {/* Video thumbnail or image - ensure proper fit */}
                 {type === 'movies' || type === 'series' ? (
                   <VideoThumbnail
                     videoUrl={item.videoUrl || item.googleDriveUrl || ''}
                     thumbnailUrl={item.thumbnailUrl}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.1] transition-transform duration-700 ease-out"
+                    className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500 ease-out"
                     fallbackIcon={
-                      isMovie ? <Film size={48} className="text-primary-400" /> : 
-                      isSeries ? <Tv size={48} className="text-primary-400" /> : 
-                      <Play size={48} className="text-primary-400" />
+                      isMovie ? <Film size={24} className="text-primary-400 sm:hidden" /> : 
+                      isSeries ? <Tv size={24} className="text-primary-400 sm:hidden" /> : 
+                      <Play size={24} className="text-primary-400 sm:hidden" />
                     }
                   />
                 ) : item.thumbnailUrl ? (
                   <img
                     src={item.thumbnailUrl}
                     alt={item.title}
-                    className="w-full h-full object-cover group-hover:scale-[1.1] transition-transform duration-700 ease-out"
+                    className="w-full h-full object-cover group-hover:scale-[1.05] transition-transform duration-500 ease-out"
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-primary-500/20 via-purple-500/20 to-pink-500/20 group-hover:from-primary-500/30 group-hover:via-purple-500/30 group-hover:to-pink-500/30 transition-all duration-500">
-                    {isMovie && <Film size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
-                    {isSeries && <Tv size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
-                    {isStory && <BookOpen size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
-                    {isGame && <Gamepad2 size={48} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300" />}
+                    {isMovie && <Film size={20} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300 sm:hidden" />}
+                    {isSeries && <Tv size={20} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300 sm:hidden" />}
+                    {isStory && <BookOpen size={20} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300 sm:hidden" />}
+                    {isGame && <Gamepad2 size={20} className="text-primary-400 group-hover:text-primary-300 transition-colors duration-300 sm:hidden" />}
                   </div>
                 )}
                 
-                {/* Gradient overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+                {/* Gradient overlay - lighter on mobile */}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
                 
-                {/* Play button overlay */}
-                <div className="absolute inset-0 flex items-center justify-center">
+                {/* Play button overlay - smaller on mobile */}
+                <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
                   <motion.div 
                     initial={{ scale: 0, opacity: 0 }}
                     whileHover={{ scale: 1, opacity: 1 }}
                     transition={{ duration: 0.2 }}
-                    className="w-16 h-16 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center border border-white/30 shadow-lg"
+                    className="w-10 h-10 sm:w-12 sm:h-12 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center border border-white/30 shadow-lg"
                   >
-                    <Play size={28} className="text-white ml-1" />
+                    <Play size={16} className="text-white ml-0.5 sm:ml-1 sm:hidden" />
+                    <Play size={20} className="text-white ml-1 hidden sm:block" />
                   </motion.div>
                 </div>
-                
-                {/* Shine effect */}
-                <div className="absolute inset-0 -top-2 -left-2 w-8 h-8 bg-white/20 rounded-full blur-xl opacity-0 group-hover:opacity-100 group-hover:animate-pulse transition-opacity duration-300"></div>
               </div>
               
-              {/* Title with glow effect */}
+              {/* Title - smaller text on mobile */}
               <motion.h3 
-                className="text-base font-bold text-dark-100 truncate group-hover:text-primary-300 transition-colors duration-300 drop-shadow-sm"
+                className="text-xs sm:text-sm font-semibold text-dark-100 truncate group-hover:text-primary-300 transition-colors duration-300 drop-shadow-sm px-0.5"
                 whileHover={{ scale: 1.02 }}
               >
                 {item.title}
               </motion.h3>
               
-              {/* Description with fade effect */}
+              {/* Description - hidden on mobile, shown on larger screens */}
               <motion.p 
-                className="text-sm text-dark-400 mt-1 line-clamp-2 group-hover:text-dark-300 transition-colors duration-300"
+                className="hidden sm:block text-xs text-dark-400 mt-1 line-clamp-1 group-hover:text-dark-300 transition-colors duration-300"
                 whileHover={{ scale: 1.01 }}
               >
-                {item.description || item.content?.substring(0, 100) + '...'}
+                {item.description || item.content?.substring(0, 60) + '...'}
               </motion.p>
             </div>
           </Link>
@@ -339,8 +337,8 @@ function HomePageContent() {
           </span>
         </motion.h2>
         
-        {/* Vertical Grid Layout */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        {/* Vertical Grid Layout - 4 cards per row on mobile */}
+        <div className="grid grid-cols-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
           {items.map((item, index) => getItemComponent(item, index))}
         </div>
       </section>
