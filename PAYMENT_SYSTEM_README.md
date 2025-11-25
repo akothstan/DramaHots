@@ -1,4 +1,4 @@
-# RAHA Premium Payment System
+# HotStream Payment System
 
 ## Overview
 This document describes the integrated payment system using ZenoPay for mobile money payments in Tanzania.

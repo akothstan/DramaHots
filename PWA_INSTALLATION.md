@@ -1,6 +1,6 @@
 # PWA Installation Setup - Complete ✅
 
-Your RahaPremium app is now configured as a Progressive Web App (PWA) and can be installed on devices!
+Your HotStream app is now configured as a Progressive Web App (PWA) and can be installed on devices!
 
 ## What's Been Set Up
 

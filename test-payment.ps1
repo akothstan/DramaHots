@@ -1,4 +1,4 @@
-Write-Host "Testing RAHA Premium Payment System..." -ForegroundColor Green
+Write-Host "Testing HotStream Payment System..." -ForegroundColor Green
 
 Write-Host "`n1. Testing Payment Gateway Health..." -ForegroundColor Yellow
 try {

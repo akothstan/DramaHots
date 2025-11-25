@@ -1,7 +1,7 @@
 {
   "name": "raha-gateway-server",
   "version": "1.0.0",
-  "description": "Payment Gateway Server for RAHA Premium",
+  "description": "Payment Gateway Server for HotStream",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

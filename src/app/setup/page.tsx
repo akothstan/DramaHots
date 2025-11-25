@@ -54,7 +54,7 @@ export default function SetupPage() {
           <div className="w-20 h-20 mx-auto mb-4 bg-primary-gradient rounded-full flex items-center justify-center relative">
             <Image
               src="/logo.png"
-              alt="RahaPremium"
+              alt="HotStream"
               width={40}
               height={40}
               className="w-10 h-10 object-contain"
@@ -67,7 +67,7 @@ export default function SetupPage() {
             />
             <span className="text-white font-bold text-2xl hidden">R</span>
           </div>
-          <h1 className="text-3xl font-bold text-gradient mb-2">RahaPremium</h1>
+          <h1 className="text-3xl font-bold text-gradient mb-2">HotStream</h1>
           <h2 className="text-xl font-semibold text-dark-100">Database Setup</h2>
           <p className="text-dark-300 mt-2">Initialize your Firestore database</p>
         </div>
@@ -247,7 +247,7 @@ export default function SetupPage() {
 
         {/* Footer */}
         <div className="text-center mt-6 text-sm text-dark-500">
-          <p>&copy; 2025 RahaPremium. Database Setup Utility.</p>
+          <p>&copy; 2025 HotStream. Database Setup Utility.</p>
         </div>
       </div>
     </div>

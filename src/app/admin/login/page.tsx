@@ -50,7 +50,7 @@ export default function AdminLoginPage() {
           <div className="w-20 h-20 mx-auto mb-4 bg-red-gradient rounded-full flex items-center justify-center relative">
             <Shield size={40} className="text-white" />
           </div>
-          <h1 className="text-3xl font-bold text-gradient">RahaPremium</h1>
+          <h1 className="text-3xl font-bold text-gradient">HotStream</h1>
           <h2 className="text-xl font-semibold text-red-400 mt-2">Admin Panel</h2>
           <p className="text-dark-300 mt-2">Administrator Access Only</p>
         </div>
@@ -133,7 +133,7 @@ export default function AdminLoginPage() {
 
         {/* Footer */}
         <div className="text-center mt-6 text-sm text-dark-500">
-          <p>&copy; 2025 RahaPremium. Admin Access Portal.</p>
+          <p>&copy; 2025 HotStream. Admin Access Portal.</p>
         </div>
       </div>
     </div>

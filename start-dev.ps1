@@ -1,4 +1,4 @@
-Write-Host "Starting RAHA Premium Development Servers..." -ForegroundColor Green
+Write-Host "Starting HotStream Development Servers..." -ForegroundColor Green
 
 Write-Host "`nStarting PHP Gateway Server on port 8000..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd 'D:\raha\GATEWAY'; php -S localhost:8000"

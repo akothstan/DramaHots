@@ -20,7 +20,7 @@ async function addAdminUser() {
     const adminUser = {
       uid: 'admin_rahapremium_001',
       email: 'admin@rahapremium.com',
-      displayName: 'RahaPremium Administrator',
+      displayName: 'HotStream Administrator',
       role: 'admin',
       permissions: ['manage_content', 'manage_users', 'view_analytics', 'manage_subscriptions'],
       createdAt: Timestamp.now(),

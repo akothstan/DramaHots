@@ -89,7 +89,7 @@ export default function Header() {
               <div className="w-8 h-8 relative">
                 <Image
                   src="/logo.png"
-                  alt="RahaPremium"
+                  alt="HotStream"
                   width={32}
                   height={32}
                   className="w-8 h-8 object-contain"
@@ -105,7 +105,7 @@ export default function Header() {
                 </div>
               </div>
               <span className="text-xl font-bold text-gradient hidden sm:block">
-                RahaPremium
+                HotStream
               </span>
             </Link>
 

@@ -85,7 +85,7 @@ export default function WhatsAppButton({
     };
 
     const receiptContent = `
-RAHAPREMIUM RECEIPT
+HOTSTREAM RECEIPT
 ==================
 Transaction ID: ${receiptData.transactionId}
 Package: ${receiptData.packageType}
@@ -95,7 +95,7 @@ Status: ${receiptData.status.toUpperCase()}
 Date: ${new Date(receiptData.date).toLocaleString()}
 ${receiptData.completedDate ? `Completed: ${new Date(receiptData.completedDate).toLocaleString()}` : ''}
 
-Thank you for using RahaPremium!
+Thank you for using HotStream!
 ==================
     `;
 
@@ -103,7 +103,7 @@ Thank you for using RahaPremium!
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `RahaPremium_Receipt_${payment.id}.txt`;
+    a.download = `HotStream_Receipt_${payment.id}.txt`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

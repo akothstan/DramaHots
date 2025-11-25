@@ -151,7 +151,7 @@ export default function PWAInstaller() {
               
               <div className="flex-1 min-w-0">
                 <h3 className="text-sm font-semibold text-dark-100 mb-1">
-                  Install RahaPremium
+                  Install HotStream
                 </h3>
                 
                 {showIOSInstructions ? (

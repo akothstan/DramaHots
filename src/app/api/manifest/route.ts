@@ -3,8 +3,8 @@ import { NextResponse } from 'next/server';
 export async function GET() {
   // Return manifest directly (no file system access needed for Vercel)
   const manifest = {
-    "name": "RahaPremium - Premium Entertainment Streaming",
-    "short_name": "RahaPremium",
+    "name": "HotStream - Premium Entertainment Streaming",
+    "short_name": "HotStream",
     "description": "Premium entertainment streaming platform featuring movies, TV series, and stories in Swahili and English. Designed for Tanzania and East Africa.",
     "start_url": "/?utm_source=pwa",
     "display": "standalone",

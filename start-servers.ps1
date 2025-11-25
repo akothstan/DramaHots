@@ -1,4 +1,4 @@
-Write-Host "Starting RAHA Premium Development Server..." -ForegroundColor Green
+Write-Host "Starting HotStream Development Server..." -ForegroundColor Green
 
 Write-Host "`nStarting Next.js Development Server with integrated Payment Gateway..." -ForegroundColor Yellow
 Start-Process powershell -ArgumentList "-NoExit", "-Command", "cd 'D:\raha'; npm run dev"

@@ -127,7 +127,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-gradient">Admin Panel</h2>
-                    <p className="text-sm text-dark-400">RahaPremium</p>
+                    <p className="text-sm text-dark-400">HotStream</p>
                   </div>
                 </div>
                 <button
@@ -225,7 +225,7 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
               {/* Footer */}
               <div className="p-4 border-t border-dark-700/50">
                 <div className="text-center text-xs text-dark-500">
-                  <p>&copy; 2025 RahaPremium</p>
+                  <p>&copy; 2025 HotStream</p>
                   <p>Admin Control Panel</p>
                 </div>
               </div>

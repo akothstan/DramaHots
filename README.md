@@ -1,4 +1,4 @@
-# RahaPremium - Premium Entertainment Streaming Platform
+# HotStream - Premium Entertainment Streaming Platform
 
 A premium entertainment streaming platform designed specifically for the Tanzanian market, featuring movies, TV series, and written stories (simulizi) in both Swahili and English.
 
@@ -68,7 +68,7 @@ The application is built with a mobile-first approach:
 1. **Clone the repository**
    ```bash
    git clone <repository-url>
-   cd rahapremium
+   cd hotstream
    ```
 
 2. **Install dependencies**
@@ -220,7 +220,7 @@ This project is proprietary software. All rights reserved.
 ## 📞 Support
 
 For support and questions:
-- Email: support@rahapremium.com
+- Email: support@hotstream.com
 - Phone: +255 XXX XXX XXX
 
 ---

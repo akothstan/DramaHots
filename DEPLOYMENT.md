@@ -1,4 +1,4 @@
-# RahaPremium Deployment Guide
+# HotStream Deployment Guide
 
 ## 🚀 Firebase Deployment (Spark Plan Compatible)
 
@@ -271,4 +271,4 @@ No environment variables needed for Firebase Spark plan deployment.
 
 ---
 
-**Your RahaPremium platform is ready for deployment! 🎉**
+**Your HotStream platform is ready for deployment! 🎉**

@@ -145,7 +145,7 @@ export default function AuthPage() {
             />
             <span className="text-white font-bold text-2xl hidden">R</span>
           </div>
-          <h1 className="text-3xl font-bold text-gradient">RahaPremium</h1>
+          <h1 className="text-3xl font-bold text-gradient">HotStream</h1>
           <p className="text-dark-300 mt-2">{t('premiumEntertainment')}</p>
         </div>
 
@@ -330,7 +330,7 @@ export default function AuthPage() {
 
         {/* Footer */}
         <div className="text-center mt-6 text-sm text-dark-500">
-          <p>&copy; 2025 RahaPremium. All rights reserved.</p>
+          <p>&copy; 2025 HotStream. All rights reserved.</p>
         </div>
       </div>
     </div>

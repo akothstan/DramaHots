@@ -123,7 +123,7 @@ export default function TestPWAPage() {
         title: "Chrome Instructions",
         steps: [
           "Look for the install button in the address bar",
-          "Or click the three dots menu → 'Install RahaPremium'",
+          "Or click the three dots menu → 'Install HotStream'",
           "Or use the install button below"
         ]
       };
@@ -162,7 +162,7 @@ export default function TestPWAPage() {
         <div className="glass-effect rounded-lg p-6 mb-6">
           <h1 className="text-2xl font-bold text-gradient mb-4">PWA Installation Test</h1>
           <p className="text-dark-400 mb-6">
-            This page helps you test and troubleshoot PWA installation for RahaPremium.
+            This page helps you test and troubleshoot PWA installation for HotStream.
           </p>
 
           {/* Status Cards */}
@@ -229,14 +229,14 @@ export default function TestPWAPage() {
             <div className="glass-effect rounded-lg p-4 mb-6">
               <h3 className="text-lg font-semibold text-dark-100 mb-2">Install Available</h3>
               <p className="text-dark-400 mb-4">
-                Your browser supports PWA installation. Click the button below to install RahaPremium.
+                Your browser supports PWA installation. Click the button below to install HotStream.
               </p>
               <button
                 onClick={handleInstallClick}
                 className="bg-primary-gradient text-white px-6 py-3 rounded-lg font-medium hover:shadow-lg transition-all duration-200 flex items-center space-x-2"
               >
                 <Download size={20} />
-                <span>Install RahaPremium</span>
+                <span>Install HotStream</span>
               </button>
             </div>
           )}

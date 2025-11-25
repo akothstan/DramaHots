@@ -193,12 +193,12 @@ export default function SettingsPage() {
 
         {/* App Info */}
         <div className="glass-effect rounded-lg p-6 text-center">
-          <h3 className="font-semibold text-dark-100 mb-2">RahaPremium</h3>
+          <h3 className="font-semibold text-dark-100 mb-2">HotStream</h3>
           <p className="text-sm text-dark-400 mb-4">
             Toleo 1.0.0 | Premium Entertainment Platform
           </p>
           <p className="text-xs text-dark-500">
-            &copy; 2025 RahaPremium. Haki zote zimehifadhiwa.
+            &copy; 2025 HotStream. Haki zote zimehifadhiwa.
           </p>
         </div>
 

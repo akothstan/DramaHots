@@ -4,6 +4,6 @@ export async function GET() {
   return NextResponse.json({ 
     status: 'OK', 
     timestamp: new Date().toISOString(),
-    service: 'RAHA Premium API'
+    service: 'HotStream API'
   });
 }

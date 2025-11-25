@@ -222,6 +222,6 @@ Before deploying, ensure:
 ---
 
 **Last Updated**: Based on current codebase analysis
-**Project**: Raha Premium
+**Project**: HotStream
 **Repository**: https://github.com/okothsta/premium.git
 

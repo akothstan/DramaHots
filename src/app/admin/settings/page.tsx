@@ -685,7 +685,7 @@ export default function AdminSettingsPage() {
                     System Settings & Experience Tuning
                   </h1>
                   <p className="max-w-2xl text-sm text-dark-300 sm:text-base">
-                    Fine-tune RahaPremium without code. Every toggle is crafted for blazing-fast mobile experiences,
+                    Fine-tune HotStream without code. Every toggle is crafted for blazing-fast mobile experiences,
                     while keeping the platform resilient for millions of sessions.
                   </p>
                 </div>
@@ -1336,7 +1336,7 @@ export default function AdminSettingsPage() {
                     <div>
                       <h2 className="text-lg font-semibold text-dark-50">Preview Mobile Flow</h2>
                       <p className="text-sm text-dark-400">
-                        Experience RahaPremium the way your mobile audience does.
+                        Experience HotStream the way your mobile audience does.
                       </p>
                     </div>
                   </div>
@@ -1359,7 +1359,7 @@ export default function AdminSettingsPage() {
                           transition={{ repeat: Infinity, duration: 6, ease: 'easeInOut' }}
                         >
                           <p className="text-[11px] uppercase tracking-wide text-primary-300">Welcome back</p>
-                          <p className="text-sm font-semibold text-dark-50">RahaPremium Mobile</p>
+                          <p className="text-sm font-semibold text-dark-50">HotStream Mobile</p>
                           <p className="mt-1 text-xs text-dark-300">
                             Continue watching right where you left off.
                           </p>

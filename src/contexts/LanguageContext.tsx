@@ -217,7 +217,7 @@ const translations = {
   noSeriesAvailable: { en: 'No Series Available', sw: 'Hakuna Series Zilizongezwa' },
   noStoriesAvailable: { en: 'No Stories Available', sw: 'Hakuna Simulizi Zinazopatikana' },
   willBeAddedSoon: { en: 'They will be added soon', sw: 'Zitaongezwa hivi karibuni' },
-  welcomeToRahaPremium: { en: 'Welcome to RahaPremium', sw: 'Karibu RahaPremium' },
+  welcomeToRahaPremium: { en: 'Welcome to HotStream', sw: 'Karibu HotStream' },
   enjoyHighQualityContent: { en: 'Enjoy high-quality movies, series, and stories from East Africa', sw: 'Furahia filamu, mifululizo, na simulizi za hali ya juu kutoka Afrika Mashariki' },
   
   // Warnings and Messages

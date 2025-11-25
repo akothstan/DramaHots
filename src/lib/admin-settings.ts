@@ -14,12 +14,12 @@ export interface ControlCenterSettings {
 }
 
 export const DEFAULT_CONTROL_CENTER_SETTINGS: ControlCenterSettings = {
-  supportEmail: 'support@rahapremium.com',
+  supportEmail: 'support@hotstream.com',
   supportWhatsapp: '+255 700 000 000',
   officeHours: '08:00 - 22:00 EAT',
   maintenanceHeadline: 'We’ll be right back!',
   maintenanceMessage:
-    'Our engineers are performing scheduled upgrades to keep RahaPremium smooth and blazing fast. Please check back in a short while.',
+    'Our engineers are performing scheduled upgrades to keep HotStream smooth and blazing fast. Please check back in a short while.',
   maintenanceSupportNote:
     'Stay tuned! Refresh the page in a few minutes or reach out to our concierge team if you need immediate help.',
   updatedAt: null

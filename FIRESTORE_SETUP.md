@@ -1,5 +1,5 @@
 
-# 🔥 Firestore Database Setup Guide for RahaPremium
+# 🔥 Firestore Database Setup Guide for HotStream
 
 ## Database Collections Structure
 
@@ -356,4 +356,4 @@ Fields: isActive (Ascending), isAdult (Ascending), createdAt (Descending)
 - ✅ **All warning/error messages translated**
 - ✅ **All UI elements support both languages**
 
-**Your RahaPremium database is fully configured for real-time operation! 🚀**
+**Your HotStream database is fully configured for real-time operation! 🚀**

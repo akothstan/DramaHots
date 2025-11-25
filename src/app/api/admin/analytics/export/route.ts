@@ -104,7 +104,7 @@ function addTable(
 
 async function buildWorkbook(analytics: DetailedAnalytics, includeCharts = true) {
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'RahaPremium Analytics';
+  workbook.creator = 'HotStream Analytics';
   workbook.created = new Date();
 
   // Sheet 1: KPI Overview
@@ -121,7 +121,7 @@ async function buildWorkbook(analytics: DetailedAnalytics, includeCharts = true)
     { width: 40 },
   ];
 
-  addSectionTitle(overview, 'A1:F1', 'RahaPremium KPI Snapshot', COLORS.primary);
+  addSectionTitle(overview, 'A1:F1', 'HotStream KPI Snapshot', COLORS.primary);
   overview.getCell('A2').value = `Generated on ${new Date().toLocaleString()}`;
   overview.getCell('A2').font = { italic: true, color: { argb: COLORS.neutralMuted } };
 

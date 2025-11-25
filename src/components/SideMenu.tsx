@@ -62,7 +62,7 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
                     <span className="text-white font-bold text-lg">R</span>
                   </div>
                   <div>
-                    <h2 className="text-lg font-bold text-gradient">RahaPremium</h2>
+                    <h2 className="text-lg font-bold text-gradient">HotStream</h2>
                     <p className="text-sm text-dark-400">Premium Entertainment</p>
                   </div>
                 </div>
@@ -121,7 +121,7 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
               {/* Footer */}
               <div className="p-6 border-t border-dark-700/50">
                 <div className="text-center text-sm text-dark-400">
-                  <p>&copy; 2025 RahaPremium</p>
+                  <p>&copy; 2025 HotStream</p>
                   <p>Premium Entertainment Platform</p>
                 </div>
               </div>

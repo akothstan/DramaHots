@@ -1,4 +1,4 @@
-# Firebase Setup Guide for RahaPremium
+# Firebase Setup Guide for HotStream
 
 ## 🚀 Quick Setup
 

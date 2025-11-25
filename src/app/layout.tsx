@@ -12,13 +12,13 @@ import MaintenanceGate from '@/components/MaintenanceGate';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'RahaPremium - Premium Entertainment Streaming',
+  title: 'HotStream - Premium Entertainment Streaming',
   description: 'Premium entertainment streaming platform featuring movies, TV series, and stories in Swahili and English. Designed for Tanzania and East Africa.',
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',
-    title: 'RahaPremium',
+    title: 'HotStream',
   },
   formatDetection: {
     telephone: false,
@@ -69,8 +69,8 @@ export default function RootLayout({
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-        <meta name="apple-mobile-web-app-title" content="RahaPremium" />
-        <meta name="application-name" content="RahaPremium" />
+        <meta name="apple-mobile-web-app-title" content="HotStream" />
+        <meta name="application-name" content="HotStream" />
         <meta name="msapplication-TileColor" content="#1e40af" />
         <meta name="msapplication-TileImage" content="/icon-192x192.png" />
         <meta name="theme-color" content="#1e40af" />
