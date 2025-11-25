@@ -129,28 +129,28 @@ function HomePageContent() {
 
           {/* Loading section for selected category only */}
           <section className="mb-12">
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-responsive-xl font-bold text-dark-100 flex items-center">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-responsive-xl font-bold text-dark-100 flex items-center">
                 {selectedCategory === 'movies' && <Film size={24} className="mr-3 text-primary-400" />}
                 {selectedCategory === 'series' && <Tv size={24} className="mr-3 text-primary-400" />}
                 {selectedCategory === 'stories' && <BookOpen size={24} className="mr-3 text-primary-400" />}
                 {selectedCategory === 'games' && <Gamepad2 size={24} className="mr-3 text-primary-400" />}
                 {t(selectedCategory)}
-              </h2>
-            </div>
+                  </h2>
+                </div>
             <div className="grid grid-cols-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                 <div key={i} className="w-full">
                   <div className="bg-dark-800 rounded-lg aspect-[2/3] animate-pulse relative overflow-hidden">
-                    <div className="absolute inset-0 water-ripple"></div>
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <Loading size="md" variant="ripple" />
+                        <div className="absolute inset-0 water-ripple"></div>
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <Loading size="md" variant="ripple" />
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  ))}
                 </div>
-              ))}
-            </div>
-          </section>
+              </section>
 
         </div>
       </MainLayout>
@@ -322,26 +322,26 @@ function HomePageContent() {
 
     return (
       <section className="mb-8">
-        <motion.h2 
+          <motion.h2 
           className="text-responsive-xl font-bold text-dark-100 mb-6 flex items-center"
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          {type === 'movies' && <Film size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
-          {type === 'series' && <Tv size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
-          {type === 'stories' && <BookOpen size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
+            transition={{ duration: 0.5 }}
+          >
+            {type === 'movies' && <Film size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
+            {type === 'series' && <Tv size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
+            {type === 'stories' && <BookOpen size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
           {type === 'games' && <Gamepad2 size={24} className="mr-3 text-primary-400 drop-shadow-lg" />}
-          <span className="bg-gradient-to-r from-white via-primary-200 to-white bg-clip-text text-transparent">
-            {title}
-          </span>
-        </motion.h2>
+            <span className="bg-gradient-to-r from-white via-primary-200 to-white bg-clip-text text-transparent">
+              {title}
+            </span>
+          </motion.h2>
         
         {/* Vertical Grid Layout - 4 cards per row on mobile */}
         <div className="grid grid-cols-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
           {items.map((item, index) => getItemComponent(item, index))}
         </div>
-      </section>
+        </section>
     );
   };
 
@@ -367,38 +367,38 @@ function HomePageContent() {
         {/* Show only selected category */}
         {selectedCategory === 'movies' && (
           <VerticalGridSection
-            title={t('movies')}
-            items={movies}
-            type="movies"
-            emptyMessage={t('noMoviesAvailable')}
-          />
+          title={t('movies')}
+          items={movies}
+          type="movies"
+          emptyMessage={t('noMoviesAvailable')}
+        />
         )}
 
         {selectedCategory === 'series' && (
           <VerticalGridSection
-            title={t('series')}
-            items={series}
-            type="series"
-            emptyMessage={t('noSeriesAvailable')}
-          />
+          title={t('series')}
+          items={series}
+          type="series"
+          emptyMessage={t('noSeriesAvailable')}
+        />
         )}
 
         {selectedCategory === 'stories' && (
           <VerticalGridSection
-            title={t('stories')}
-            items={stories}
-            type="stories"
-            emptyMessage={t('noStoriesAvailable')}
-          />
+          title={t('stories')}
+          items={stories}
+          type="stories"
+          emptyMessage={t('noStoriesAvailable')}
+        />
         )}
 
         {selectedCategory === 'games' && (
           <VerticalGridSection
-            title={t('games')}
-            items={games}
-            type="games"
-            emptyMessage={t('noGamesAvailable') || 'No games available'}
-          />
+          title={t('games')}
+          items={games}
+          type="games"
+          emptyMessage={t('noGamesAvailable') || 'No games available'}
+        />
         )}
 
       </div>
