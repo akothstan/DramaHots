@@ -4,9 +4,15 @@
 const { initializeApp } = require('firebase/app');
 const { getFirestore, doc, getDoc } = require('firebase/firestore');
 
-// Firebase config (replace with your actual config)
+// Firebase config
 const firebaseConfig = {
-  // Add your Firebase config here
+  apiKey: "AIzaSyAC8DOazWtrPisjIyHNw668G6bPNFwFShA",
+  authDomain: "hotstreami.firebaseapp.com",
+  projectId: "hotstreami",
+  storageBucket: "hotstreami.firebasestorage.app",
+  messagingSenderId: "744927468540",
+  appId: "1:744927468540:web:a95decaa8907d70328b079",
+  measurementId: "G-RBMRDD4GCX"
 };
 
 const app = initializeApp(firebaseConfig);

@@ -7,14 +7,13 @@ import { getFirestore, connectFirestoreEmulator, enableNetwork, disableNetwork }
 // Your web app's Firebase configuration
 // For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyAxZPw0NSG5ACY1zT2_p-Q2q2lpL0lVdjg",
-  authDomain: "rahapremiums.firebaseapp.com",
-  databaseURL: "https://rahapremiums-default-rtdb.firebaseio.com",
-  projectId: "rahapremiums",
-  storageBucket: "rahapremiums.firebasestorage.app",
-  messagingSenderId: "718846096607",
-  appId: "1:718846096607:web:139bc91996cfacfe4ea56a",
-  measurementId: "G-PPRWRPFT34"
+  apiKey: "AIzaSyAC8DOazWtrPisjIyHNw668G6bPNFwFShA",
+  authDomain: "hotstreami.firebaseapp.com",
+  projectId: "hotstreami",
+  storageBucket: "hotstreami.firebasestorage.app",
+  messagingSenderId: "744927468540",
+  appId: "1:744927468540:web:a95decaa8907d70328b079",
+  measurementId: "G-RBMRDD4GCX"
 };
 
 // Initialize Firebase

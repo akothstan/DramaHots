@@ -3,12 +3,13 @@ const { getFirestore, doc, getDoc, collection, query, where, getDocs, addDoc, Ti
 
 // Firebase configuration
 const firebaseConfig = {
-  apiKey: "AIzaSyBvQvQvQvQvQvQvQvQvQvQvQvQvQvQvQvQ",
-  authDomain: "raha-premium.firebaseapp.com",
-  projectId: "raha-premium",
-  storageBucket: "raha-premium.appspot.com",
-  messagingSenderId: "123456789",
-  appId: "1:123456789:web:abcdef123456"
+  apiKey: "AIzaSyAC8DOazWtrPisjIyHNw668G6bPNFwFShA",
+  authDomain: "hotstreami.firebaseapp.com",
+  projectId: "hotstreami",
+  storageBucket: "hotstreami.firebasestorage.app",
+  messagingSenderId: "744927468540",
+  appId: "1:744927468540:web:a95decaa8907d70328b079",
+  measurementId: "G-RBMRDD4GCX"
 };
 
 // Initialize Firebase
