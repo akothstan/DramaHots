@@ -138,10 +138,10 @@ function HomePageContent() {
                 {t(selectedCategory)}
               </h2>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
+            <div className="grid grid-cols-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2 sm:gap-3 md:gap-4">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
                 <div key={i} className="w-full">
-                  <div className="bg-dark-800 rounded-lg aspect-video animate-pulse relative overflow-hidden">
+                  <div className="bg-dark-800 rounded-lg aspect-[2/3] animate-pulse relative overflow-hidden">
                     <div className="absolute inset-0 water-ripple"></div>
                     <div className="absolute inset-0 flex items-center justify-center">
                       <Loading size="md" variant="ripple" />
@@ -209,8 +209,8 @@ function HomePageContent() {
               {/* Glowing border effect - smaller on mobile */}
               <div className="absolute -inset-0.5 sm:-inset-1 bg-gradient-to-r from-primary-500/20 via-purple-500/20 to-pink-500/20 rounded-lg sm:rounded-xl blur-sm opacity-0 group-hover:opacity-100 transition-opacity duration-500"></div>
               
-              {/* Main card container - optimized for mobile */}
-              <div className="relative overflow-hidden rounded-lg sm:rounded-xl bg-dark-800/90 backdrop-blur-md aspect-video mb-1.5 sm:mb-2 border border-dark-700/50 group-hover:border-primary-400/70 transition-all duration-500 shadow-lg group-hover:shadow-xl transform-gpu">
+              {/* Main card container - portrait mode for proper thumbnail display */}
+              <div className="relative overflow-hidden rounded-lg sm:rounded-xl bg-dark-800/90 backdrop-blur-md aspect-[2/3] mb-1.5 sm:mb-2 border border-dark-700/50 group-hover:border-primary-400/70 transition-all duration-500 shadow-lg group-hover:shadow-xl transform-gpu">
                 {/* Video thumbnail or image - ensure proper fit */}
                 {type === 'movies' || type === 'series' ? (
                   <VideoThumbnail
