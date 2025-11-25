@@ -86,6 +86,16 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
         video.src = actualVideoSrc;
       }
       
+      // Set maximum duration to 15 seconds and loop
+      const handleTimeUpdate = () => {
+        if (video.currentTime >= 15) {
+          video.currentTime = 0; // Reset to start for infinite loop
+        }
+      };
+      
+      // Add timeupdate listener to loop at 15 seconds
+      video.addEventListener('timeupdate', handleTimeUpdate);
+      
       // Try to play the video
       const playPromise = video.play();
       
@@ -102,6 +112,11 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
             setVideoError(false); // Don't mark as error, video is still loaded
           });
       }
+      
+      // Cleanup listener on unmount
+      return () => {
+        video.removeEventListener('timeupdate', handleTimeUpdate);
+      };
     }
   }, [shouldUseVideo, actualVideoSrc]);
 
@@ -139,7 +154,7 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
         src={actualVideoSrc}
         className={className}
         muted
-        loop
+        loop={false}
         playsInline
         autoPlay
         preload="metadata"
@@ -147,7 +162,11 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
         onLoadedData={() => {
           // Video loaded successfully
           if (videoRef.current) {
-            videoRef.current.play().catch(() => {
+            // Set max duration to 15 seconds
+            const video = videoRef.current;
+            video.currentTime = 0;
+            
+            video.play().catch(() => {
               // Don't mark as error if autoplay fails, video might still display
               console.log('Autoplay prevented, but video loaded');
             });
@@ -156,9 +175,21 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
         onCanPlay={() => {
           // Video can play, ensure it's playing
           if (videoRef.current && !videoError) {
-            videoRef.current.play().catch(() => {
+            const video = videoRef.current;
+            // Reset to start and ensure it's playing
+            if (video.currentTime >= 15) {
+              video.currentTime = 0;
+            }
+            video.play().catch(() => {
               // Autoplay might be blocked, but video is loaded
             });
+          }
+        }}
+        onTimeUpdate={(e) => {
+          // Loop at 15 seconds - reset to start for infinite loop
+          const video = e.currentTarget;
+          if (video.currentTime >= 15) {
+            video.currentTime = 0;
           }
         }}
         style={{
