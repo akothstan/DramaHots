@@ -3,6 +3,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { extractGoogleDriveFileId } from '@/lib/videoUtils';
 
+// Detect if device is mobile
+const isMobileDevice = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || 
+         window.innerWidth < 768;
+};
+
 interface VideoThumbnailProps {
   videoUrl: string;
   thumbnailUrl?: string;
@@ -76,44 +83,91 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
     })()
   ) : null;
 
-  // Try to play video when component mounts (only if no image)
+  // Intersection Observer for lazy loading videos (especially important on mobile)
   useEffect(() => {
-    if (shouldUseVideo && actualVideoSrc && videoRef.current) {
-      const video = videoRef.current;
-      
-      // Ensure video source is set
+    if (!shouldUseVideo || !actualVideoSrc || !videoRef.current) return;
+
+    const video = videoRef.current;
+    const isMobile = isMobileDevice();
+
+    // For mobile devices, use Intersection Observer to only load when visible
+    if (isMobile && 'IntersectionObserver' in window) {
+      const observer = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              // Video is visible, now load it
+              if (video.src !== actualVideoSrc) {
+                video.src = actualVideoSrc;
+              }
+              
+              // Set maximum duration to 15 seconds and loop
+              const handleTimeUpdate = () => {
+                if (video.currentTime >= 15) {
+                  video.currentTime = 0; // Reset to start for infinite loop
+                }
+              };
+              
+              // Add timeupdate listener to loop at 15 seconds
+              video.addEventListener('timeupdate', handleTimeUpdate);
+              
+              // Try to play the video (may be blocked on mobile)
+              const playPromise = video.play();
+              
+              if (playPromise !== undefined) {
+                playPromise
+                  .then(() => {
+                    setVideoError(false);
+                  })
+                  .catch(() => {
+                    // Autoplay blocked is normal on mobile - video will still be ready
+                    setVideoError(false);
+                  });
+              }
+              
+              // Cleanup observer once video starts loading
+              observer.unobserve(video);
+            }
+          });
+        },
+        {
+          rootMargin: '50px', // Start loading slightly before visible
+          threshold: 0.1 // Load when 10% visible
+        }
+      );
+
+      observer.observe(video);
+
+      return () => {
+        observer.disconnect();
+        video.removeEventListener('timeupdate', () => {});
+      };
+    } else {
+      // Desktop: Load immediately but with optimized settings
       if (video.src !== actualVideoSrc) {
         video.src = actualVideoSrc;
       }
       
-      // Set maximum duration to 15 seconds and loop
       const handleTimeUpdate = () => {
         if (video.currentTime >= 15) {
-          video.currentTime = 0; // Reset to start for infinite loop
+          video.currentTime = 0;
         }
       };
       
-      // Add timeupdate listener to loop at 15 seconds
       video.addEventListener('timeupdate', handleTimeUpdate);
       
-      // Try to play the video
       const playPromise = video.play();
       
       if (playPromise !== undefined) {
         playPromise
           .then(() => {
-            // Video started playing successfully
             setVideoError(false);
           })
-          .catch((error) => {
-            // Video failed to play - this is okay, browser might block autoplay
-            // Video will still display, just won't autoplay
-            console.log('Video autoplay prevented (this is normal):', error);
-            setVideoError(false); // Don't mark as error, video is still loaded
+          .catch(() => {
+            setVideoError(false);
           });
       }
       
-      // Cleanup listener on unmount
       return () => {
         video.removeEventListener('timeupdate', handleTimeUpdate);
       };
@@ -147,41 +201,38 @@ export const VideoThumbnail: React.FC<VideoThumbnailProps> = ({
   // Priority 2: Use video if no image is available and video source exists
   if (shouldUseVideo && actualVideoSrc) {
     const isHLS = actualVideoSrc.includes('.m3u8');
+    const isMobile = isMobileDevice();
     
     return (
       <video
         ref={videoRef}
-        src={actualVideoSrc}
         className={className}
         muted
         loop={false}
         playsInline
-        autoPlay
-        preload="metadata"
+        autoPlay={!isMobile} // Disable autoplay on mobile to save bandwidth
+        preload={isMobile ? "none" : "metadata"} // Don't preload on mobile
         onError={handleVideoError}
         onLoadedData={() => {
           // Video loaded successfully
-          if (videoRef.current) {
-            // Set max duration to 15 seconds
+          if (videoRef.current && !isMobile) {
+            // Only auto-play on desktop
             const video = videoRef.current;
             video.currentTime = 0;
-            
             video.play().catch(() => {
-              // Don't mark as error if autoplay fails, video might still display
-              console.log('Autoplay prevented, but video loaded');
+              // Autoplay prevented is normal
             });
           }
         }}
         onCanPlay={() => {
-          // Video can play, ensure it's playing
-          if (videoRef.current && !videoError) {
+          // Video can play
+          if (videoRef.current && !videoError && !isMobile) {
             const video = videoRef.current;
-            // Reset to start and ensure it's playing
             if (video.currentTime >= 15) {
               video.currentTime = 0;
             }
             video.play().catch(() => {
-              // Autoplay might be blocked, but video is loaded
+              // Autoplay might be blocked
             });
           }
         }}
