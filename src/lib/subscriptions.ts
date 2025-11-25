@@ -190,6 +190,24 @@ export const checkSubscriptionExpiry = async (user: User): Promise<boolean> => {
   return true;
 };
 
+// Helper function to check if a package is equal to or higher than a required package
+const hasPackageAccess = (
+  userPackage: SubscriptionPackage,
+  requiredPackage: SubscriptionPackage
+): boolean => {
+  const hierarchy = getPackageHierarchy();
+  const userPackageIndex = hierarchy.indexOf(userPackage);
+  const requiredPackageIndex = hierarchy.indexOf(requiredPackage);
+  
+  // If package not found in hierarchy (e.g., game packages), check for exact match
+  if (userPackageIndex === -1 || requiredPackageIndex === -1) {
+    return userPackage === requiredPackage;
+  }
+  
+  // User has access if their package is equal to or higher than required package
+  return userPackageIndex >= requiredPackageIndex;
+};
+
 export const hasAccessToContent = (
   user: User | null, 
   requiredPackages: SubscriptionPackage[]
@@ -199,6 +217,12 @@ export const hasAccessToContent = (
   if (!user) {
     console.log('No user found');
     return false;
+  }
+
+  if (!requiredPackages || requiredPackages.length === 0) {
+    // No package requirement means free content
+    console.log('No package requirement - access granted');
+    return true;
   }
 
   const now = new Date();
@@ -232,10 +256,13 @@ export const hasAccessToContent = (
     return false;
   }
 
-  // Check if ANY active subscription matches ANY required package
-  const hasRequiredPackage = activeSubscriptions.some(sub => 
-    requiredPackages.includes(sub.packageType)
-  );
+  // Check if user has access to ANY of the required packages
+  // Higher packages grant access to lower packages (e.g., ALMASI grants access to FEDHA, CHUMA, DHAHABU)
+  const hasRequiredPackage = requiredPackages.some(requiredPkg => {
+    return activeSubscriptions.some(sub => 
+      hasPackageAccess(sub.packageType, requiredPkg)
+    );
+  });
 
   console.log('Subscription check result:', { 
     userId: user.uid,
