@@ -443,7 +443,8 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                       title: selectedEpisode.title,
                       videoUrl: selectedEpisode.videoUrl,
                       googleDriveUrl: selectedEpisode.googleDriveUrl,
-                      thumbnailUrl: selectedEpisode.thumbnailUrl
+                      thumbnailUrl: selectedEpisode.thumbnailUrl,
+                      requiredPackages: selectedEpisode.requiredPackages || series?.requiredPackages || []
                     }}
                   />
                 </div>

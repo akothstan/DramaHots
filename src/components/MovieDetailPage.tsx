@@ -464,7 +464,8 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
             title: movie.title,
             videoUrl: movie.videoUrl,
             googleDriveUrl: movie.googleDriveUrl,
-            thumbnailUrl: movie.thumbnailUrl
+            thumbnailUrl: movie.thumbnailUrl,
+            requiredPackages: movie.requiredPackages
           }}
         />
       )}

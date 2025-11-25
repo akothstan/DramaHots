@@ -356,12 +356,24 @@ export const removeUserSubscription = async (
 
     const userRef = doc(db, 'users', userId);
     
-    // Remove the active subscription
+    // Deactivate all subscriptions in subscriptionHistory
+    const deactivatedHistory = (user.subscriptionHistory || []).map(sub => ({
+      ...sub,
+      isActive: false
+    })).map(sub => ({
+      ...sub,
+      startDate: sub.startDate instanceof Date ? Timestamp.fromDate(sub.startDate) : sub.startDate,
+      endDate: sub.endDate instanceof Date ? Timestamp.fromDate(sub.endDate) : sub.endDate,
+      createdAt: sub.createdAt instanceof Date ? Timestamp.fromDate(sub.createdAt) : sub.createdAt
+    }));
+    
+    // Remove the active subscription AND deactivate all subscriptions in history
     await updateDoc(userRef, {
-      subscription: null
+      subscription: null,
+      subscriptionHistory: deactivatedHistory
     });
 
-    console.log(`Subscription removed for user ${userId} by admin ${adminId}`);
+    console.log(`Subscription removed for user ${userId} by admin ${adminId}. All subscriptions deactivated.`);
     
     // Force refresh user data in real-time
     try {

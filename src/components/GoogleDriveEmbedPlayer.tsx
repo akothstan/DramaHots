@@ -15,6 +15,8 @@ import {
 import { useAuth } from '@/contexts/AuthContext';
 import { watchHistoryService } from '@/lib/userFeatures';
 import { downloadVideo, isDownloadableUrl as checkDownloadableUrl, getBestDownloadUrl } from '@/lib/videoDownloadUtils';
+import { hasAccessToContent } from '@/lib/subscriptions';
+import { SubscriptionPackage } from '@/types';
 
 interface GoogleDriveEmbedPlayerProps {
   isOpen: boolean;
@@ -25,6 +27,7 @@ interface GoogleDriveEmbedPlayerProps {
     videoUrl?: string; // New generic video URL
     googleDriveUrl?: string; // Keep for backward compatibility
     thumbnailUrl?: string;
+    requiredPackages?: SubscriptionPackage[]; // Required packages for access control
   };
 }
 
@@ -33,7 +36,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
   onClose,
   movie
 }) => {
-  const { user } = useAuth();
+  const { user, refreshUserData } = useAuth();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(true);
@@ -41,10 +44,12 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
   const [lastProgressUpdate, setLastProgressUpdate] = useState(0);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [hasAccess, setHasAccess] = useState(true);
 
   const containerRef = useRef<HTMLDivElement>(null);
   const controlsTimeoutRef = useRef<NodeJS.Timeout>();
   const progressUpdateRef = useRef<NodeJS.Timeout>();
+  const accessCheckRef = useRef<NodeJS.Timeout>();
 
   // Get video URL - prioritize videoUrl, fallback to googleDriveUrl for backward compatibility
   const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
@@ -55,6 +60,45 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     // Use the URL directly - iframe can handle any embeddable URL
     return videoUrl;
   };
+
+  // Check access periodically during playback
+  useEffect(() => {
+    if (isOpen && movie.requiredPackages && movie.requiredPackages.length > 0) {
+      const checkAccess = async () => {
+        // Refresh user data to get latest subscription status
+        if (user) {
+          await refreshUserData();
+        }
+        
+        // Check access with fresh data
+        const currentAccess = hasAccessToContent(user, movie.requiredPackages || []);
+        setHasAccess(currentAccess);
+        
+        // If access is lost, close the player
+        if (!currentAccess) {
+          setError('Your subscription has expired or been removed. Please subscribe to continue watching.');
+          setTimeout(() => {
+            onClose();
+          }, 3000);
+        }
+      };
+      
+      // Check immediately
+      checkAccess();
+      
+      // Check every 10 seconds during playback
+      accessCheckRef.current = setInterval(checkAccess, 10000);
+      
+      return () => {
+        if (accessCheckRef.current) {
+          clearInterval(accessCheckRef.current);
+        }
+      };
+    } else {
+      // No package requirement means free content
+      setHasAccess(true);
+    }
+  }, [isOpen, user, movie.requiredPackages, refreshUserData, onClose]);
 
   useEffect(() => {
     if (isOpen) {
@@ -114,6 +158,21 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
 
 
   const handleDownload = async () => {
+    // CRITICAL: Check access before allowing download
+    if (movie.requiredPackages && movie.requiredPackages.length > 0) {
+      // Refresh user data to get latest subscription status
+      if (user) {
+        await refreshUserData();
+      }
+      
+      // Check access with fresh data
+      const currentAccess = hasAccessToContent(user, movie.requiredPackages || []);
+      if (!currentAccess) {
+        setError('Your subscription has expired or been removed. Please subscribe to download videos.');
+        return;
+      }
+    }
+    
     // Safety check: if already downloading, don't start again
     if (isDownloading) {
       console.warn('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Download already in progress, ignoring click');
@@ -247,6 +306,9 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     return () => {
       if (progressUpdateRef.current) {
         clearInterval(progressUpdateRef.current);
+      }
+      if (accessCheckRef.current) {
+        clearInterval(accessCheckRef.current);
       }
     };
   }, []);
@@ -408,11 +470,11 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
                       {/* Download Button - Stunning Design */}
                       <motion.button
                         onClick={handleDownload}
-                        disabled={isDownloading}
+                        disabled={isDownloading || !hasAccess}
                         whileHover={{ scale: 1.1 }}
                         whileTap={{ scale: 0.95 }}
                         className="relative group"
-                        title="Download Video"
+                        title={hasAccess ? "Download Video" : "Subscription required to download"}
                       >
                         <div className={`
                           relative p-2.5 sm:p-3 rounded-lg
