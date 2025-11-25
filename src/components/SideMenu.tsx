@@ -5,6 +5,7 @@ import { X, Home, Film, Tv, BookOpen, CreditCard, Settings, Shield, AlertTriangl
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 
 interface SideMenuProps {
@@ -15,6 +16,8 @@ interface SideMenuProps {
 export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
   const { t } = useLanguage();
   const { user, adminUser, loading: authLoading } = useAuth();
+  const pathname = usePathname();
+  const router = useRouter();
 
   // Determine if adult content icon should be visible
   // Only show when auth has finished loading AND user has verified age (to prevent flicker)
@@ -92,12 +95,39 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
                     const isProtectedRoute = ['/movies', '/series', '/stories', '/games', '/subscriptions', '/settings'].includes(item.href);
                     const shouldRedirectToAuth = isProtectedRoute && !user && !adminUser;
 
+                    // Handle category selection for home page
+                    const handleCategoryClick = (e: React.MouseEvent) => {
+                      e.preventDefault();
+                      
+                      // For category items (movies, series, stories, games), navigate to home with category
+                      if (['/movies', '/series', '/stories', '/games'].includes(item.href)) {
+                        const category = item.href.replace('/', '');
+                        router.push(`/?category=${category}`);
+                        onClose();
+                        return;
+                      }
+                      
+                      // For home, go to home without category (defaults to movies)
+                      if (item.href === '/') {
+                        router.push('/');
+                        onClose();
+                        return;
+                      }
+                      
+                      // For other routes, navigate normally
+                      if (shouldRedirectToAuth) {
+                        router.push('/auth');
+                      } else {
+                        router.push(item.href);
+                      }
+                      onClose();
+                    };
+
                     return (
-                      <Link
+                      <button
                         key={item.href}
-                        href={shouldRedirectToAuth ? '/auth' : item.href}
-                        onClick={onClose}
-                        className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 group ${
+                        onClick={handleCategoryClick}
+                        className={`w-full flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-200 group text-left ${
                           item.warning 
                             ? 'text-red-400 hover:text-red-300 hover:bg-red-500/10 border border-red-500/20' 
                             : 'text-dark-200 hover:text-primary-400 hover:bg-dark-800/50'
@@ -112,7 +142,7 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
                           }`}
                         />
                         <span className="font-medium">{item.label}</span>
-                      </Link>
+                      </button>
                     );
                   })}
                 </nav>
