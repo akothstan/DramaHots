@@ -99,7 +99,7 @@ export default function ManageAdminsPage() {
         `New admin ${newAdmin.displayName} (${newAdmin.email}) has been added`,
         'admin_action',
         adminUser?.uid,
-        adminUser?.displayName || adminUser?.name,
+        adminUser?.displayName,
         { adminEmail: newAdmin.email, adminName: newAdmin.displayName, role: newAdmin.role }
       );
       
@@ -134,7 +134,7 @@ export default function ManageAdminsPage() {
         `Admin ${adminEmail} has been deleted`,
         'admin_action',
         adminUser?.uid,
-        adminUser?.displayName || adminUser?.name,
+        adminUser?.displayName,
         { deletedAdminId: adminId, deletedAdminEmail: adminEmail }
       );
       

@@ -272,7 +272,7 @@ export const addDirectSubscription = async (
 ): Promise<void> => {
   // Get admin name for logging
   const adminDoc = await getDoc(doc(db, 'admins', adminId));
-  const adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
+  const adminName = adminDoc.exists() ? adminDoc.data().displayName : undefined;
   try {
     console.log('🚀 DIRECT SUBSCRIPTION: Starting addDirectSubscription for user:', userId, 'package:', packageType);
     const user = await getUserById(userId);
@@ -391,7 +391,7 @@ export const removeUserSubscription = async (
 
     // Get admin name for logging
     const adminDoc = await getDoc(doc(db, 'admins', adminId));
-    const adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
+    const adminName = adminDoc.exists() ? adminDoc.data().displayName : undefined;
 
     const userRef = doc(db, 'users', userId);
     
@@ -625,7 +625,7 @@ export const completePaymentManually = async (paymentId: string, adminId: string
       getDoc(doc(db, 'admins', adminId)),
       getPaymentById(paymentId)
     ]);
-    const adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
+    const adminName = adminDoc.exists() ? adminDoc.data().displayName : undefined;
     
     await completePayment(paymentId, true, adminId);
     
@@ -652,7 +652,7 @@ export const failPaymentManually = async (paymentId: string, reason: string, adm
     let adminName: string | undefined;
     if (adminId) {
       const adminDoc = await getDoc(doc(db, 'admins', adminId));
-      adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
+      adminName = adminDoc.exists() ? adminDoc.data().displayName : undefined;
     }
     const payment = await getPaymentById(paymentId);
     
