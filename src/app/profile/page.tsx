@@ -4,16 +4,17 @@ import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/MainLayout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { User, Edit2, Camera, Phone, Globe, LogOut, Loader2 } from 'lucide-react';
+import { User, Edit2, Camera, Phone, Globe, LogOut, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 
 export default function ProfilePage() {
   const { t, language, setLanguage } = useLanguage();
-  const { user, adminUser, signOut, updateUserProfile, loading } = useAuth();
+  const { user, adminUser, signOut, updateUserProfile, refreshUserData, loading } = useAuth();
   const router = useRouter();
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [editData, setEditData] = useState({
     displayName: '',
     username: '',
@@ -34,19 +35,72 @@ export default function ProfilePage() {
   const handleSave = async () => {
     if (!user) return;
     
+    // Validate
+    if (!editData.displayName.trim()) {
+      setStatusMessage('Display name is required');
+      setTimeout(() => setStatusMessage(null), 3000);
+      return;
+    }
+
+    // Validate profile photo URL if provided
+    const photoURL = editData.profilePhotoURL.trim();
+    if (photoURL && !isValidUrl(photoURL)) {
+      setStatusMessage('Please enter a valid URL for profile photo (must start with http:// or https://)');
+      setTimeout(() => setStatusMessage(null), 3000);
+      return;
+    }
+
     setSaving(true);
+    setStatusMessage(null);
+    
     try {
-      await updateUserProfile({
-        displayName: editData.displayName,
-        username: editData.username,
-        profilePhotoURL: editData.profilePhotoURL || null,
-      });
+      const updatePayload: Partial<typeof user> = {
+        displayName: editData.displayName.trim(),
+        username: editData.username.trim() || user.username,
+      };
+
+      // Handle profile photo URL update
+      const currentPhotoURL = user.profilePhotoURL || '';
+      const newPhotoURL = photoURL;
+      
+      // Only update if it changed
+      if (newPhotoURL !== currentPhotoURL) {
+        if (newPhotoURL) {
+          // User provided a new URL
+          updatePayload.profilePhotoURL = newPhotoURL;
+        } else if (currentPhotoURL) {
+          // User cleared the field and there was an existing photo - remove it
+          updatePayload.profilePhotoURL = null;
+        }
+        // If both are empty, don't include profilePhotoURL in update
+      }
+
+      await updateUserProfile(updatePayload);
+      
+      // Refresh user data to get updated info
+      if (refreshUserData) {
+        await refreshUserData();
+      }
+      
       setIsEditing(false);
-    } catch (error) {
+      setStatusMessage('Profile updated successfully! ✅');
+      setTimeout(() => setStatusMessage(null), 5000);
+    } catch (error: any) {
       console.error('Error updating profile:', error);
-      // You could add a toast notification here
+      const errorMessage = error?.message || 'Failed to update profile. Please try again.';
+      setStatusMessage(`Error: ${errorMessage}`);
+      setTimeout(() => setStatusMessage(null), 5000);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const isValidUrl = (urlString: string): boolean => {
+    try {
+      const url = new URL(urlString);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
     }
   };
 
@@ -113,36 +167,60 @@ export default function ProfilePage() {
 
         {/* Main Profile Information Card */}
         <div className="glass-effect rounded-xl p-8">
+          {/* Status Message */}
+          {statusMessage && (
+            <div className={`mb-6 flex items-center space-x-3 rounded-2xl border px-4 py-3 text-sm ${
+              statusMessage.includes('✅') || statusMessage.includes('successfully')
+                ? 'border-green-500/40 bg-green-500/10 text-green-100'
+                : 'border-red-500/40 bg-red-500/10 text-red-100'
+            }`}>
+              {statusMessage.includes('✅') || statusMessage.includes('successfully') ? (
+                <CheckCircle2 size={18} className="text-green-300" />
+              ) : (
+                <AlertCircle size={18} className="text-red-300" />
+              )}
+              <p>{statusMessage}</p>
+            </div>
+          )}
+
           {/* Profile Photo Section */}
           <div className="flex flex-col items-center mb-10">
             <div className="relative mb-6">
               <div className="w-32 h-32 rounded-full bg-primary-gradient flex items-center justify-center overflow-hidden shadow-2xl">
-                {!isAdmin && user?.profilePhotoURL ? (
+                {!isAdmin && (user?.profilePhotoURL || (isEditing && editData.profilePhotoURL)) ? (
                   <Image
-                    src={user.profilePhotoURL}
-                    alt={user.displayName || 'User'}
+                    src={isEditing && editData.profilePhotoURL ? editData.profilePhotoURL : (user?.profilePhotoURL || '')}
+                    alt={user?.displayName || 'User'}
                     width={128}
                     height={128}
                     className="w-full h-full object-cover"
                     onError={(e) => {
                       // Fallback to default icon if image fails to load
-                      e.currentTarget.style.display = 'none';
-                      e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                      const target = e.currentTarget as HTMLImageElement;
+                      target.style.display = 'none';
+                      const fallback = target.nextElementSibling as HTMLElement;
+                      if (fallback) {
+                        fallback.style.display = 'flex';
+                      }
                     }}
                   />
                 ) : null}
-                <User size={60} className="text-white" />
+                <User 
+                  size={60} 
+                  className="text-white"
+                  style={{ display: (!isAdmin && (user?.profilePhotoURL || (isEditing && editData.profilePhotoURL))) ? 'none' : 'flex' }}
+                />
               </div>
               {isEditing && !isAdmin && (
-                <button className="absolute -bottom-2 -right-2 w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center text-white hover:bg-primary-500 transition-all duration-200 shadow-lg">
+                <div className="absolute -bottom-2 -right-2 w-10 h-10 bg-primary-600 rounded-full flex items-center justify-center text-white shadow-lg">
                   <Camera size={20} />
-                </button>
+                </div>
               )}
             </div>
 
             {/* Profile Photo URL Input (only when editing) */}
             {isEditing && !isAdmin && (
-              <div className="w-full max-w-md">
+              <div className="w-full max-w-md space-y-2">
                 <label className="block text-sm font-medium text-dark-200 mb-2">
                   Profile Photo URL
                 </label>
@@ -152,9 +230,15 @@ export default function ProfilePage() {
                   onChange={(e) => setEditData({ ...editData, profilePhotoURL: e.target.value })}
                   className="w-full px-4 py-3 bg-dark-800 border border-dark-600 rounded-lg text-dark-100 placeholder-dark-400 focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200"
                   placeholder="https://example.com/photo.jpg"
+                  disabled={saving}
                 />
-                <p className="text-xs text-dark-400 mt-2 text-center">
-                  Enter a direct image URL (e.g., from imgur, Google Drive, etc.)
+                {editData.profilePhotoURL && (
+                  <div className="text-xs text-dark-400">
+                    Preview: <span className="text-primary-400 break-all">{editData.profilePhotoURL}</span>
+                  </div>
+                )}
+                <p className="text-xs text-dark-400 text-center">
+                  Enter a valid URL (http:// or https://) to your profile picture. Leave empty to remove existing photo.
                 </p>
               </div>
             )}
