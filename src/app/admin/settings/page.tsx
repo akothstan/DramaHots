@@ -259,18 +259,41 @@ export default function AdminSettingsPage() {
     setActivityLogsLoading(true);
     
     // Initial load
-    getActivityLogs(20).then((logs) => {
-      setActivityLogs(logs);
-      setActivityLogsLoading(false);
-    });
+    getActivityLogs(20)
+      .then((logs) => {
+        setActivityLogs(logs);
+        setActivityLogsLoading(false);
+        console.log('✅ Activity logs loaded:', logs.length);
+        if (logs.length === 0) {
+          console.log('ℹ️ No activity logs found. Activity will appear here as admins perform actions.');
+        }
+      })
+      .catch((error) => {
+        console.error('❌ Error loading activity logs:', error);
+        setActivityLogs([]);
+        setActivityLogsLoading(false);
+        // Check if it's a permissions error
+        if (error instanceof Error && error.message.includes('permission')) {
+          setStatusMessage('Permission denied: Unable to load activity logs. Please check Firestore security rules.');
+        }
+      });
 
     // Subscribe to real-time updates
-    const unsubscribe = subscribeToActivityLogs((logs) => {
-      setActivityLogs(logs);
+    let unsubscribe: (() => void) | undefined;
+    try {
+      unsubscribe = subscribeToActivityLogs((logs) => {
+        console.log('🔄 Activity logs updated:', logs.length);
+        setActivityLogs(logs);
+        setActivityLogsLoading(false);
+      }, 20);
+    } catch (error) {
+      console.error('❌ Error subscribing to activity logs:', error);
       setActivityLogsLoading(false);
-    }, 20);
+    }
 
-    return () => unsubscribe();
+    return () => {
+      if (unsubscribe) unsubscribe();
+    };
   }, [adminUser]);
 
   // Load storage usage
@@ -1291,7 +1314,26 @@ export default function AdminSettingsPage() {
                     Track critical admin moves and automated workflows in one stream.
                   </p>
                 </div>
-                <RefreshCw className="hidden text-primary-300 sm:block" size={24} />
+                <button
+                  onClick={async () => {
+                    setActivityLogsLoading(true);
+                    try {
+                      const logs = await getActivityLogs(20);
+                      setActivityLogs(logs);
+                      console.log('Refreshed activity logs:', logs.length);
+                    } catch (error) {
+                      console.error('Error refreshing activity logs:', error);
+                      setStatusMessage('Failed to refresh activity logs. Please try again.');
+                    } finally {
+                      setActivityLogsLoading(false);
+                    }
+                  }}
+                  disabled={activityLogsLoading}
+                  className="p-2 text-primary-300 hover:text-primary-200 hover:bg-primary-500/20 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
+                  title="Refresh activity logs"
+                >
+                  <RefreshCw className={activityLogsLoading ? 'animate-spin' : ''} size={24} />
+                </button>
               </div>
               {activityLogsLoading ? (
                 <div className="space-y-4">

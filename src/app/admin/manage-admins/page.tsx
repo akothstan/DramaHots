@@ -29,6 +29,7 @@ import {
 import { db } from '@/lib/firebase';
 import { AdminUser } from '@/types';
 import { Loading } from '@/components/ui/Loading';
+import { logActivity } from '@/lib/admin';
 
 export default function ManageAdminsPage() {
   const { adminUser } = useAuth();
@@ -92,6 +93,16 @@ export default function ManageAdminsPage() {
 
       await addDoc(collection(db, 'admins'), adminData);
       
+      // Log activity
+      await logActivity(
+        'Admin added',
+        `New admin ${newAdmin.displayName} (${newAdmin.email}) has been added`,
+        'admin_action',
+        adminUser?.uid,
+        adminUser?.displayName || adminUser?.name,
+        { adminEmail: newAdmin.email, adminName: newAdmin.displayName, role: newAdmin.role }
+      );
+      
       // Reset form and reload
       setNewAdmin({ email: '', displayName: '', role: 'admin' });
       setShowAddForm(false);
@@ -116,6 +127,17 @@ export default function ManageAdminsPage() {
 
     try {
       await deleteDoc(doc(db, 'admins', adminId));
+      
+      // Log activity
+      await logActivity(
+        'Admin deleted',
+        `Admin ${adminEmail} has been deleted`,
+        'admin_action',
+        adminUser?.uid,
+        adminUser?.displayName || adminUser?.name,
+        { deletedAdminId: adminId, deletedAdminEmail: adminEmail }
+      );
+      
       loadAdmins();
       alert('Admin deleted successfully!');
     } catch (error) {
