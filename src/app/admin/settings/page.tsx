@@ -38,7 +38,7 @@ import {
   EyeOff,
   Clock
 } from 'lucide-react';
-import { AdminAnalytics, getAnalytics, subscribeToAnalytics } from '@/lib/admin';
+import { AdminAnalytics, getAnalytics, subscribeToAnalytics, getActivityLogs, subscribeToActivityLogs, getStorageUsage, subscribeToStorageUsage, ActivityLog, StorageUsage } from '@/lib/admin';
 import {
   ContentSyncStatus,
   DEFAULT_CONTENT_SYNC_STATUS,
@@ -146,6 +146,10 @@ export default function AdminSettingsPage() {
   const [deployState, setDeployState] = useState<'idle' | 'running' | 'done'>('idle');
   const [deployStepIndex, setDeployStepIndex] = useState(0);
   const deployTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const [activityLogs, setActivityLogs] = useState<ActivityLog[]>([]);
+  const [activityLogsLoading, setActivityLogsLoading] = useState(true);
+  const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null);
+  const [storageUsageLoading, setStorageUsageLoading] = useState(true);
 
   const [settingsForm, setSettingsForm] = useState<SupportSettingsForm>({
     supportEmail: DEFAULT_CONTROL_CENTER_SETTINGS.supportEmail,
@@ -243,6 +247,56 @@ export default function AdminSettingsPage() {
     });
     return () => unsubscribe();
   }, []);
+
+  // Load activity logs
+  useEffect(() => {
+    if (!adminUser) {
+      setActivityLogs([]);
+      setActivityLogsLoading(false);
+      return;
+    }
+
+    setActivityLogsLoading(true);
+    
+    // Initial load
+    getActivityLogs(20).then((logs) => {
+      setActivityLogs(logs);
+      setActivityLogsLoading(false);
+    });
+
+    // Subscribe to real-time updates
+    const unsubscribe = subscribeToActivityLogs((logs) => {
+      setActivityLogs(logs);
+      setActivityLogsLoading(false);
+    }, 20);
+
+    return () => unsubscribe();
+  }, [adminUser]);
+
+  // Load storage usage
+  useEffect(() => {
+    if (!adminUser) {
+      setStorageUsage(null);
+      setStorageUsageLoading(false);
+      return;
+    }
+
+    setStorageUsageLoading(true);
+    
+    // Initial load
+    getStorageUsage().then((usage) => {
+      setStorageUsage(usage);
+      setStorageUsageLoading(false);
+    });
+
+    // Subscribe to real-time updates
+    const unsubscribe = subscribeToStorageUsage((usage) => {
+      setStorageUsage(usage);
+      setStorageUsageLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [adminUser]);
 
   const deploymentSteps = useMemo(
     () => [
@@ -419,36 +473,59 @@ export default function AdminSettingsPage() {
     }
   ];
 
-  const activityLog: ActivityItem[] = [
-    {
-      title: 'Mobile onboarding flow published',
-      time: '2 minutes ago',
-      description: 'New swipeable quick-start is live for Android users',
-      icon: Smartphone,
-      accent: 'text-blue-400'
-    },
-    {
-      title: 'Manual payout approved',
-      time: '12 minutes ago',
-      description: 'TSH 29,000 credited to account #2341 by Sophia',
-      icon: Send,
-      accent: 'text-green-400'
-    },
-    {
-      title: 'Security policy updated',
-      time: '1 hour ago',
-      description: '2FA enforced for all elevated roles',
-      icon: ShieldCheck,
-      accent: 'text-purple-400'
-    },
-    {
-      title: 'Content sync failed & retried',
-      time: '3 hours ago',
-      description: 'Episode metadata refreshed after retry attempt',
-      icon: RefreshCw,
-      accent: 'text-orange-400'
+  // Map activity log types to icons and accents
+  const getActivityIcon = (type: ActivityLog['type']) => {
+    switch (type) {
+      case 'admin_action':
+        return ShieldCheck;
+      case 'payment':
+        return Send;
+      case 'content':
+        return RefreshCw;
+      case 'subscription':
+        return Sparkles;
+      case 'user_action':
+        return Smartphone;
+      case 'system_event':
+        return Activity;
+      default:
+        return Activity;
     }
-  ];
+  };
+
+  const getActivityAccent = (type: ActivityLog['type']) => {
+    switch (type) {
+      case 'admin_action':
+        return 'text-purple-400';
+      case 'payment':
+        return 'text-green-400';
+      case 'content':
+        return 'text-orange-400';
+      case 'subscription':
+        return 'text-blue-400';
+      case 'user_action':
+        return 'text-blue-400';
+      case 'system_event':
+        return 'text-yellow-400';
+      default:
+        return 'text-dark-400';
+    }
+  };
+
+  // Convert ActivityLog to ActivityItem format
+  const activityLog: ActivityItem[] = activityLogs.map((log) => {
+    const Icon = getActivityIcon(log.type);
+    const accent = getActivityAccent(log.type);
+    const timeAgo = formatRelativeTime(log.timestamp);
+    
+    return {
+      title: log.title,
+      time: timeAgo,
+      description: log.description,
+      icon: Icon,
+      accent
+    };
+  });
 
   const normalizedWhatsappNumber = useMemo(() => {
     const digitsOnly = settingsForm.supportWhatsapp.replace(/\D+/g, '');
@@ -1216,30 +1293,55 @@ export default function AdminSettingsPage() {
                 </div>
                 <RefreshCw className="hidden text-primary-300 sm:block" size={24} />
               </div>
-              <div className="space-y-4">
-                {activityLog.map((item) => {
-                  const Icon = item.icon;
-                  return (
+              {activityLogsLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3, 4].map((i) => (
                     <div
-                      key={item.title}
-                      className="relative rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4 transition-all duration-200 hover:border-primary-500/40 hover:bg-dark-900"
+                      key={i}
+                      className="relative rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4 animate-pulse"
                     >
                       <div className="absolute left-4 top-4">
-                        <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-dark-800 ${item.accent}`}>
-                          <Icon size={18} />
-                        </span>
+                        <div className="h-10 w-10 rounded-xl bg-dark-800" />
                       </div>
                       <div className="pl-16">
-                        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                          <p className="font-semibold text-dark-100">{item.title}</p>
-                          <span className="text-xs text-dark-500">{item.time}</span>
-                        </div>
-                        <p className="mt-2 text-sm text-dark-400">{item.description}</p>
+                        <div className="h-4 w-3/4 bg-dark-800 rounded mb-2" />
+                        <div className="h-3 w-1/2 bg-dark-800 rounded" />
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  ))}
+                </div>
+              ) : activityLog.length === 0 ? (
+                <div className="rounded-2xl border border-dark-700/50 bg-dark-900/70 p-8 text-center">
+                  <Activity size={32} className="mx-auto mb-3 text-dark-500" />
+                  <p className="text-sm text-dark-400">No activity logs yet</p>
+                  <p className="text-xs text-dark-500 mt-1">Activity will appear here as admins perform actions</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {activityLog.map((item, index) => {
+                    const Icon = item.icon;
+                    return (
+                      <div
+                        key={`${item.title}-${item.time}-${index}`}
+                        className="relative rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4 transition-all duration-200 hover:border-primary-500/40 hover:bg-dark-900"
+                      >
+                        <div className="absolute left-4 top-4">
+                          <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-dark-800 ${item.accent}`}>
+                            <Icon size={18} />
+                          </span>
+                        </div>
+                        <div className="pl-16">
+                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
+                            <p className="font-semibold text-dark-100">{item.title}</p>
+                            <span className="text-xs text-dark-500">{item.time}</span>
+                          </div>
+                          <p className="mt-2 text-sm text-dark-400">{item.description}</p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </motion.div>
 
             <motion.div
@@ -1256,35 +1358,71 @@ export default function AdminSettingsPage() {
                   </div>
                   <HardDrive className="text-primary-300" size={22} />
                 </div>
-                <div className="space-y-3">
-                  <div>
-                    <div className="flex items-center justify-between text-sm text-dark-400">
-                      <span>Content CDN</span>
-                      <span>72% used</span>
+                {storageUsageLoading ? (
+                  <div className="space-y-3">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="animate-pulse">
+                        <div className="flex items-center justify-between text-sm text-dark-400 mb-2">
+                          <div className="h-4 w-24 bg-dark-800 rounded" />
+                          <div className="h-4 w-16 bg-dark-800 rounded" />
+                        </div>
+                        <div className="h-2 rounded-full bg-dark-800" />
+                      </div>
+                    ))}
+                  </div>
+                ) : storageUsage ? (
+                  <div className="space-y-3">
+                    <div>
+                      <div className="flex items-center justify-between text-sm text-dark-400">
+                        <span>Content CDN</span>
+                        <span>{storageUsage.contentCDN.used}% used</span>
+                      </div>
+                      <div className="mt-2 h-2 rounded-full bg-dark-800">
+                        <div 
+                          className="h-full rounded-full bg-primary-500 transition-all duration-500" 
+                          style={{ width: `${storageUsage.contentCDN.used}%` }}
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-dark-500">
+                        {storageUsage.contentCDN.usedItems.toLocaleString()} items
+                      </p>
                     </div>
-                    <div className="mt-2 h-2 rounded-full bg-dark-800">
-                      <div className="h-full w-[72%] rounded-full bg-primary-500" />
+                    <div>
+                      <div className="flex items-center justify-between text-sm text-dark-400">
+                        <span>Database</span>
+                        <span>{storageUsage.database.used}% used</span>
+                      </div>
+                      <div className="mt-2 h-2 rounded-full bg-dark-800">
+                        <div 
+                          className="h-full rounded-full bg-accent-500 transition-all duration-500" 
+                          style={{ width: `${storageUsage.database.used}%` }}
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-dark-500">
+                        {storageUsage.database.usedDocs.toLocaleString()} documents
+                      </p>
+                    </div>
+                    <div>
+                      <div className="flex items-center justify-between text-sm text-dark-400">
+                        <span>Preview Assets</span>
+                        <span>{storageUsage.previewAssets.used}% used</span>
+                      </div>
+                      <div className="mt-2 h-2 rounded-full bg-dark-800">
+                        <div 
+                          className="h-full rounded-full bg-green-400 transition-all duration-500" 
+                          style={{ width: `${storageUsage.previewAssets.used}%` }}
+                        />
+                      </div>
+                      <p className="mt-1 text-xs text-dark-500">
+                        {storageUsage.previewAssets.usedAssets.toLocaleString()} thumbnails
+                      </p>
                     </div>
                   </div>
-                  <div>
-                    <div className="flex items-center justify-between text-sm text-dark-400">
-                      <span>Database</span>
-                      <span>54% used</span>
-                    </div>
-                    <div className="mt-2 h-2 rounded-full bg-dark-800">
-                      <div className="h-full w-[54%] rounded-full bg-accent-500" />
-                    </div>
+                ) : (
+                  <div className="text-center py-4">
+                    <p className="text-sm text-dark-400">Unable to load storage data</p>
                   </div>
-                  <div>
-                    <div className="flex items-center justify-between text-sm text-dark-400">
-                      <span>Preview Assets</span>
-                      <span>39% used</span>
-                    </div>
-                    <div className="mt-2 h-2 rounded-full bg-dark-800">
-                      <div className="h-full w-[39%] rounded-full bg-green-400" />
-                    </div>
-                  </div>
-                </div>
+                )}
               </div>
 
               <div className="rounded-3xl border border-dark-700/40 bg-dark-900/70 p-6 glass-effect">

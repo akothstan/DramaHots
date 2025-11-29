@@ -162,26 +162,48 @@ export const getUserByPhoneNumber = async (phoneNumber: string): Promise<User | 
   }
 };
 
-export const blockUser = async (userId: string): Promise<void> => {
+export const blockUser = async (userId: string, adminId?: string, adminName?: string): Promise<void> => {
   try {
     const userRef = doc(db, 'users', userId);
+    const user = await getUserById(userId);
     await updateDoc(userRef, {
       isBlocked: true,
       blockedAt: Timestamp.now()
     });
+    
+    // Log activity
+    await logActivity(
+      'User blocked',
+      `User ${user?.displayName || user?.phoneNumber || userId} has been blocked`,
+      'admin_action',
+      adminId,
+      adminName,
+      { userId, userPhone: user?.phoneNumber }
+    );
   } catch (error) {
     console.error('Error blocking user:', error);
     throw error;
   }
 };
 
-export const unblockUser = async (userId: string): Promise<void> => {
+export const unblockUser = async (userId: string, adminId?: string, adminName?: string): Promise<void> => {
   try {
     const userRef = doc(db, 'users', userId);
+    const user = await getUserById(userId);
     await updateDoc(userRef, {
       isBlocked: false,
       unblockedAt: Timestamp.now()
     });
+    
+    // Log activity
+    await logActivity(
+      'User unblocked',
+      `User ${user?.displayName || user?.phoneNumber || userId} has been unblocked`,
+      'admin_action',
+      adminId,
+      adminName,
+      { userId, userPhone: user?.phoneNumber }
+    );
   } catch (error) {
     console.error('Error unblocking user:', error);
     throw error;
@@ -248,6 +270,9 @@ export const addDirectSubscription = async (
   packageType: SubscriptionPackage,
   adminId: string
 ): Promise<void> => {
+  // Get admin name for logging
+  const adminDoc = await getDoc(doc(db, 'admins', adminId));
+  const adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
   try {
     console.log('🚀 DIRECT SUBSCRIPTION: Starting addDirectSubscription for user:', userId, 'package:', packageType);
     const user = await getUserById(userId);
@@ -330,6 +355,16 @@ export const addDirectSubscription = async (
 
     console.log('✅ DIRECT SUBSCRIPTION: Successfully added for user', userId, 'by admin', adminId, 'Package:', packageType, 'Amount:', packageConfig.price);
     
+    // Log activity
+    await logActivity(
+      'Direct subscription added',
+      `${packageType} subscription added for user ${user.displayName || user.phoneNumber || userId}`,
+      'subscription',
+      adminId,
+      adminName,
+      { userId, userPhone: user.phoneNumber, packageType, amount: packageConfig.price }
+    );
+    
     // Force refresh user data in real-time
     try {
       const userRef = doc(db, 'users', userId);
@@ -354,6 +389,10 @@ export const removeUserSubscription = async (
     const user = await getUserById(userId);
     if (!user) throw new Error('User not found');
 
+    // Get admin name for logging
+    const adminDoc = await getDoc(doc(db, 'admins', adminId));
+    const adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
+
     const userRef = doc(db, 'users', userId);
     
     // Deactivate all subscriptions in subscriptionHistory
@@ -374,6 +413,16 @@ export const removeUserSubscription = async (
     });
 
     console.log(`Subscription removed for user ${userId} by admin ${adminId}. All subscriptions deactivated.`);
+    
+    // Log activity
+    await logActivity(
+      'Subscription removed',
+      `Subscription removed for user ${user.displayName || user.phoneNumber || userId}`,
+      'subscription',
+      adminId,
+      adminName,
+      { userId, userPhone: user.phoneNumber, packageType: user.subscription?.packageType }
+    );
     
     // Force refresh user data in real-time
     try {
@@ -571,16 +620,55 @@ export const getPaymentById = async (paymentId: string): Promise<PaymentRequest 
 
 export const completePaymentManually = async (paymentId: string, adminId: string): Promise<void> => {
   try {
+    // Get admin name and payment details for logging
+    const [adminDoc, payment] = await Promise.all([
+      getDoc(doc(db, 'admins', adminId)),
+      getPaymentById(paymentId)
+    ]);
+    const adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
+    
     await completePayment(paymentId, true, adminId);
+    
+    // Log activity
+    if (payment) {
+      await logActivity(
+        'Manual payment approved',
+        `Payment of ${payment.amount} TZS for ${payment.packageType || payment.gameId || 'subscription'} approved`,
+        'payment',
+        adminId,
+        adminName,
+        { paymentId, amount: payment.amount, packageType: payment.packageType, gameId: payment.gameId }
+      );
+    }
   } catch (error) {
     console.error('Error completing payment manually:', error);
     throw error;
   }
 };
 
-export const failPaymentManually = async (paymentId: string, reason: string): Promise<void> => {
+export const failPaymentManually = async (paymentId: string, reason: string, adminId?: string): Promise<void> => {
   try {
+    // Get admin name and payment details for logging
+    let adminName: string | undefined;
+    if (adminId) {
+      const adminDoc = await getDoc(doc(db, 'admins', adminId));
+      adminName = adminDoc.exists() ? (adminDoc.data().displayName || adminDoc.data().name) : undefined;
+    }
+    const payment = await getPaymentById(paymentId);
+    
     await failPayment(paymentId, reason);
+    
+    // Log activity
+    if (payment) {
+      await logActivity(
+        'Payment failed',
+        `Payment of ${payment.amount} TZS failed: ${reason}`,
+        'payment',
+        adminId,
+        adminName,
+        { paymentId, amount: payment.amount, reason, packageType: payment.packageType }
+      );
+    }
   } catch (error) {
     console.error('Error failing payment manually:', error);
     throw error;
@@ -1037,6 +1125,230 @@ export const subscribeToDetailedAnalytics = (callback: (analytics: DetailedAnaly
   return () => {
     unsubscribeUsers();
     unsubscribePayments();
+    unsubscribeMovies();
+    unsubscribeSeries();
+    unsubscribeStories();
+  };
+};
+
+// Activity Log Types
+export interface ActivityLog {
+  id: string;
+  title: string;
+  description: string;
+  type: 'admin_action' | 'system_event' | 'user_action' | 'payment' | 'content' | 'subscription';
+  adminId?: string;
+  adminName?: string;
+  timestamp: Date;
+  metadata?: Record<string, any>;
+}
+
+// Log activity to Firestore
+export const logActivity = async (
+  title: string,
+  description: string,
+  type: ActivityLog['type'],
+  adminId?: string,
+  adminName?: string,
+  metadata?: Record<string, any>
+): Promise<void> => {
+  try {
+    await addDoc(collection(db, 'activityLogs'), {
+      title,
+      description,
+      type,
+      adminId: adminId || null,
+      adminName: adminName || null,
+      timestamp: Timestamp.now(),
+      metadata: metadata || {}
+    });
+  } catch (error) {
+    console.error('Error logging activity:', error);
+    // Don't throw - activity logging should not break the main flow
+  }
+};
+
+// Get recent activity logs
+export const getActivityLogs = async (limitCount: number = 20): Promise<ActivityLog[]> => {
+  try {
+    const logsRef = collection(db, 'activityLogs');
+    const q = query(logsRef, orderBy('timestamp', 'desc'), limit(limitCount));
+    const querySnapshot = await getDocs(q);
+    
+    return querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        title: data.title,
+        description: data.description,
+        type: data.type,
+        adminId: data.adminId,
+        adminName: data.adminName,
+        timestamp: data.timestamp?.toDate ? data.timestamp.toDate() : new Date(data.timestamp),
+        metadata: data.metadata || {}
+      };
+    });
+  } catch (error) {
+    console.error('Error fetching activity logs:', error);
+    return [];
+  }
+};
+
+// Subscribe to activity logs in real-time
+export const subscribeToActivityLogs = (
+  callback: (logs: ActivityLog[]) => void,
+  limitCount: number = 20
+): (() => void) => {
+  const logsRef = collection(db, 'activityLogs');
+  const q = query(logsRef, orderBy('timestamp', 'desc'), limit(limitCount));
+  
+  return onSnapshot(q, (querySnapshot) => {
+    const logs: ActivityLog[] = querySnapshot.docs.map(doc => {
+      const data = doc.data();
+      return {
+        id: doc.id,
+        title: data.title,
+        description: data.description,
+        type: data.type,
+        adminId: data.adminId,
+        adminName: data.adminName,
+        timestamp: data.timestamp?.toDate ? data.timestamp.toDate() : new Date(data.timestamp),
+        metadata: data.metadata || {}
+      };
+    });
+    callback(logs);
+  });
+};
+
+// Storage Usage Types
+export interface StorageUsage {
+  contentCDN: {
+    used: number; // percentage
+    total: number; // estimated total items
+    usedItems: number; // actual items
+  };
+  database: {
+    used: number; // percentage
+    total: number; // estimated total documents
+    usedDocs: number; // actual document count
+  };
+  previewAssets: {
+    used: number; // percentage
+    total: number; // estimated total assets
+    usedAssets: number; // actual asset count
+  };
+}
+
+// Calculate storage usage
+export const getStorageUsage = async (): Promise<StorageUsage> => {
+  try {
+    // Get counts from Firestore
+    const [usersSnapshot, moviesSnapshot, seriesSnapshot, storiesSnapshot, paymentsSnapshot] = await Promise.all([
+      getDocs(collection(db, 'users')),
+      getDocs(collection(db, 'movies')),
+      getDocs(collection(db, 'series')),
+      getDocs(collection(db, 'stories')),
+      getDocs(collection(db, 'payments'))
+    ]);
+
+    // Calculate database usage (estimate based on document count)
+    // Firestore free tier: 1GB storage, ~1M documents
+    // We'll estimate based on document count (assuming average 1KB per doc)
+    const totalDocs = usersSnapshot.size + moviesSnapshot.size + seriesSnapshot.size + storiesSnapshot.size + paymentsSnapshot.size;
+    const estimatedDocSize = 1; // KB per document (conservative estimate)
+    const totalDocSizeKB = totalDocs * estimatedDocSize;
+    const firestoreFreeTierKB = 1024 * 1024; // 1GB in KB
+    const databaseUsedPercent = Math.min((totalDocSizeKB / firestoreFreeTierKB) * 100, 100);
+
+    // Calculate Content CDN usage (based on content items)
+    // Estimate: Each movie/series/episode uses external CDN (Google Drive, etc.)
+    // We'll estimate based on number of content items
+    const totalContentItems = moviesSnapshot.size + seriesSnapshot.size;
+    const estimatedCDNItems = 10000; // Estimated max items
+    const contentCDNUsedPercent = Math.min((totalContentItems / estimatedCDNItems) * 100, 100);
+
+    // Calculate Preview Assets (thumbnails)
+    // Count items with thumbnail URLs
+    let thumbnailCount = 0;
+    moviesSnapshot.forEach(doc => {
+      const data = doc.data();
+      if (data.thumbnailUrl) thumbnailCount++;
+    });
+    seriesSnapshot.forEach(doc => {
+      const data = doc.data();
+      if (data.thumbnailUrl) thumbnailCount++;
+      // Also count episode thumbnails
+      if (data.seasons) {
+        data.seasons.forEach((season: any) => {
+          if (season.thumbnailUrl) thumbnailCount++;
+          if (season.episodes) {
+            season.episodes.forEach((episode: any) => {
+              if (episode.thumbnailUrl) thumbnailCount++;
+            });
+          }
+        });
+      }
+    });
+    storiesSnapshot.forEach(doc => {
+      const data = doc.data();
+      if (data.thumbnailUrl) thumbnailCount++;
+    });
+    
+    const estimatedMaxThumbnails = 5000; // Estimated max thumbnails
+    const previewAssetsUsedPercent = Math.min((thumbnailCount / estimatedMaxThumbnails) * 100, 100);
+
+    return {
+      contentCDN: {
+        used: Math.round(contentCDNUsedPercent),
+        total: estimatedCDNItems,
+        usedItems: totalContentItems
+      },
+      database: {
+        used: Math.round(databaseUsedPercent),
+        total: 1000000, // Firestore free tier limit
+        usedDocs: totalDocs
+      },
+      previewAssets: {
+        used: Math.round(previewAssetsUsedPercent),
+        total: estimatedMaxThumbnails,
+        usedAssets: thumbnailCount
+      }
+    };
+  } catch (error) {
+    console.error('Error calculating storage usage:', error);
+    // Return default values on error
+    return {
+      contentCDN: { used: 0, total: 10000, usedItems: 0 },
+      database: { used: 0, total: 1000000, usedDocs: 0 },
+      previewAssets: { used: 0, total: 5000, usedAssets: 0 }
+    };
+  }
+};
+
+// Subscribe to storage usage updates
+export const subscribeToStorageUsage = (callback: (usage: StorageUsage) => void): (() => void) => {
+  // Update storage usage when collections change
+  const unsubscribeUsers = onSnapshot(collection(db, 'users'), () => {
+    getStorageUsage().then(callback);
+  });
+  
+  const unsubscribeMovies = onSnapshot(collection(db, 'movies'), () => {
+    getStorageUsage().then(callback);
+  });
+  
+  const unsubscribeSeries = onSnapshot(collection(db, 'series'), () => {
+    getStorageUsage().then(callback);
+  });
+  
+  const unsubscribeStories = onSnapshot(collection(db, 'stories'), () => {
+    getStorageUsage().then(callback);
+  });
+
+  // Initial load
+  getStorageUsage().then(callback);
+
+  return () => {
+    unsubscribeUsers();
     unsubscribeMovies();
     unsubscribeSeries();
     unsubscribeStories();
