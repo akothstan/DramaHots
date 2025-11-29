@@ -586,6 +586,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   };
 
+  const refreshAdminData = async () => {
+    try {
+      const firebaseUser = auth.currentUser;
+      if (firebaseUser) {
+        const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
+        if (adminDoc.exists()) {
+          const adminData = adminDoc.data();
+          const updatedAdmin: AdminUser = {
+            uid: adminData.uid || adminDoc.id,
+            email: adminData.email,
+            displayName: adminData.displayName,
+            profilePhotoURL: adminData.profilePhotoURL || null,
+            role: adminData.role || 'admin',
+            permissions: adminData.permissions || [],
+            createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : new Date(adminData.createdAt),
+            lastLoginAt: adminData.lastLoginAt?.toDate ? adminData.lastLoginAt.toDate() : new Date(adminData.lastLoginAt),
+            isActive: adminData.isActive !== false
+          };
+          setAdminUser(updatedAdmin);
+          console.log('Admin data refreshed:', updatedAdmin);
+        }
+      }
+    } catch (error) {
+      console.error('Error refreshing admin data:', error);
+    }
+  };
+
   const value: AuthContextType = {
     user,
     adminUser,
@@ -597,6 +624,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
     checkPhoneExists,
     checkUsernameExists,
     refreshUserData,
+    refreshAdminData,
   };
 
   return (

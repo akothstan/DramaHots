@@ -1354,3 +1354,92 @@ export const subscribeToStorageUsage = (callback: (usage: StorageUsage) => void)
     unsubscribeStories();
   };
 };
+
+// Update admin profile
+export const updateAdminProfile = async (
+  adminId: string,
+  profileData: {
+    displayName?: string;
+    profilePhotoURL?: string | null;
+  }
+): Promise<void> => {
+  try {
+    const adminRef = doc(db, 'admins', adminId);
+    const updateData: any = {
+      updatedAt: Timestamp.now()
+    };
+
+    if (profileData.displayName !== undefined) {
+      updateData.displayName = profileData.displayName;
+    }
+
+    if (profileData.profilePhotoURL !== undefined) {
+      updateData.profilePhotoURL = profileData.profilePhotoURL;
+    }
+
+    // Get old admin data before update
+    const adminDocBefore = await getDoc(adminRef);
+    const oldAdminData = adminDocBefore.exists() ? adminDocBefore.data() : null;
+    const oldDisplayName = oldAdminData?.displayName;
+
+    await updateDoc(adminRef, updateData);
+
+    // Get updated admin data
+    const adminDocAfter = await getDoc(adminRef);
+    const newAdminData = adminDocAfter.exists() ? adminDocAfter.data() : null;
+    const newDisplayName = profileData.displayName || newAdminData?.displayName;
+
+    // Update adminName in recent activity logs (last 100) if display name changed
+    if (profileData.displayName && oldDisplayName && profileData.displayName !== oldDisplayName) {
+      try {
+        const logsRef = collection(db, 'activityLogs');
+        const q = query(
+          logsRef,
+          where('adminId', '==', adminId),
+          orderBy('timestamp', 'desc'),
+          limit(100)
+        );
+        const logsSnapshot = await getDocs(q);
+        
+        if (!logsSnapshot.empty) {
+          const batch = writeBatch(db);
+          logsSnapshot.docs.forEach((logDoc) => {
+            batch.update(logDoc.ref, {
+              adminName: newDisplayName
+            });
+          });
+          await batch.commit();
+          console.log(`✅ Updated admin name in ${logsSnapshot.size} recent activity logs`);
+        }
+      } catch (error) {
+        console.warn('Could not update activity logs with new admin name:', error);
+        // Don't throw - this is a nice-to-have feature
+      }
+
+      // Log activity for profile update
+      await logActivity(
+        'Profile updated',
+        `Admin ${oldDisplayName} updated their profile name to ${newDisplayName}`,
+        'admin_action',
+        adminId,
+        newDisplayName,
+        { oldDisplayName, newDisplayName }
+      );
+    } else {
+      // Log activity for profile update
+      await logActivity(
+        'Profile updated',
+        `Admin profile information updated`,
+        'admin_action',
+        adminId,
+        newDisplayName,
+        { changes: Object.keys(profileData) }
+      );
+    }
+
+    console.log('✅ Admin profile updated successfully');
+  } catch (error) {
+    console.error('Error updating admin profile:', error);
+    throw error;
+  }
+};

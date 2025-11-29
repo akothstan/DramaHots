@@ -254,6 +254,7 @@ export interface AuthContextType {
   checkPhoneExists: (phoneNumber: string) => Promise<boolean>;
   checkUsernameExists: (username: string) => Promise<boolean>;
   refreshUserData: () => Promise<void>;
+  refreshAdminData?: () => Promise<void>;
 }
 
 export interface LanguageContextType {

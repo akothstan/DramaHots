@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Home, Users, Shield, Film, Tv, BookOpen, CreditCard, Settings, BarChart3, AlertCircle, Gamepad2, MessageSquare } from 'lucide-react';
+import { X, Home, Users, Shield, Film, Tv, BookOpen, CreditCard, Settings, BarChart3, AlertCircle, Gamepad2, MessageSquare, User } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
@@ -72,6 +72,12 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       label: 'System Settings',
       href: '/admin/settings',
       description: 'Configuration and preferences'
+    },
+    {
+      icon: User,
+      label: 'My Profile',
+      href: '/admin/profile',
+      description: 'Edit your admin profile'
     }
   ];
 
