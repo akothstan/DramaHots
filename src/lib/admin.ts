@@ -1364,16 +1364,34 @@ export const updateAdminProfile = async (
   }
 ): Promise<void> => {
   try {
+    if (!adminId) {
+      throw new Error('Admin ID is required');
+    }
+
     const adminRef = doc(db, 'admins', adminId);
+    
+    // Check if admin document exists
+    const adminDocCheck = await getDoc(adminRef);
+    if (!adminDocCheck.exists()) {
+      throw new Error('Admin document not found. Please contact system administrator.');
+    }
+
     const updateData: any = {
       updatedAt: Timestamp.now()
     };
 
-    if (profileData.displayName !== undefined) {
-      updateData.displayName = profileData.displayName;
+    if (profileData.displayName !== undefined && profileData.displayName !== null) {
+      if (typeof profileData.displayName !== 'string' || !profileData.displayName.trim()) {
+        throw new Error('Display name must be a non-empty string');
+      }
+      updateData.displayName = profileData.displayName.trim();
     }
 
     if (profileData.profilePhotoURL !== undefined) {
+      // Allow null to remove photo, or a valid string URL
+      if (profileData.profilePhotoURL !== null && typeof profileData.profilePhotoURL !== 'string') {
+        throw new Error('Profile photo URL must be a valid URL string or null');
+      }
       updateData.profilePhotoURL = profileData.profilePhotoURL;
     }
 
@@ -1382,7 +1400,9 @@ export const updateAdminProfile = async (
     const oldAdminData = adminDocBefore.exists() ? adminDocBefore.data() : null;
     const oldDisplayName = oldAdminData?.displayName;
 
+    console.log('Updating admin profile:', { adminId, updateData });
     await updateDoc(adminRef, updateData);
+    console.log('✅ Admin profile document updated in Firestore');
 
     // Get updated admin data
     const adminDocAfter = await getDoc(adminRef);

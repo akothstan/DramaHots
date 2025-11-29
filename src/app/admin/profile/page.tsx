@@ -52,14 +52,40 @@ export default function AdminProfilePage() {
       return;
     }
 
+    // Validate profile photo URL if provided
+    const photoURL = editData.profilePhotoURL.trim();
+    if (photoURL && !isValidUrl(photoURL)) {
+      setStatusMessage('Please enter a valid URL for profile photo');
+      setTimeout(() => setStatusMessage(null), 3000);
+      return;
+    }
+
     setSaving(true);
     setStatusMessage(null);
     
     try {
-      await updateAdminProfile(adminUser.uid, {
-        displayName: editData.displayName.trim(),
-        profilePhotoURL: editData.profilePhotoURL.trim() || null
-      });
+      const updatePayload: { displayName: string; profilePhotoURL?: string | null } = {
+        displayName: editData.displayName.trim()
+      };
+
+      // Handle profile photo URL update
+      const currentPhotoURL = adminUser.profilePhotoURL || '';
+      const newPhotoURL = photoURL;
+      
+      // Only update if it changed
+      if (newPhotoURL !== currentPhotoURL) {
+        if (newPhotoURL) {
+          // User provided a new URL
+          updatePayload.profilePhotoURL = newPhotoURL;
+        } else if (currentPhotoURL) {
+          // User cleared the field and there was an existing photo - remove it
+          updatePayload.profilePhotoURL = null;
+        }
+        // If both are empty, don't include profilePhotoURL in update
+      }
+
+      console.log('Updating profile with payload:', updatePayload);
+      await updateAdminProfile(adminUser.uid, updatePayload);
       
       // Refresh admin data to get updated info
       if (refreshAdminData) {
@@ -69,12 +95,22 @@ export default function AdminProfilePage() {
       setIsEditing(false);
       setStatusMessage('Profile updated successfully! ✅');
       setTimeout(() => setStatusMessage(null), 5000);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error updating admin profile:', error);
-      setStatusMessage('Failed to update profile. Please try again.');
+      const errorMessage = error?.message || 'Failed to update profile. Please try again.';
+      setStatusMessage(`Error: ${errorMessage}`);
       setTimeout(() => setStatusMessage(null), 5000);
     } finally {
       setSaving(false);
+    }
+  };
+
+  const isValidUrl = (urlString: string): boolean => {
+    try {
+      const url = new URL(urlString);
+      return url.protocol === 'http:' || url.protocol === 'https:';
+    } catch {
+      return false;
     }
   };
 
@@ -260,21 +296,39 @@ export default function AdminProfilePage() {
                     <span>Profile Photo URL</span>
                   </label>
                   {isEditing ? (
-                    <input
-                      type="url"
-                      value={editData.profilePhotoURL}
-                      onChange={(e) => setEditData({ ...editData, profilePhotoURL: e.target.value })}
-                      className="form-input"
-                      placeholder="https://example.com/photo.jpg"
-                      disabled={saving}
-                    />
+                    <div className="space-y-2">
+                      <input
+                        type="url"
+                        value={editData.profilePhotoURL}
+                        onChange={(e) => setEditData({ ...editData, profilePhotoURL: e.target.value })}
+                        className="form-input"
+                        placeholder="https://example.com/photo.jpg"
+                        disabled={saving}
+                      />
+                      {editData.profilePhotoURL && (
+                        <div className="text-xs text-dark-400">
+                          Preview: <span className="text-primary-400 break-all">{editData.profilePhotoURL}</span>
+                        </div>
+                      )}
+                    </div>
                   ) : (
                     <div className="w-full px-4 py-3 bg-dark-800 border border-dark-700 rounded-lg text-dark-400">
-                      {adminUser.profilePhotoURL || 'No profile photo'}
+                      {adminUser.profilePhotoURL ? (
+                        <a 
+                          href={adminUser.profilePhotoURL} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="text-primary-400 hover:underline break-all"
+                        >
+                          {adminUser.profilePhotoURL}
+                        </a>
+                      ) : (
+                        'No profile photo'
+                      )}
                     </div>
                   )}
                   <p className="mt-1 text-xs text-dark-500">
-                    Enter a URL to your profile picture (optional)
+                    Enter a valid URL (http:// or https://) to your profile picture. Leave empty to remove existing photo.
                   </p>
                 </div>
 
