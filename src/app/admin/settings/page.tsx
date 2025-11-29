@@ -36,7 +36,8 @@ import {
   Rocket,
   Eye,
   EyeOff,
-  Clock
+  Clock,
+  User
 } from 'lucide-react';
 import { AdminAnalytics, getAnalytics, subscribeToAnalytics, getActivityLogs, subscribeToActivityLogs, getStorageUsage, subscribeToStorageUsage, ActivityLog, StorageUsage } from '@/lib/admin';
 import {
@@ -112,6 +113,7 @@ type ActivityItem = {
   description: string;
   icon: React.ElementType;
   accent: string;
+  adminName?: string;
 };
 
 type SupportSettingsForm = {
@@ -546,7 +548,8 @@ export default function AdminSettingsPage() {
       time: timeAgo,
       description: log.description,
       icon: Icon,
-      accent
+      accent,
+      adminName: log.adminName
     };
   });
 
@@ -1359,25 +1362,33 @@ export default function AdminSettingsPage() {
                   <p className="text-xs text-dark-500 mt-1">Activity will appear here as admins perform actions</p>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3 sm:space-y-4">
                   {activityLog.map((item, index) => {
                     const Icon = item.icon;
                     return (
                       <div
                         key={`${item.title}-${item.time}-${index}`}
-                        className="relative rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4 transition-all duration-200 hover:border-primary-500/40 hover:bg-dark-900"
+                        className="relative rounded-xl sm:rounded-2xl border border-dark-700/50 bg-dark-900/70 p-3 sm:p-4 transition-all duration-200 hover:border-primary-500/40 hover:bg-dark-900"
                       >
-                        <div className="absolute left-4 top-4">
-                          <span className={`flex h-10 w-10 items-center justify-center rounded-xl bg-dark-800 ${item.accent}`}>
-                            <Icon size={18} />
+                        <div className="absolute left-3 top-3 sm:left-4 sm:top-4">
+                          <span className={`flex h-8 w-8 sm:h-10 sm:w-10 items-center justify-center rounded-lg sm:rounded-xl bg-dark-800 ${item.accent}`}>
+                            <Icon size={16} className="sm:w-[18px] sm:h-[18px]" />
                           </span>
                         </div>
-                        <div className="pl-16">
-                          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between">
-                            <p className="font-semibold text-dark-100">{item.title}</p>
-                            <span className="text-xs text-dark-500">{item.time}</span>
+                        <div className="pl-11 sm:pl-16">
+                          <div className="flex flex-col gap-1 sm:gap-0 sm:flex-row sm:items-start sm:justify-between">
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-sm sm:text-base text-dark-100 break-words">{item.title}</p>
+                              {item.adminName && (
+                                <p className="text-xs sm:text-sm text-primary-400 mt-0.5 sm:mt-1 flex items-center gap-1.5">
+                                  <User size={12} className="sm:w-3.5 sm:h-3.5 flex-shrink-0" />
+                                  <span className="truncate">{item.adminName}</span>
+                                </p>
+                              )}
+                            </div>
+                            <span className="text-xs text-dark-500 whitespace-nowrap mt-0.5 sm:mt-0 flex-shrink-0">{item.time}</span>
                           </div>
-                          <p className="mt-2 text-sm text-dark-400">{item.description}</p>
+                          <p className="mt-2 text-xs sm:text-sm text-dark-400 break-words leading-relaxed">{item.description}</p>
                         </div>
                       </div>
                     );
