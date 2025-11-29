@@ -189,7 +189,7 @@ export const GoogleDriveEmbedPlayer: React.FC<GoogleDriveEmbedPlayerProps> = ({
     }
     
     // Check if URL is downloadable before making API call
-    const isDownloadable = isDownloadableUrl(videoUrl);
+    const isDownloadable = checkDownloadableUrl(videoUrl);
     console.log('[DOWNLOAD DEBUG - GoogleDriveEmbedPlayer] Is URL downloadable?', isDownloadable);
     
     if (!isDownloadable) {

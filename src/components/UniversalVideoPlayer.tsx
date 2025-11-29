@@ -204,7 +204,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     }
     
     // Check if URL is downloadable before making API call
-    const isDownloadable = isDownloadableUrl(videoUrl);
+    const isDownloadable = checkDownloadableUrl(videoUrl);
     console.log('[DOWNLOAD DEBUG] Is URL downloadable?', isDownloadable);
     
     if (!isDownloadable) {
