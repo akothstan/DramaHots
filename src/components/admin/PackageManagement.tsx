@@ -256,7 +256,7 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
 
               {/* Preview */}
               <div className="flex items-center gap-4 p-4 bg-dark-900/50 rounded-2xl">
-                <div className={`w-16 h-16 rounded-full bg-gradient-to-br ${previewColor} flex items-center justify-center text-3xl shadow-lg`}>
+                <div className="w-16 h-16 flex items-center justify-center text-4xl">
                   {formData.icon || previewIcon}
                 </div>
                 <div className="flex-1">
@@ -478,7 +478,7 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
               <div className="space-y-4">
                 {/* Package Header */}
                 <div className="flex items-start justify-between">
-                  <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${pkg.color} flex items-center justify-center text-2xl shadow-lg`}>
+                  <div className="w-14 h-14 flex items-center justify-center text-3xl">
                     {pkg.icon}
                   </div>
                   <div className="flex items-center gap-2">
