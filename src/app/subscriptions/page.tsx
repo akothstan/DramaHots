@@ -18,12 +18,12 @@ import {
   User
 } from 'lucide-react';
 import { 
-  SUBSCRIPTION_PACKAGES, 
   getUserSubscriptionStatus, 
   initiatePayment,
   checkPaymentStatus,
   completePayment
 } from '@/lib/subscriptions';
+import { getAllPackages, subscribeToPackages, PackageConfig } from '@/lib/package-management';
 import { SubscriptionPackage, PaymentRequest } from '@/types';
 import { motion } from 'framer-motion';
 import LiveTimer from '@/components/ui/LiveTimer';
@@ -42,6 +42,8 @@ export default function SubscriptionsPage() {
   const [showTestUserModal, setShowTestUserModal] = useState(false);
   const phoneInputRef = useRef<HTMLInputElement>(null);
   const modalPhoneInputRef = useRef<HTMLInputElement>(null);
+  const [packages, setPackages] = useState<PackageConfig[]>([]);
+  const [packagesLoading, setPackagesLoading] = useState(true);
 
   const subscriptionStatus = getUserSubscriptionStatus(user);
 
@@ -67,53 +69,37 @@ export default function SubscriptionsPage() {
     }
   };
 
-  const packages = [
-    {
-      id: 'FEDHA' as SubscriptionPackage,
-      name: 'FEDHA',
-      duration: '3 Days',
-      price: 'TSH 2,000',
-      color: 'from-yellow-500 to-yellow-600',
-      icon: '🥉',
-      features: ['Basic Content', 'Mobile Access', '3 Days Access']
-    },
-    {
-      id: 'CHUMA' as SubscriptionPackage,
-      name: 'CHUMA',
-      duration: '7 Days',
-      price: 'TSH 4,000',
-      color: 'from-gray-400 to-gray-600',
-      icon: '🥈',
-      features: ['All Content', 'Mobile & Tablet', '7 Days Access', 'HD Quality']
-    },
-    {
-      id: 'DHAHABU' as SubscriptionPackage,
-      name: 'DHAHABU',
-      duration: '14 Days',
-      price: 'TSH 5,000',
-      color: 'from-yellow-400 to-yellow-600',
-      icon: '🥇',
-      features: ['All Content', 'All Devices', '14 Days Access', 'HD Quality', 'Priority Support']
-    },
-    {
-      id: 'ALMASI' as SubscriptionPackage,
-      name: 'ALMASI',
-      duration: '30 Days',
-      price: 'TSH 10,000',
-      color: 'from-blue-400 to-blue-600',
-      icon: '💎',
-      features: ['All Content', 'All Devices', '30 Days Access', 'FHD Quality', 'Priority Support', 'Offline Downloads']
-    },
-    {
-      id: 'MALKIA' as SubscriptionPackage,
-      name: 'MALKIA',
-      duration: '180 Days',
-      price: 'TSH 15,000',
-      color: 'from-purple-500 to-purple-700',
-      icon: '👑',
-      features: ['All Content', 'All Devices', '180 Days Access', '4K Quality', 'Priority Support', 'Offline Downloads', 'Early Access']
-    }
-  ];
+  // Load packages from Firestore
+  useEffect(() => {
+    const loadPackages = async () => {
+      try {
+        setPackagesLoading(true);
+        const allPackages = await getAllPackages();
+        // Filter only subscription packages (with days > 0) and active
+        const subscriptionPackages = allPackages
+          .filter(pkg => pkg.isActive && pkg.days > 0)
+          .sort((a, b) => a.order - b.order);
+        setPackages(subscriptionPackages);
+      } catch (error) {
+        console.error('Error loading packages:', error);
+        // Fallback to empty array
+        setPackages([]);
+      } finally {
+        setPackagesLoading(false);
+      }
+    };
+    loadPackages();
+
+    // Subscribe to real-time package updates
+    const unsubscribe = subscribeToPackages((updatedPackages) => {
+      const subscriptionPackages = updatedPackages
+        .filter(pkg => pkg.isActive && pkg.days > 0)
+        .sort((a, b) => a.order - b.order);
+      setPackages(subscriptionPackages);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   // Phone number validation function
   const validatePhoneNumber = (phone: string): boolean => {
@@ -450,8 +436,18 @@ export default function SubscriptionsPage() {
           )}
 
           {/* Subscription Packages */}
-          <div className="space-y-4">
-            {packages.map((pkg, index) => (
+          {packagesLoading ? (
+            <div className="text-center py-12">
+              <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-primary-500"></div>
+              <p className="text-dark-400 mt-4">Loading packages...</p>
+            </div>
+          ) : packages.length === 0 ? (
+            <div className="text-center py-12">
+              <p className="text-dark-400">No subscription packages available</p>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {packages.map((pkg, index) => (
               <motion.div
                 key={pkg.id}
                 initial={{ opacity: 0, y: 20 }}
@@ -472,9 +468,11 @@ export default function SubscriptionsPage() {
                       <h3 className="text-xl font-bold text-dark-100">
                         {pkg.name}
                       </h3>
-                      <p className="text-dark-400">{pkg.duration}</p>
+                      <p className="text-dark-400">
+                        {pkg.days > 0 ? `${pkg.days} ${pkg.days === 1 ? 'Day' : 'Days'}` : 'Game Package'}
+                      </p>
                       <p className="text-2xl font-bold text-primary-400">
-                        {pkg.price}
+                        TSH {pkg.price.toLocaleString()}
                       </p>
                     </div>
                   </div>
@@ -495,14 +493,29 @@ export default function SubscriptionsPage() {
                   )}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                  {pkg.features.map((feature, idx) => (
-                    <div key={idx} className="flex items-center space-x-2 text-sm text-dark-300">
+                {pkg.description && (
+                  <div className="mt-4 p-3 bg-dark-800/50 rounded-lg">
+                    <p className="text-sm text-dark-300">{pkg.description}</p>
+                  </div>
+                )}
+                {!pkg.description && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 mt-4">
+                    <div className="flex items-center space-x-2 text-sm text-dark-300">
                       <CheckCircle size={16} className="text-green-400 flex-shrink-0" />
-                      <span>{feature}</span>
+                      <span>All Content</span>
                     </div>
-                  ))}
-                </div>
+                    <div className="flex items-center space-x-2 text-sm text-dark-300">
+                      <CheckCircle size={16} className="text-green-400 flex-shrink-0" />
+                      <span>Mobile Access</span>
+                    </div>
+                    {pkg.days > 0 && (
+                      <div className="flex items-center space-x-2 text-sm text-dark-300">
+                        <CheckCircle size={16} className="text-green-400 flex-shrink-0" />
+                        <span>{pkg.days} Days Access</span>
+                      </div>
+                    )}
+                  </div>
+                )}
               </motion.div>
             ))}
           </div>
@@ -547,7 +560,7 @@ export default function SubscriptionsPage() {
                   {paymentRequest ? 'Complete Payment' : 'Confirm Payment'}
                 </h3>
                 <p className="text-dark-400">
-                  {selectedPackage} Package - TSH {SUBSCRIPTION_PACKAGES[selectedPackage].price.toLocaleString()}
+                  {selectedPackage} Package - TSH {packages.find(p => p.id === selectedPackage)?.price.toLocaleString() || '0'}
                 </p>
               </div>
 
@@ -631,7 +644,7 @@ export default function SubscriptionsPage() {
                 <div className="p-4 bg-dark-800/30 rounded-lg">
                   <div className="flex justify-between items-center">
                     <span className="text-dark-300 font-medium">{selectedPackage} Package</span>
-                    <span className="text-primary-400 font-bold text-lg">TSH {SUBSCRIPTION_PACKAGES[selectedPackage!].price.toLocaleString()}</span>
+                    <span className="text-primary-400 font-bold text-lg">TSH {selectedPackage ? (packages.find(p => p.id === selectedPackage)?.price.toLocaleString() || '0') : '0'}</span>
                   </div>
                 </div>
 

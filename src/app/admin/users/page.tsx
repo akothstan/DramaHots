@@ -33,7 +33,7 @@ import { User, SubscriptionPackage } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import LiveTimer from '@/components/ui/LiveTimer';
 import { getUserSubscriptionStatus } from '@/lib/subscriptions';
-import { getAllPackages } from '@/lib/package-management';
+import { getAllPackages, subscribeToPackages, PackageConfig } from '@/lib/package-management';
 import { Loading } from '@/components/ui/Loading';
 
 export default function AdminUsersPage() {
@@ -49,7 +49,6 @@ export default function AdminUsersPage() {
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<SubscriptionPackage>('FEDHA');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
-  const [availablePackages, setAvailablePackages] = useState<Array<{id: string; name: string; days: number; price: number}>>([]);
 
   useEffect(() => {
     if (!adminUser) return;
@@ -63,18 +62,37 @@ export default function AdminUsersPage() {
     // Subscribe to real-time updates
     const unsubscribe = subscribeToUsers(setUsers);
     
-    // Load available packages
-    getAllPackages().then(packages => {
-      setAvailablePackages(packages.filter(pkg => pkg.isActive).map(pkg => ({
-        id: pkg.id,
-        name: pkg.name,
-        days: pkg.days,
-        price: pkg.price
-      })));
-    });
-    
     return () => unsubscribe();
   }, [adminUser]);
+
+  // Load packages
+  useEffect(() => {
+    const loadPackages = async () => {
+      try {
+        setPackagesLoading(true);
+        const allPackages = await getAllPackages();
+        setPackages(allPackages);
+        if (allPackages.length > 0 && !selectedPackage) {
+          const firstActive = allPackages.find(p => p.isActive && p.days > 0);
+          if (firstActive) {
+            setSelectedPackage(firstActive.id as SubscriptionPackage);
+          }
+        }
+      } catch (error) {
+        console.error('Error loading packages:', error);
+      } finally {
+        setPackagesLoading(false);
+      }
+    };
+    loadPackages();
+
+    // Subscribe to real-time package updates
+    const unsubscribe = subscribeToPackages((updatedPackages) => {
+      setPackages(updatedPackages);
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   useEffect(() => {
     filterUsers();
@@ -580,13 +598,19 @@ export default function AdminUsersPage() {
                     value={selectedPackage}
                     onChange={(e) => setSelectedPackage(e.target.value as SubscriptionPackage)}
                     className="form-input relative z-50"
-                    style={{ zIndex: 50 }}
                   >
-                    {availablePackages.map((pkg) => (
-                      <option key={pkg.id} value={pkg.id}>
-                        {pkg.name} - {pkg.days} days - TSH {pkg.price.toLocaleString()}
-                      </option>
-                    ))}
+                    {packagesLoading ? (
+                      <option>Loading packages...</option>
+                    ) : (
+                      packages
+                        .filter(pkg => pkg.isActive && pkg.days > 0)
+                        .sort((a, b) => a.order - b.order)
+                        .map((pkg) => (
+                          <option key={pkg.id} value={pkg.id}>
+                            {pkg.name} - {pkg.days} days - TSH {pkg.price.toLocaleString()}
+                          </option>
+                        ))
+                    )}
                   </select>
                 </div>
 
