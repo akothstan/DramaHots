@@ -95,18 +95,23 @@ export const getPackageConfig = async (packageType: SubscriptionPackage): Promis
     const pkg = packages.get(packageType);
     
     if (pkg) {
+      console.log(`📦 Package config for ${packageType}:`, { days: pkg.days, price: pkg.price, name: pkg.name });
       return {
         days: pkg.days,
         price: pkg.price,
         name: pkg.name
       };
+    } else {
+      console.warn(`⚠️ Package ${packageType} not found in Firestore, using fallback`);
     }
   } catch (error) {
     console.error('Error getting package config:', error);
   }
   
   // Fallback to hardcoded packages
-  return FALLBACK_PACKAGES[packageType] || FALLBACK_PACKAGES.FEDHA;
+  const fallback = FALLBACK_PACKAGES[packageType] || FALLBACK_PACKAGES.FEDHA;
+  console.log(`📦 Using fallback config for ${packageType}:`, fallback);
+  return fallback;
 };
 
 // Legacy SUBSCRIPTION_PACKAGES export for backward compatibility
@@ -145,17 +150,27 @@ export const calculateSubscriptionEndDate = async (
   const packageConfig = await getPackageConfig(packageType);
   const now = new Date();
   
+  console.log(`📅 Calculating end date for ${packageType}:`, {
+    packageDays: packageConfig.days,
+    isRenewal,
+    hasActiveSubscription: user.subscription?.isActive
+  });
+  
   if (user.subscription && user.subscription.isActive && isRenewal) {
     // If renewing active subscription, extend from current end date
     const currentEndDate = new Date(user.subscription.endDate);
     if (currentEndDate > now) {
       // Subscription still active, extend from end date
-      return new Date(currentEndDate.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+      const newEndDate = new Date(currentEndDate.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+      console.log(`📅 Renewal: Extending from ${currentEndDate.toISOString()} to ${newEndDate.toISOString()} (+${packageConfig.days} days)`);
+      return newEndDate;
     }
   }
   
   // New subscription or expired subscription
-  return new Date(now.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+  const newEndDate = new Date(now.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
+  console.log(`📅 New subscription: ${now.toISOString()} to ${newEndDate.toISOString()} (+${packageConfig.days} days)`);
+  return newEndDate;
 };
 
 export const calculateDoubledDuration = async (
