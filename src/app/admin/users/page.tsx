@@ -49,6 +49,8 @@ export default function AdminUsersPage() {
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<SubscriptionPackage>('FEDHA');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [packages, setPackages] = useState<PackageConfig[]>([]);
+  const [packagesLoading, setPackagesLoading] = useState(true);
 
   useEffect(() => {
     if (!adminUser) return;
