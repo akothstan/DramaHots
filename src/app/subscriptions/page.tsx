@@ -129,7 +129,7 @@ export default function SubscriptionsPage() {
     // Check if user has active subscription and show warning
     if (user && user.subscription && user.subscription.isActive) {
       const remainingDays = Math.ceil((user.subscription.endDate.getTime() - new Date().getTime()) / (24 * 60 * 60 * 1000));
-      const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+      const packageConfig = packages.find(p => p.id === packageType);
       
       let warningMessage = '';
       if (user.subscription.packageType === packageType) {
