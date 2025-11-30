@@ -539,7 +539,7 @@ export const initiatePayment = async (
   
   const paymentRequest: Omit<PaymentRequest, 'id'> = {
     userId: user.uid,
-    packageType,
+    packageType: packageType as SubscriptionPackage,
     amount: packageConfig.price,
     phoneNumber,
     status: 'pending',
