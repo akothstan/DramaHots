@@ -131,6 +131,11 @@ export default function SubscriptionsPage() {
       const remainingDays = Math.ceil((user.subscription.endDate.getTime() - new Date().getTime()) / (24 * 60 * 60 * 1000));
       const packageConfig = packages.find(p => p.id === packageType);
       
+      if (!packageConfig) {
+        alert('Package not found. Please refresh the page.');
+        return;
+      }
+      
       let warningMessage = '';
       if (user.subscription.packageType === packageType) {
         warningMessage = `You have ${remainingDays} days left on your current ${packageType} subscription. Renewing will double your duration to ${packageConfig.days * 2} days. Continue?`;
