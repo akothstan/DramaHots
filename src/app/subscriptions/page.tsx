@@ -517,8 +517,9 @@ export default function SubscriptionsPage() {
                   </div>
                 )}
               </motion.div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
 
           {/* Payment History Link */}
           <div className="text-center pt-6 space-y-3">
