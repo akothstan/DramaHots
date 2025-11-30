@@ -442,11 +442,12 @@ export const hasAccessToContent = (
 
   // Check if user has access to ANY of the required packages
   // Higher packages grant access to lower packages (e.g., ALMASI grants access to FEDHA, CHUMA, DHAHABU)
-  const hierarchy = await getPackageHierarchy();
+  // Use fallback hierarchy for synchronous access check
+  const fallbackHierarchy: SubscriptionPackage[] = ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
   const hasRequiredPackage = requiredPackages.some(requiredPkg => {
     return validSubscriptions.some(sub => {
-      const userPackageIndex = hierarchy.indexOf(sub.packageType);
-      const requiredPackageIndex = hierarchy.indexOf(requiredPkg);
+      const userPackageIndex = fallbackHierarchy.indexOf(sub.packageType);
+      const requiredPackageIndex = fallbackHierarchy.indexOf(requiredPkg);
       
       // If package not found in hierarchy (e.g., game packages), check for exact match
       if (userPackageIndex === -1 || requiredPackageIndex === -1) {

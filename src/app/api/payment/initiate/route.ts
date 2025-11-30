@@ -21,10 +21,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Get package amount from Firestore (dynamic)
+    let amount: number;
     try {
       const { getPackageConfig } = await import('@/lib/subscriptions');
       const packageConfig = await getPackageConfig(packageType as any);
-      const amount = packageConfig.price;
+      amount = packageConfig.price;
       
       if (!amount || amount <= 0) {
         return NextResponse.json({ 
@@ -32,6 +33,13 @@ export async function POST(request: NextRequest) {
           message: 'Invalid package type or price' 
         }, { status: 400 });
       }
+    } catch (error) {
+      console.error('Error getting package config:', error);
+      return NextResponse.json({ 
+        success: false, 
+        message: 'Failed to get package configuration' 
+      }, { status: 500 });
+    }
 
     // Validate phone number format (Tanzania)
     if (!/^0[67][0-9]{8}$/.test(phoneNumber)) {
