@@ -532,10 +532,10 @@ export const getUserSubscriptionStatus = (user: User | null): {
 // Payment integration with ZenoPay
 export const initiatePayment = async (
   user: User,
-  packageType: SubscriptionPackage,
+  packageType: string,
   phoneNumber: string
 ): Promise<PaymentRequest> => {
-  const packageConfig = await getPackageConfig(packageType);
+  const packageConfig = await getPackageConfig(packageType as SubscriptionPackage);
   
   const paymentRequest: Omit<PaymentRequest, 'id'> = {
     userId: user.uid,
