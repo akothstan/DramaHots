@@ -257,7 +257,7 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
               {/* Preview */}
               <div className="flex items-center gap-4 p-4 bg-dark-900/50 rounded-2xl">
                 <div className={`w-16 h-16 rounded-full bg-gradient-to-br ${previewColor} flex items-center justify-center text-3xl shadow-lg`}>
-                  {previewIcon}
+                  {formData.icon || previewIcon}
                 </div>
                 <div className="flex-1">
                   <p className="text-sm text-dark-400">Preview</p>
