@@ -48,7 +48,8 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
     days: 0,
     description: '',
     isActive: true,
-    order: 0
+    order: 0,
+    icon: ''
   });
 
   useEffect(() => {
@@ -80,7 +81,8 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
       days: pkg.days,
       description: pkg.description || '',
       isActive: pkg.isActive,
-      order: pkg.order
+      order: pkg.order,
+      icon: pkg.icon || getPackageIcon(pkg.name || pkg.id)
     });
     setShowAddForm(false);
   };
@@ -94,7 +96,8 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
       days: 0,
       description: '',
       isActive: true,
-      order: packages.length + 1
+      order: packages.length + 1,
+      icon: ''
     });
     setShowAddForm(true);
   };
@@ -109,7 +112,8 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
       days: 0,
       description: '',
       isActive: true,
-      order: 0
+      order: 0,
+      icon: ''
     });
   };
 
@@ -145,7 +149,8 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
         days: formData.days,
         description: formData.description.trim(),
         isActive: formData.isActive,
-        order: formData.order || packages.length + 1
+        order: formData.order || packages.length + 1,
+        icon: formData.icon.trim() || getPackageIcon(formData.name.trim() || packageId)
       });
 
       setStatusMessage('Package saved successfully! ✅');
@@ -292,13 +297,54 @@ export default function PackageManagement({ adminId }: PackageManagementProps) {
                   <input
                     type="text"
                     value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                    onChange={(e) => {
+                      const newName = e.target.value;
+                      setFormData({ 
+                        ...formData, 
+                        name: newName,
+                        // Auto-suggest icon if icon is empty or matches the old suggested icon
+                        icon: formData.icon === getPackageIcon(formData.name || formData.id) || !formData.icon
+                          ? getPackageIcon(newName || formData.id)
+                          : formData.icon
+                      });
+                    }}
                     className="form-input"
                     placeholder="Enter package name"
                     required
                   />
                   <p className="text-xs text-dark-500 mt-1">
-                    Icon and color auto-selected based on name
+                    Icon auto-suggested based on name (you can edit it below)
+                  </p>
+                </div>
+
+                <div>
+                  <label className="form-label flex items-center gap-2">
+                    <Sparkles size={16} />
+                    <span>Icon (Emoji)</span>
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={formData.icon}
+                      onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+                      className="form-input flex-1"
+                      placeholder="🥉 🥈 🥇 💎 👑 🦁 etc."
+                      maxLength={2}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const suggested = getPackageIcon(formData.name || formData.id);
+                        setFormData({ ...formData, icon: suggested });
+                      }}
+                      className="px-4 py-2 bg-dark-700 hover:bg-dark-600 text-dark-200 rounded-lg text-sm font-medium transition-colors"
+                      title="Use suggested icon based on name"
+                    >
+                      Auto
+                    </button>
+                  </div>
+                  <p className="text-xs text-dark-500 mt-1">
+                    Enter an emoji (1-2 characters). Suggested: {getPackageIcon(formData.name || formData.id)}
                   </p>
                 </div>
 
