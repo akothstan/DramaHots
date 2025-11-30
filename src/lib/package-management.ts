@@ -14,6 +14,7 @@ import {
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { SubscriptionPackage } from '@/types';
+import { invalidatePackageCache } from './subscriptions';
 
 export interface PackageConfig {
   id: string; // Package ID (e.g., 'FEDHA', 'CHUMA', etc.)
@@ -168,6 +169,10 @@ export const savePackage = async (
     };
     
     await setDoc(docRef, packageDoc, { merge: true });
+    
+    // Invalidate package cache to ensure updates take effect immediately
+    invalidatePackageCache();
+    
     console.log(`✅ Package ${packageId} saved successfully`);
   } catch (error) {
     console.error('Error saving package:', error);
@@ -180,6 +185,10 @@ export const deletePackage = async (packageId: string): Promise<void> => {
   try {
     const docRef = doc(db, 'subscriptionPackages', packageId.toUpperCase());
     await deleteDoc(docRef);
+    
+    // Invalidate package cache to ensure updates take effect immediately
+    invalidatePackageCache();
+    
     console.log(`✅ Package ${packageId} deleted successfully`);
   } catch (error) {
     console.error('Error deleting package:', error);

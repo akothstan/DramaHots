@@ -37,6 +37,12 @@ let packagesCache: Map<SubscriptionPackage, PackageConfig> | null = null;
 let packagesCacheTime: number = 0;
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
+// Function to invalidate package cache (call this when packages are updated)
+export const invalidatePackageCache = (): void => {
+  packagesCache = null;
+  packagesCacheTime = 0;
+};
+
 // Get packages from Firestore with caching
 const getPackagesFromFirestore = async (): Promise<Map<SubscriptionPackage, PackageConfig>> => {
   const now = Date.now();
