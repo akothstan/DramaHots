@@ -31,7 +31,7 @@ import LiveTimer from '@/components/ui/LiveTimer';
 export default function SubscriptionsPage() {
   const { user, refreshUserData, signInWithPhone } = useAuth();
   const { t } = useLanguage();
-  const [selectedPackage, setSelectedPackage] = useState<SubscriptionPackage | null>(null);
+  const [selectedPackage, setSelectedPackage] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentRequest, setPaymentRequest] = useState<PaymentRequest | null>(null);
