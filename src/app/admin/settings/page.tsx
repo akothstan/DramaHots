@@ -39,6 +39,7 @@ import {
   Clock,
   User
 } from 'lucide-react';
+import PackageManagement from '@/components/admin/PackageManagement';
 import { AdminAnalytics, getAnalytics, subscribeToAnalytics, getActivityLogs, subscribeToActivityLogs, getStorageUsage, subscribeToStorageUsage, ActivityLog, StorageUsage } from '@/lib/admin';
 import {
   ContentSyncStatus,
@@ -1500,6 +1501,16 @@ export default function AdminSettingsPage() {
               </div>
             </motion.div>
           </div>
+
+          {/* Package Management Section */}
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            className="rounded-3xl border border-dark-700/40 bg-dark-900/70 p-6 sm:p-8 glass-effect"
+          >
+            <PackageManagement adminId={adminUser?.uid || ''} />
+          </motion.div>
         </div>
         <AnimatePresence>
           {showPreviewModal && (

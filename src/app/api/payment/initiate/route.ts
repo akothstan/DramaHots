@@ -20,28 +20,18 @@ export async function POST(request: NextRequest) {
       }, { status: 400 });
     }
 
-    // Get package amount
-    const packageAmounts = {
-      'FEDHA': 2000,
-      'CHUMA': 4000,
-      'DHAHABU': 5000,
-      'ALMASI': 10000,
-      'MALKIA': 15000,
-      // Game-specific packages
-      'KITONGA': 1000,
-      'SWALA': 5000,
-      'ZEBRA': 8000,
-      'SIMBA': 9000
-    };
-
-    const amount = packageAmounts[packageType as keyof typeof packageAmounts];
-    
-    if (!amount) {
-      return NextResponse.json({ 
-        success: false, 
-        message: 'Invalid package type' 
-      }, { status: 400 });
-    }
+    // Get package amount from Firestore (dynamic)
+    try {
+      const { getPackageConfig } = await import('@/lib/subscriptions');
+      const packageConfig = await getPackageConfig(packageType as any);
+      const amount = packageConfig.price;
+      
+      if (!amount || amount <= 0) {
+        return NextResponse.json({ 
+          success: false, 
+          message: 'Invalid package type or price' 
+        }, { status: 400 });
+      }
 
     // Validate phone number format (Tanzania)
     if (!/^0[67][0-9]{8}$/.test(phoneNumber)) {

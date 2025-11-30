@@ -17,36 +17,124 @@ import {
   PaymentRequest, 
   PaymentStatus 
 } from '@/types';
+import { getAllPackages, getPackage, PackageConfig, initializeDefaultPackages } from './package-management';
 
-// Subscription packages configuration
-export const SUBSCRIPTION_PACKAGES = {
+// Fallback packages (used if Firestore packages are not available)
+const FALLBACK_PACKAGES: Record<SubscriptionPackage, { days: number; price: number; name: string }> = {
   FEDHA: { days: 3, price: 2000, name: 'FEDHA' },
   CHUMA: { days: 7, price: 4000, name: 'CHUMA' },
   DHAHABU: { days: 14, price: 5000, name: 'DHAHABU' },
   ALMASI: { days: 30, price: 10000, name: 'ALMASI' },
   MALKIA: { days: 180, price: 15000, name: 'MALKIA' },
-  // Game-specific packages (no duration, used for game access only)
   KITONGA: { days: 0, price: 1000, name: 'KITONGA' },
   SWALA: { days: 0, price: 5000, name: 'SWALA' },
   ZEBRA: { days: 0, price: 8000, name: 'ZEBRA' },
   SIMBA: { days: 0, price: 9000, name: 'SIMBA' }
 };
 
-export const getPackageHierarchy = (): SubscriptionPackage[] => {
-  return ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
+// Cache for packages
+let packagesCache: Map<SubscriptionPackage, PackageConfig> | null = null;
+let packagesCacheTime: number = 0;
+const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
+
+// Get packages from Firestore with caching
+const getPackagesFromFirestore = async (): Promise<Map<SubscriptionPackage, PackageConfig>> => {
+  const now = Date.now();
+  
+  // Return cached packages if still valid
+  if (packagesCache && (now - packagesCacheTime) < CACHE_DURATION) {
+    return packagesCache;
+  }
+  
+  try {
+    const packages = await getAllPackages();
+    const packagesMap = new Map<SubscriptionPackage, PackageConfig>();
+    
+    packages.forEach(pkg => {
+      if (pkg.isActive) {
+        packagesMap.set(pkg.id as SubscriptionPackage, pkg);
+      }
+    });
+    
+    packagesCache = packagesMap;
+    packagesCacheTime = now;
+    
+    return packagesMap;
+  } catch (error) {
+    console.error('Error fetching packages from Firestore, using fallback:', error);
+    // Return fallback packages
+    const fallbackMap = new Map<SubscriptionPackage, PackageConfig>();
+    Object.entries(FALLBACK_PACKAGES).forEach(([id, config]) => {
+      fallbackMap.set(id as SubscriptionPackage, {
+        id: id as SubscriptionPackage,
+        name: config.name,
+        price: config.price,
+        days: config.days,
+        isActive: true,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+        order: 0
+      });
+    });
+    return fallbackMap;
+  }
 };
 
-export const isUpgrade = (currentPackage: SubscriptionPackage, newPackage: SubscriptionPackage): boolean => {
-  const hierarchy = getPackageHierarchy();
+// Get package config (with fallback)
+export const getPackageConfig = async (packageType: SubscriptionPackage): Promise<{ days: number; price: number; name: string }> => {
+  try {
+    const packages = await getPackagesFromFirestore();
+    const pkg = packages.get(packageType);
+    
+    if (pkg) {
+      return {
+        days: pkg.days,
+        price: pkg.price,
+        name: pkg.name
+      };
+    }
+  } catch (error) {
+    console.error('Error getting package config:', error);
+  }
+  
+  // Fallback to hardcoded packages
+  return FALLBACK_PACKAGES[packageType] || FALLBACK_PACKAGES.FEDHA;
+};
+
+// Legacy SUBSCRIPTION_PACKAGES export for backward compatibility
+export const SUBSCRIPTION_PACKAGES = new Proxy({} as Record<SubscriptionPackage, { days: number; price: number; name: string }>, {
+  get: async (target, prop: string) => {
+    const packageType = prop as SubscriptionPackage;
+    return await getPackageConfig(packageType);
+  }
+}) as Record<SubscriptionPackage, { days: number; price: number; name: string }>;
+
+export const getPackageHierarchy = async (): Promise<SubscriptionPackage[]> => {
+  try {
+    const packages = await getPackagesFromFirestore();
+    // Return only subscription packages (with days > 0), sorted by order
+    return Array.from(packages.values())
+      .filter(pkg => pkg.days > 0 && pkg.isActive)
+      .sort((a, b) => a.order - b.order)
+      .map(pkg => pkg.id as SubscriptionPackage);
+  } catch (error) {
+    console.error('Error getting package hierarchy:', error);
+    // Fallback
+    return ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'] as SubscriptionPackage[];
+  }
+};
+
+export const isUpgrade = async (currentPackage: SubscriptionPackage, newPackage: SubscriptionPackage): Promise<boolean> => {
+  const hierarchy = await getPackageHierarchy();
   return hierarchy.indexOf(newPackage) > hierarchy.indexOf(currentPackage);
 };
 
-export const calculateSubscriptionEndDate = (
+export const calculateSubscriptionEndDate = async (
   user: User, 
   packageType: SubscriptionPackage, 
   isRenewal: boolean = false
-): Date => {
-  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+): Promise<Date> => {
+  const packageConfig = await getPackageConfig(packageType);
   const now = new Date();
   
   if (user.subscription && user.subscription.isActive && isRenewal) {
@@ -62,11 +150,11 @@ export const calculateSubscriptionEndDate = (
   return new Date(now.getTime() + (packageConfig.days * 24 * 60 * 60 * 1000));
 };
 
-export const calculateDoubledDuration = (
+export const calculateDoubledDuration = async (
   user: User, 
   packageType: SubscriptionPackage
-): Date => {
-  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+): Promise<Date> => {
+  const packageConfig = await getPackageConfig(packageType);
   const now = new Date();
   let baseEndDate: Date;
 
@@ -94,7 +182,7 @@ export const processSubscription = async (
   isManuallyCompleted: boolean = false,
   completedBy?: string
 ): Promise<UserSubscription> => {
-  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+  const packageConfig = await getPackageConfig(packageType);
   const now = new Date();
   
   // Determine if this is a renewal or upgrade
@@ -104,7 +192,7 @@ export const processSubscription = async (
   
   const isUpgradeTransaction = user.subscription && 
     user.subscription.isActive && 
-    isUpgrade(user.subscription.packageType, packageType);
+    await isUpgrade(user.subscription.packageType, packageType);
 
   let endDate: Date;
   let amount = packageConfig.price;
@@ -124,7 +212,7 @@ export const processSubscription = async (
     endDate = new Date(now.getTime() + remainingTime + newPackageTime);
   } else {
     // New subscription
-    endDate = calculateSubscriptionEndDate(user, packageType);
+    endDate = await calculateSubscriptionEndDate(user, packageType);
   }
 
   // Create new subscription record
@@ -255,11 +343,11 @@ export const checkSubscriptionExpiry = async (user: User): Promise<boolean> => {
 };
 
 // Helper function to check if a package is equal to or higher than a required package
-const hasPackageAccess = (
+const hasPackageAccess = async (
   userPackage: SubscriptionPackage,
   requiredPackage: SubscriptionPackage
-): boolean => {
-  const hierarchy = getPackageHierarchy();
+): Promise<boolean> => {
+  const hierarchy = await getPackageHierarchy();
   const userPackageIndex = hierarchy.indexOf(userPackage);
   const requiredPackageIndex = hierarchy.indexOf(requiredPackage);
   
@@ -354,10 +442,20 @@ export const hasAccessToContent = (
 
   // Check if user has access to ANY of the required packages
   // Higher packages grant access to lower packages (e.g., ALMASI grants access to FEDHA, CHUMA, DHAHABU)
+  const hierarchy = await getPackageHierarchy();
   const hasRequiredPackage = requiredPackages.some(requiredPkg => {
-    return validSubscriptions.some(sub => 
-      hasPackageAccess(sub.packageType, requiredPkg)
-    );
+    return validSubscriptions.some(sub => {
+      const userPackageIndex = hierarchy.indexOf(sub.packageType);
+      const requiredPackageIndex = hierarchy.indexOf(requiredPkg);
+      
+      // If package not found in hierarchy (e.g., game packages), check for exact match
+      if (userPackageIndex === -1 || requiredPackageIndex === -1) {
+        return sub.packageType === requiredPkg;
+      }
+      
+      // User has access if their package is equal to or higher than required package
+      return userPackageIndex >= requiredPackageIndex;
+    });
   });
 
   console.log('✅ Subscription check result:', { 
@@ -436,7 +534,7 @@ export const initiatePayment = async (
   packageType: SubscriptionPackage,
   phoneNumber: string
 ): Promise<PaymentRequest> => {
-  const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+  const packageConfig = await getPackageConfig(packageType);
   
   const paymentRequest: Omit<PaymentRequest, 'id'> = {
     userId: user.uid,
