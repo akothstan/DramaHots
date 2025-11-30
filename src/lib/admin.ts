@@ -279,9 +279,9 @@ export const addDirectSubscription = async (
     if (!user) throw new Error('User not found');
 
     // Import subscription functions
-    const { SUBSCRIPTION_PACKAGES, calculateSubscriptionEndDate, isUpgrade, calculateDoubledDuration } = await import('./subscriptions');
+    const { getPackageConfig, calculateSubscriptionEndDate, isUpgrade, calculateDoubledDuration } = await import('./subscriptions');
     
-    const packageConfig = SUBSCRIPTION_PACKAGES[packageType];
+    const packageConfig = await getPackageConfig(packageType);
     const now = new Date();
     
     // Determine subscription type and calculate end date
@@ -291,7 +291,7 @@ export const addDirectSubscription = async (
     
     const isUpgradeTransaction = user.subscription && 
       user.subscription.isActive && 
-      isUpgrade(user.subscription.packageType, packageType);
+      await isUpgrade(user.subscription.packageType, packageType);
 
     let endDate: Date;
     let isRenewalFlag = false;
@@ -314,7 +314,7 @@ export const addDirectSubscription = async (
       endDate = new Date(now.getTime() + remainingTime + newPackageTime);
     } else {
       // New subscription
-      endDate = calculateSubscriptionEndDate(user, packageType);
+      endDate = await calculateSubscriptionEndDate(user, packageType);
     }
     
     // Create new subscription directly
