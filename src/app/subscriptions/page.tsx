@@ -466,7 +466,7 @@ export default function SubscriptionsPage() {
               >
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center space-x-4">
-                    <div className={`w-16 h-16 bg-gradient-to-br ${pkg.color} rounded-full flex items-center justify-center text-2xl`}>
+                    <div className="w-16 h-16 flex items-center justify-center text-4xl">
                       {pkg.icon}
                     </div>
                     <div>
