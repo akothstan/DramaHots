@@ -852,7 +852,7 @@ export const completePayment = async (
           durationDays = 365;
         } else if (game.requiredPackages && game.requiredPackages.length > 0) {
           // For regular packages, use the highest package duration
-          const hierarchy = getPackageHierarchy();
+          const hierarchy = await getPackageHierarchy();
           const regularPackages = game.requiredPackages.filter(pkg => hierarchy.includes(pkg));
           
           if (regularPackages.length > 0) {
@@ -862,7 +862,8 @@ export const completePayment = async (
               return currentIndex > highestIndex ? pkg : highest;
             }, regularPackages[0]);
             
-            durationDays = SUBSCRIPTION_PACKAGES[highestPackage].days;
+            const highestPkgConfig = await getPackageConfig(highestPackage);
+            durationDays = highestPkgConfig.days;
           }
         }
         
