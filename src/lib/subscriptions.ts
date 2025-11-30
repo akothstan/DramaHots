@@ -39,8 +39,10 @@ const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
 // Function to invalidate package cache (call this when packages are updated)
 export const invalidatePackageCache = (): void => {
+  console.log('🔄 Invalidating package cache...');
   packagesCache = null;
   packagesCacheTime = 0;
+  console.log('✅ Package cache invalidated');
 };
 
 // Get packages from Firestore with caching
