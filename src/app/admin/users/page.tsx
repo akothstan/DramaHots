@@ -32,7 +32,8 @@ import {
 import { User, SubscriptionPackage } from '@/types';
 import { motion, AnimatePresence } from 'framer-motion';
 import LiveTimer from '@/components/ui/LiveTimer';
-import { getUserSubscriptionStatus, SUBSCRIPTION_PACKAGES } from '@/lib/subscriptions';
+import { getUserSubscriptionStatus } from '@/lib/subscriptions';
+import { getAllPackages } from '@/lib/package-management';
 import { Loading } from '@/components/ui/Loading';
 
 export default function AdminUsersPage() {
@@ -48,6 +49,7 @@ export default function AdminUsersPage() {
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<SubscriptionPackage>('FEDHA');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
+  const [availablePackages, setAvailablePackages] = useState<Array<{id: string; name: string; days: number; price: number}>>([]);
 
   useEffect(() => {
     if (!adminUser) return;
@@ -60,6 +62,16 @@ export default function AdminUsersPage() {
 
     // Subscribe to real-time updates
     const unsubscribe = subscribeToUsers(setUsers);
+    
+    // Load available packages
+    getAllPackages().then(packages => {
+      setAvailablePackages(packages.filter(pkg => pkg.isActive).map(pkg => ({
+        id: pkg.id,
+        name: pkg.name,
+        days: pkg.days,
+        price: pkg.price
+      })));
+    });
     
     return () => unsubscribe();
   }, [adminUser]);
@@ -562,22 +574,23 @@ export default function AdminUsersPage() {
                   </div>
                 </div>
 
-                <div>
+                <div className="relative z-50">
                   <label className="form-label">Subscription Package</label>
                   <select
                     value={selectedPackage}
                     onChange={(e) => setSelectedPackage(e.target.value as SubscriptionPackage)}
-                    className="form-input"
+                    className="form-input relative z-50"
+                    style={{ zIndex: 50 }}
                   >
-                    {Object.entries(SUBSCRIPTION_PACKAGES).map(([key, pkg]) => (
-                      <option key={key} value={key}>
+                    {availablePackages.map((pkg) => (
+                      <option key={pkg.id} value={pkg.id}>
                         {pkg.name} - {pkg.days} days - TSH {pkg.price.toLocaleString()}
                       </option>
                     ))}
                   </select>
                 </div>
 
-                <div className="p-4 bg-blue-500/20 border border-blue-500/50 rounded-lg">
+                <div className="p-4 bg-blue-500/20 border border-blue-500/50 rounded-lg relative z-10">
                   <p className="text-blue-400 text-sm">
                     This will add a manual subscription for the selected package. 
                     The subscription will be activated immediately and will be marked as admin-added.
