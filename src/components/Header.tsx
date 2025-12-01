@@ -85,14 +85,14 @@ export default function Header() {
             </button>
 
             {/* Logo */}
-            <Link href="/" className="flex items-center space-x-2">
-              <div className="w-8 h-8 relative">
+            <Link href="/" className="flex items-center space-x-3 group">
+              <div className="w-12 h-12 relative flex items-center justify-center">
                 <Image
-                  src="/logo.png"
+                  src="/Hotstream.png"
                   alt="HotStream"
-                  width={32}
-                  height={32}
-                  className="w-8 h-8 object-contain"
+                  width={48}
+                  height={48}
+                  className="w-12 h-12 object-contain drop-shadow-lg group-hover:scale-105 transition-transform duration-300"
                   priority
                   onError={(e) => {
                     // Fallback if logo fails to load
@@ -100,11 +100,11 @@ export default function Header() {
                     e.currentTarget.nextElementSibling?.classList.remove('hidden');
                   }}
                 />
-                <div className="w-8 h-8 bg-primary-gradient rounded-lg flex items-center justify-center text-white font-bold text-lg hidden">
-                  R
+                <div className="w-12 h-12 bg-primary-gradient rounded-lg flex items-center justify-center text-white font-bold text-lg hidden">
+                  H
                 </div>
               </div>
-              <span className="text-xl font-bold text-gradient hidden sm:block">
+              <span className="text-xl font-bold text-gradient hidden sm:block group-hover:text-primary-400 transition-colors">
                 HotStream
               </span>
             </Link>

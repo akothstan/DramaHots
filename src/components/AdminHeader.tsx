@@ -37,13 +37,18 @@ export default function AdminHeader({ onMenuClick }: AdminHeaderProps) {
           </button>
 
           {/* Logo */}
-          <Link href="/admin" className="flex items-center space-x-2">
-            <div className="w-8 h-8 relative">
-              <div className="w-8 h-8 bg-red-gradient rounded-lg flex items-center justify-center">
-                <Shield size={20} className="text-white" />
-              </div>
+          <Link href="/admin" className="flex items-center space-x-3 group">
+            <div className="w-10 h-10 relative flex items-center justify-center">
+              <Image
+                src="/Hotstream.png"
+                alt="HotStream Admin"
+                width={40}
+                height={40}
+                className="w-10 h-10 object-contain drop-shadow-lg group-hover:scale-105 transition-transform duration-300 opacity-90"
+                priority
+              />
             </div>
-            <span className="text-xl font-bold text-gradient hidden sm:block">
+            <span className="text-xl font-bold text-gradient hidden sm:block group-hover:text-primary-400 transition-colors">
               Admin Panel
             </span>
           </Link>
