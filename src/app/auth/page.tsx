@@ -129,7 +129,7 @@ export default function AuthPage() {
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="text-center mb-10">
-          <div className="w-32 h-32 mx-auto mb-6 flex items-center justify-center relative animate-pulse-slow">
+          <div className="w-32 h-32 mx-auto mb-6 flex items-center justify-center relative">
             <div className="absolute inset-0 bg-primary-gradient rounded-full blur-xl opacity-30 animate-pulse"></div>
             <Image
               src="/Hotstream.png"
