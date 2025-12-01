@@ -283,22 +283,14 @@ export const subscribeToDeviceSessions = (
   userId: string,
   callback: (sessions: DeviceSession[]) => void
 ): (() => void) => {
-  // Try with orderBy first, fallback to without if index doesn't exist
-  let q;
-  try {
-    q = query(
-      collection(db, 'deviceSessions'),
-      where('userId', '==', userId),
-      orderBy('lastActiveAt', 'desc')
-    );
-  } catch (error) {
-    // If orderBy fails (no index), use query without orderBy
-    console.warn('OrderBy index not available, using query without orderBy:', error);
-    q = query(
-      collection(db, 'deviceSessions'),
-      where('userId', '==', userId)
-    );
-  }
+  console.log('🔔 Setting up device sessions subscription for user:', userId);
+  
+  // Start with query without orderBy to avoid index requirement
+  // Firestore requires a composite index for where + orderBy queries
+  const q = query(
+    collection(db, 'deviceSessions'),
+    where('userId', '==', userId)
+  );
   
   return onSnapshot(q, (snapshot) => {
     const sessions: DeviceSession[] = [];
@@ -315,51 +307,29 @@ export const subscribeToDeviceSessions = (
       });
     });
     
-    // Sort in memory if orderBy wasn't used
+    // Sort in memory by lastActiveAt descending
     sessions.sort((a, b) => b.lastActiveAt.getTime() - a.lastActiveAt.getTime());
     
     console.log('📱 Device sessions updated:', {
       userId,
       totalSessions: sessions.length,
       activeSessions: sessions.filter(s => s.isActive).length,
+      inactiveSessions: sessions.filter(s => !s.isActive).length,
       sessions: sessions.map(s => ({
-        deviceId: s.deviceId,
+        deviceId: s.deviceId.substring(0, 20) + '...',
         isActive: s.isActive,
-        lastActiveAt: s.lastActiveAt
+        lastActiveAt: s.lastActiveAt.toISOString(),
+        userAgent: s.userAgent.substring(0, 50)
       }))
     });
     
     callback(sessions);
   }, (error) => {
-    console.error('Error subscribing to device sessions:', error);
-    // If orderBy fails, try without it
-    if (error.code === 'failed-precondition') {
-      console.log('Retrying without orderBy...');
-      const qWithoutOrder = query(
-        collection(db, 'deviceSessions'),
-        where('userId', '==', userId)
-      );
-      return onSnapshot(qWithoutOrder, (snapshot) => {
-        const sessions: DeviceSession[] = [];
-        snapshot.forEach((doc) => {
-          const data = doc.data();
-          sessions.push({
-            deviceId: data.deviceId,
-            userId: data.userId,
-            userAgent: data.userAgent,
-            ipAddress: data.ipAddress,
-            lastActiveAt: data.lastActiveAt?.toDate() || new Date(),
-            createdAt: data.createdAt?.toDate() || new Date(),
-            isActive: data.isActive !== false
-          });
-        });
-        sessions.sort((a, b) => b.lastActiveAt.getTime() - a.lastActiveAt.getTime());
-        callback(sessions);
-      }, (retryError) => {
-        console.error('Error in retry subscription:', retryError);
-        callback([]);
-      });
-    }
+    console.error('❌ Error subscribing to device sessions:', error);
+    console.error('Error details:', {
+      code: error.code,
+      message: error.message
+    });
     callback([]);
   });
 };
