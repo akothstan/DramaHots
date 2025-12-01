@@ -8,7 +8,7 @@ export async function GET() {
     "description": "Premium entertainment streaming platform featuring movies, TV series, and stories in Swahili and English. Designed for Tanzania and East Africa.",
     "start_url": "/?utm_source=pwa",
     "display": "standalone",
-    "background_color": "#0f172a",
+    "background_color": "#ffffff",
     "theme_color": "#1e40af",
     "orientation": "portrait-primary",
     "scope": "/",
