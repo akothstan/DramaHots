@@ -145,8 +145,15 @@ export default function PWAInstaller() {
         >
           <div className="glass-effect rounded-lg p-4 border border-primary-500/50 shadow-xl">
             <div className="flex items-start space-x-3">
-              <div className="w-12 h-12 bg-primary-gradient rounded-lg flex items-center justify-center flex-shrink-0">
-                <Download size={24} className="text-white" />
+              <div className="w-12 h-12 relative flex items-center justify-center flex-shrink-0">
+                <Image
+                  src="/Hotstream.png"
+                  alt="HotStream"
+                  width={48}
+                  height={48}
+                  className="w-12 h-12 object-contain drop-shadow-lg"
+                  priority
+                />
               </div>
               
               <div className="flex-1 min-w-0">
