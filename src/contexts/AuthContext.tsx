@@ -640,14 +640,26 @@ export function AuthProvider({ children }: AuthProviderProps) {
     try {
       const firebaseUser = auth.currentUser;
       if (firebaseUser) {
+        console.log('🔄 Refreshing admin data for:', firebaseUser.uid);
         const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
         if (adminDoc.exists()) {
           const adminData = adminDoc.data();
+          console.log('📥 Raw admin data from Firestore:', {
+            displayName: adminData.displayName,
+            profilePhotoURL: adminData.profilePhotoURL,
+            profilePhotoURLType: typeof adminData.profilePhotoURL,
+            profilePhotoURLIsNull: adminData.profilePhotoURL === null,
+            profilePhotoURLIsUndefined: adminData.profilePhotoURL === undefined
+          });
+          
           const updatedAdmin: AdminUser = {
             uid: adminData.uid || adminDoc.id,
             email: adminData.email,
             displayName: adminData.displayName,
-            profilePhotoURL: adminData.profilePhotoURL || null,
+            // Preserve null explicitly, otherwise use value or null
+            profilePhotoURL: adminData.profilePhotoURL === null 
+              ? null 
+              : (adminData.profilePhotoURL || null),
             role: adminData.role || 'admin',
             permissions: adminData.permissions || [],
             createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : new Date(adminData.createdAt),
@@ -655,11 +667,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
             isActive: adminData.isActive !== false
           };
           setAdminUser(updatedAdmin);
-          console.log('Admin data refreshed:', updatedAdmin);
+          console.log('✅ Admin data refreshed and set:', {
+            displayName: updatedAdmin.displayName,
+            profilePhotoURL: updatedAdmin.profilePhotoURL
+          });
+        } else {
+          console.error('❌ Admin document does not exist in Firestore');
         }
+      } else {
+        console.error('❌ No Firebase user found when refreshing admin data');
       }
     } catch (error) {
-      console.error('Error refreshing admin data:', error);
+      console.error('❌ Error refreshing admin data:', error);
     }
   };
 

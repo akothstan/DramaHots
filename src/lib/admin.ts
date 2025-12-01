@@ -1400,18 +1400,45 @@ export const updateAdminProfile = async (
     const oldAdminData = adminDocBefore.exists() ? adminDocBefore.data() : null;
     const oldDisplayName = oldAdminData?.displayName;
 
-    console.log('Updating admin profile:', { adminId, updateData });
-    await updateDoc(adminRef, updateData);
-    console.log('✅ Admin profile document updated in Firestore');
+    console.log('📝 Updating admin profile:', { adminId, updateData });
     
-    // Verify the update was saved correctly
+    // Perform the update
+    try {
+      await updateDoc(adminRef, updateData);
+      console.log('✅ Admin profile document updated in Firestore');
+    } catch (updateError) {
+      console.error('❌ Error during updateDoc:', updateError);
+      throw updateError;
+    }
+    
+    // Verify the update was saved correctly - wait a bit for Firestore to sync
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
     const verifyDoc = await getDoc(adminRef);
     if (verifyDoc.exists()) {
       const verifiedData = verifyDoc.data();
-      console.log('✅ Verified saved data:', {
+      console.log('✅ Verified saved data in Firestore:', {
         displayName: verifiedData.displayName,
-        profilePhotoURL: verifiedData.profilePhotoURL
+        profilePhotoURL: verifiedData.profilePhotoURL,
+        updatedAt: verifiedData.updatedAt
       });
+      
+      // Double-check the values match what we tried to save
+      if (profileData.displayName !== undefined && verifiedData.displayName !== updateData.displayName) {
+        console.error('⚠️ WARNING: displayName mismatch!', {
+          expected: updateData.displayName,
+          actual: verifiedData.displayName
+        });
+      }
+      if (profileData.profilePhotoURL !== undefined && verifiedData.profilePhotoURL !== updateData.profilePhotoURL) {
+        console.error('⚠️ WARNING: profilePhotoURL mismatch!', {
+          expected: updateData.profilePhotoURL,
+          actual: verifiedData.profilePhotoURL
+        });
+      }
+    } else {
+      console.error('❌ ERROR: Admin document does not exist after update!');
+      throw new Error('Admin document not found after update');
     }
 
     // Get updated admin data

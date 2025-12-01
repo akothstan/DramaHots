@@ -81,12 +81,26 @@ export default function AdminProfilePage() {
         updatePayload.profilePhotoURL = null;
       }
 
-      console.log('Updating profile with payload:', updatePayload);
+      console.log('📤 Sending profile update request:', {
+        adminId: adminUser.uid,
+        payload: updatePayload,
+        currentData: {
+          displayName: adminUser.displayName,
+          profilePhotoURL: adminUser.profilePhotoURL
+        }
+      });
+      
       await updateAdminProfile(adminUser.uid, updatePayload);
+      console.log('✅ updateAdminProfile completed successfully');
+      
+      // Wait a moment for Firestore to sync
+      await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Refresh admin data to get updated info
       if (refreshAdminData) {
+        console.log('🔄 Refreshing admin data...');
         await refreshAdminData();
+        console.log('✅ Admin data refreshed');
       }
       
       setIsEditing(false);
