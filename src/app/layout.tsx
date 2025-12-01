@@ -76,9 +76,9 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="HotStream" />
         <meta name="application-name" content="HotStream" />
-        <meta name="msapplication-TileColor" content="#1e40af" />
+        <meta name="msapplication-TileColor" content="#ff6b35" />
         <meta name="msapplication-TileImage" content="/icon-192x192.png" />
-        <meta name="theme-color" content="#1e40af" />
+        <meta name="theme-color" content="#ff6b35" />
       </head>
       <body className={`${inter.className} antialiased`}>
         <ThemeProvider>
