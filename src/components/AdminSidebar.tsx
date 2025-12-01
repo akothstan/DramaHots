@@ -1,7 +1,7 @@
 'use client';
 
 import React from 'react';
-import { X, Home, Users, Shield, Film, Tv, BookOpen, CreditCard, Settings, BarChart3, AlertCircle, Gamepad2, MessageSquare, User, Package } from 'lucide-react';
+import { X, Home, Users, Shield, Film, Tv, BookOpen, CreditCard, Settings, BarChart3, AlertCircle, Gamepad2, MessageSquare, User, Package, Monitor } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
@@ -84,6 +84,12 @@ export default function AdminSidebar({ isOpen, onClose }: AdminSidebarProps) {
       label: 'Package Management',
       href: '/admin/packages',
       description: 'Manage subscription packages and prices'
+    },
+    {
+      icon: Monitor,
+      label: 'Device Management',
+      href: '/admin/devices',
+      description: 'Manage device login limits and sessions'
     }
   ];
 

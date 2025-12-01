@@ -277,3 +277,56 @@ export const deactivateAllUserSessions = async (userId: string): Promise<void> =
   }
 };
 
+// Subscribe to device sessions for a user (real-time)
+export const subscribeToDeviceSessions = (
+  userId: string,
+  callback: (sessions: DeviceSession[]) => void
+): (() => void) => {
+  const q = query(
+    collection(db, 'deviceSessions'),
+    where('userId', '==', userId),
+    orderBy('lastActiveAt', 'desc')
+  );
+  
+  return onSnapshot(q, (snapshot) => {
+    const sessions: DeviceSession[] = [];
+    snapshot.forEach((doc) => {
+      const data = doc.data();
+      sessions.push({
+        deviceId: data.deviceId,
+        userId: data.userId,
+        userAgent: data.userAgent,
+        ipAddress: data.ipAddress,
+        lastActiveAt: data.lastActiveAt?.toDate() || new Date(),
+        createdAt: data.createdAt?.toDate() || new Date(),
+        isActive: data.isActive !== false
+      });
+    });
+    callback(sessions);
+  }, (error) => {
+    console.error('Error subscribing to device sessions:', error);
+    callback([]);
+  });
+};
+
+// Subscribe to current device status (real-time)
+export const subscribeToDeviceStatus = (
+  userId: string,
+  deviceId: string,
+  callback: (isActive: boolean) => void
+): (() => void) => {
+  const sessionRef = doc(db, 'deviceSessions', `${userId}_${deviceId}`);
+  
+  return onSnapshot(sessionRef, (snapshot) => {
+    if (snapshot.exists()) {
+      const data = snapshot.data();
+      callback(data.isActive === true);
+    } else {
+      callback(false);
+    }
+  }, (error) => {
+    console.error('Error subscribing to device status:', error);
+    callback(false);
+  });
+};
+

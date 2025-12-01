@@ -43,7 +43,6 @@ import {
 } from 'lucide-react';
 import PackageManagement from '@/components/admin/PackageManagement';
 import { AdminAnalytics, getAnalytics, subscribeToAnalytics, getActivityLogs, subscribeToActivityLogs, getStorageUsage, subscribeToStorageUsage, ActivityLog, StorageUsage } from '@/lib/admin';
-import { getDeviceLimitSettings, updateDeviceLimitSettings, DeviceLimitSettings } from '@/lib/device-management';
 import {
   ContentSyncStatus,
   DEFAULT_CONTENT_SYNC_STATUS,
@@ -156,11 +155,6 @@ export default function AdminSettingsPage() {
   const [activityLogsLoading, setActivityLogsLoading] = useState(true);
   const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null);
   const [storageUsageLoading, setStorageUsageLoading] = useState(true);
-  const [deviceLimitSettings, setDeviceLimitSettings] = useState<DeviceLimitSettings | null>(null);
-  const [deviceLimitLoading, setDeviceLimitLoading] = useState(true);
-  const [deviceLimitSaving, setDeviceLimitSaving] = useState(false);
-  const [maxDevices, setMaxDevices] = useState(1);
-  const [deviceLimitEnabled, setDeviceLimitEnabled] = useState(false);
 
   const [settingsForm, setSettingsForm] = useState<SupportSettingsForm>({
     supportEmail: DEFAULT_CONTROL_CENTER_SETTINGS.supportEmail,
@@ -1561,166 +1555,6 @@ export default function AdminSettingsPage() {
                   </button>
                 </div>
               </div>
-            </motion.div>
-
-            {/* Device Management Section */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="rounded-3xl border border-dark-700/40 bg-dark-900/70 p-6 glass-effect"
-            >
-              <div className="mb-6 flex items-center justify-between">
-                <div>
-                  <h2 className="text-responsive-xl font-semibold text-dark-50 flex items-center gap-2">
-                    <Monitor size={24} className="text-primary-400" />
-                    Device Login Management
-                  </h2>
-                  <p className="text-sm text-dark-400 mt-1">
-                    Control how many devices users can be logged in to simultaneously.
-                  </p>
-                </div>
-              </div>
-
-              {deviceLimitLoading ? (
-                <div className="space-y-4">
-                  <div className="animate-pulse">
-                    <div className="h-4 w-32 bg-dark-800 rounded mb-2" />
-                    <div className="h-10 bg-dark-800 rounded" />
-                  </div>
-                  <div className="animate-pulse">
-                    <div className="h-4 w-24 bg-dark-800 rounded mb-2" />
-                    <div className="h-12 bg-dark-800 rounded" />
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-6">
-                  {/* Enable/Disable Toggle */}
-                  <div className="flex items-center justify-between rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary-500/10 text-primary-200">
-                        <ShieldCheck size={20} />
-                      </div>
-                      <div>
-                        <p className="font-semibold text-dark-100">Enable Device Limits</p>
-                        <p className="text-xs text-dark-400">
-                          Restrict users to a maximum number of simultaneous device logins
-                        </p>
-                      </div>
-                    </div>
-                    <button
-                      onClick={() => setDeviceLimitEnabled(!deviceLimitEnabled)}
-                      className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${
-                        deviceLimitEnabled ? 'bg-primary-500' : 'bg-dark-700'
-                      }`}
-                    >
-                      <span
-                        className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                          deviceLimitEnabled ? 'translate-x-6' : 'translate-x-1'
-                        }`}
-                      />
-                    </button>
-                  </div>
-
-                  {/* Device Limit Selector */}
-                  {deviceLimitEnabled && (
-                    <>
-                      <div className="rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4">
-                        <label className="block text-sm font-semibold text-dark-100 mb-3">
-                          Maximum Devices Per User
-                        </label>
-                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-4">
-                          {[1, 2, 3, 4, 5, 6, 7, 8].map((num) => (
-                            <button
-                              key={num}
-                              onClick={() => setMaxDevices(num)}
-                              className={`rounded-xl border p-3 text-center transition-all ${
-                                maxDevices === num
-                                  ? 'border-primary-500 bg-primary-500/10 text-primary-200'
-                                  : 'border-dark-700 bg-dark-900/70 text-dark-300 hover:border-dark-600'
-                              }`}
-                            >
-                              <div className="text-lg font-bold">{num}</div>
-                              <div className="text-xs text-dark-400 mt-1">
-                                {num === 1 ? 'device' : 'devices'}
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                        <div className="flex items-center gap-2 text-xs text-dark-400">
-                          <AlertCircle size={14} />
-                          <span>
-                            When limit is reached, oldest device will be automatically logged out
-                          </span>
-                        </div>
-                      </div>
-
-                      {/* Custom Limit Input */}
-                      <div className="rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4">
-                        <label className="block text-sm font-semibold text-dark-100 mb-2">
-                          Or Set Custom Limit
-                        </label>
-                        <div className="flex items-center gap-3">
-                          <input
-                            type="number"
-                            min="1"
-                            max="20"
-                            value={maxDevices}
-                            onChange={(e) => {
-                              const val = parseInt(e.target.value) || 1;
-                              setMaxDevices(Math.max(1, Math.min(20, val)));
-                            }}
-                            className="flex-1 rounded-lg border border-dark-700 bg-dark-900 px-4 py-2 text-dark-100 focus:border-primary-500 focus:outline-none focus:ring-2 focus:ring-primary-500/20"
-                            placeholder="Enter number of devices"
-                          />
-                          <span className="text-sm text-dark-400 whitespace-nowrap">devices</span>
-                        </div>
-                      </div>
-                    </>
-                  )}
-
-                  {/* Current Settings Display */}
-                  {deviceLimitSettings && (
-                    <div className="rounded-2xl border border-dark-700/50 bg-dark-900/70 p-4">
-                      <div className="flex items-center justify-between text-sm">
-                        <span className="text-dark-400">Current Setting:</span>
-                        <span className="font-semibold text-dark-100">
-                          {deviceLimitSettings.enabled
-                            ? `${deviceLimitSettings.maxDevicesPerUser} device${deviceLimitSettings.maxDevicesPerUser === 1 ? '' : 's'}`
-                            : 'Unlimited'}
-                        </span>
-                      </div>
-                      {deviceLimitSettings.updatedAt && (
-                        <div className="mt-2 flex items-center gap-2 text-xs text-dark-500">
-                          <Clock size={12} />
-                          <span>
-                            Last updated: {formatRelativeTime(deviceLimitSettings.updatedAt)}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Save Button */}
-                  <button
-                    onClick={handleSaveDeviceLimits}
-                    disabled={deviceLimitSaving || deviceLimitLoading}
-                    className="w-full button-primary disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                  >
-                    {deviceLimitSaving ? (
-                      <>
-                        <RefreshCw className="animate-spin" size={18} />
-                        <span>Saving...</span>
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 size={18} />
-                        <span>Save Device Limit Settings</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              )}
             </motion.div>
           </div>
 

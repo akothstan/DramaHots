@@ -30,7 +30,8 @@ import {
   enforceDeviceLimit, 
   isDeviceActive,
   updateDeviceLastActive,
-  deactivateAllUserSessions
+  deactivateAllUserSessions,
+  subscribeToDeviceStatus
 } from '@/lib/device-management';
 
 // Create a Firebase user with custom UID
@@ -746,9 +747,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const signOut = async () => {
     try {
       // Clear device update interval if exists
-      if (typeof window !== 'undefined' && (window as any).deviceUpdateInterval) {
-        clearInterval((window as any).deviceUpdateInterval);
-        delete (window as any).deviceUpdateInterval;
+      if (typeof window !== 'undefined') {
+        if ((window as any).deviceUpdateInterval) {
+          clearInterval((window as any).deviceUpdateInterval);
+          delete (window as any).deviceUpdateInterval;
+        }
+        // Unsubscribe from device status listener
+        if ((window as any).deviceUnsubscribe) {
+          (window as any).deviceUnsubscribe();
+          delete (window as any).deviceUnsubscribe;
+        }
       }
       
       // Deactivate all device sessions for current user
