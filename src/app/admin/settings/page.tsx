@@ -156,6 +156,11 @@ export default function AdminSettingsPage() {
   const [activityLogsLoading, setActivityLogsLoading] = useState(true);
   const [storageUsage, setStorageUsage] = useState<StorageUsage | null>(null);
   const [storageUsageLoading, setStorageUsageLoading] = useState(true);
+  const [deviceLimitSettings, setDeviceLimitSettings] = useState<DeviceLimitSettings | null>(null);
+  const [deviceLimitLoading, setDeviceLimitLoading] = useState(true);
+  const [deviceLimitSaving, setDeviceLimitSaving] = useState(false);
+  const [maxDevices, setMaxDevices] = useState(1);
+  const [deviceLimitEnabled, setDeviceLimitEnabled] = useState(false);
 
   const [settingsForm, setSettingsForm] = useState<SupportSettingsForm>({
     supportEmail: DEFAULT_CONTROL_CENTER_SETTINGS.supportEmail,
