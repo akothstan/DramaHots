@@ -1,12 +1,12 @@
-// Service Worker for RahaPremium PWA
-const CACHE_NAME = 'rahapremium-v1';
-const RUNTIME_CACHE = 'rahapremium-runtime-v1';
+// Service Worker for HotStream PWA
+const CACHE_NAME = 'hotstream-v1';
+const RUNTIME_CACHE = 'hotstream-runtime-v1';
 
 // Assets to cache on install
 const PRECACHE_ASSETS = [
   '/',
   '/manifest.json',
-  '/logo.png',
+  '/Hotstream.png',
   '/icon-192x192.png',
   '/icon-512x512.png',
 ];
