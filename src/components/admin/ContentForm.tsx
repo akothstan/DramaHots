@@ -33,7 +33,7 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
   useEffect(() => {
     if (editData) {
       // Convert Date objects to strings for date inputs
-      const processedData = { ...editData };
+      const processedData: any = { ...editData };
       if (type === 'movie' && 'releaseDate' in processedData && processedData.releaseDate) {
         const releaseDate = processedData.releaseDate instanceof Date 
           ? processedData.releaseDate 
