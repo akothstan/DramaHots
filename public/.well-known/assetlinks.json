@@ -1,0 +1,20 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "web",
+      "site": "https://drama-hots.vercel.app"
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.hotstream.app",
+      "sha256_cert_fingerprints": [
+        "41edd7f970ab2c95735157d034840648d9c424bb8a3118f7bab637db0173f1d4"
+      ]
+    }
+  }
+]
+
