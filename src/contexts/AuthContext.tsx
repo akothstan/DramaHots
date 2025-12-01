@@ -27,9 +27,11 @@ import { User, AdminUser, AuthContextType } from '@/types';
 import { 
   generateDeviceId, 
   registerDeviceSession, 
-  enforceDeviceLimit, 
+  enforceDeviceLimit,
+  canRegisterNewDevice,
   isDeviceActive,
   updateDeviceLastActive,
+  deactivateCurrentDeviceSession,
   deactivateAllUserSessions,
   subscribeToDeviceStatus
 } from '@/lib/device-management';
@@ -438,9 +440,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
           try {
             const deviceId = generateDeviceId();
             const userAgent = navigator.userAgent;
+            
+            // STRICT: Check device limit BEFORE registering
+            const canRegister = await canRegisterNewDevice(userId, deviceId);
+            if (!canRegister) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            // Register device session
             await registerDeviceSession(userId, deviceId, userAgent);
+            // Enforce limit (will deactivate old devices if needed)
             await enforceDeviceLimit(userId, deviceId);
             
+            // Double-check device is still active
             const deviceStillActive = await isDeviceActive(userId, deviceId);
             if (!deviceStillActive) {
               await firebaseSignOut(auth);
@@ -535,13 +548,20 @@ export function AuthProvider({ children }: AuthProviderProps) {
             const deviceId = generateDeviceId();
             const userAgent = navigator.userAgent;
             
+            // STRICT: Check device limit BEFORE registering
+            const canRegister = await canRegisterNewDevice(user.uid, deviceId);
+            if (!canRegister) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
             // Register this device session
             await registerDeviceSession(user.uid, deviceId, userAgent);
             
-            // Enforce device limits (will logout oldest device if limit reached)
+            // Enforce device limits (will deactivate old devices if needed)
             await enforceDeviceLimit(user.uid, deviceId);
             
-            // Check if current device is still active (might have been logged out)
+            // Double-check device is still active
             const deviceStillActive = await isDeviceActive(user.uid, deviceId);
             if (!deviceStillActive) {
               // Device was logged out due to limit, sign out user
@@ -639,9 +659,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
             const deviceId = generateDeviceId();
             const userAgent = navigator.userAgent;
             
+            // STRICT: Check device limit BEFORE registering
+            const canRegister = await canRegisterNewDevice(firebaseUser.uid, deviceId);
+            if (!canRegister) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            // Register device session
             await registerDeviceSession(firebaseUser.uid, deviceId, userAgent);
+            // Enforce limit (will deactivate old devices if needed)
             await enforceDeviceLimit(firebaseUser.uid, deviceId);
             
+            // Double-check device is still active
             const deviceStillActive = await isDeviceActive(firebaseUser.uid, deviceId);
             if (!deviceStillActive) {
               await firebaseSignOut(auth);
@@ -707,9 +737,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
             const deviceId = generateDeviceId();
             const userAgent = navigator.userAgent;
             
+            // STRICT: Check device limit BEFORE registering
+            const canRegister = await canRegisterNewDevice(firebaseUser.uid, deviceId);
+            if (!canRegister) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            // Register device session
             await registerDeviceSession(firebaseUser.uid, deviceId, userAgent);
+            // Enforce limit (will deactivate old devices if needed)
             await enforceDeviceLimit(firebaseUser.uid, deviceId);
             
+            // Double-check device is still active
             const deviceStillActive = await isDeviceActive(firebaseUser.uid, deviceId);
             if (!deviceStillActive) {
               await firebaseSignOut(auth);
@@ -765,8 +805,12 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signOut = async () => {
     try {
-      // Clear device update interval if exists
+      // Get current device ID before clearing
+      let currentDeviceId: string | null = null;
       if (typeof window !== 'undefined') {
+        currentDeviceId = generateDeviceId();
+        
+        // Clear device update interval if exists
         if ((window as any).deviceUpdateInterval) {
           clearInterval((window as any).deviceUpdateInterval);
           delete (window as any).deviceUpdateInterval;
@@ -778,13 +822,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
         }
       }
       
-      // Deactivate all device sessions for current user
+      // Deactivate ONLY the current device session (not all devices)
       const currentUser = user || adminUser;
-      if (currentUser) {
+      if (currentUser && currentDeviceId) {
         try {
-          await deactivateAllUserSessions(currentUser.uid);
+          await deactivateCurrentDeviceSession(currentUser.uid, currentDeviceId);
         } catch (error) {
-          console.error('Error deactivating device sessions:', error);
+          console.error('Error deactivating current device session:', error);
           // Don't block logout
         }
       }
@@ -795,7 +839,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
       localStorage.removeItem('firebase_phone');
       setUser(null);
       setAdminUser(null);
-      console.log('✅ User logged out and localStorage cleared');
+      console.log('✅ User logged out and current device session deactivated');
     } catch (error) {
       console.error('Sign out error:', error);
       throw error;

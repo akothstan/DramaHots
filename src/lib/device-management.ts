@@ -34,28 +34,37 @@ export interface DeviceLimitSettings {
 }
 
 // Generate a unique device ID based on browser fingerprint
+// This ID should be unique per browser/device combination
 export const generateDeviceId = (): string => {
   if (typeof window === 'undefined') return '';
   
-  // Try to get from localStorage first
+  // Try to get from localStorage first (persistent across sessions)
   let deviceId = localStorage.getItem('device_id');
   if (deviceId) return deviceId;
   
-  // Generate a new device ID
+  // Generate a new device ID based on browser fingerprint
   const canvas = document.createElement('canvas');
   const ctx = canvas.getContext('2d');
   ctx?.fillText('Device fingerprint', 2, 2);
   const canvasFingerprint = canvas.toDataURL();
   
+  // Include more browser-specific information for uniqueness
   const fingerprint = [
-    navigator.userAgent,
+    navigator.userAgent, // Browser and OS info
     navigator.language,
-    screen.width + 'x' + screen.height,
-    new Date().getTimezoneOffset(),
-    canvasFingerprint
+    navigator.platform, // OS platform
+    screen.width + 'x' + screen.height, // Screen resolution
+    screen.colorDepth, // Color depth
+    new Date().getTimezoneOffset(), // Timezone
+    navigator.hardwareConcurrency || 0, // CPU cores
+    navigator.maxTouchPoints || 0, // Touch support
+    canvasFingerprint, // Canvas fingerprint
+    // Add more browser-specific properties
+    (navigator as any).deviceMemory || 0, // Device memory (if available)
+    window.innerWidth + 'x' + window.innerHeight, // Viewport size
   ].join('|');
   
-  // Simple hash function
+  // Create a more robust hash
   let hash = 0;
   for (let i = 0; i < fingerprint.length; i++) {
     const char = fingerprint.charCodeAt(i);
@@ -63,8 +72,13 @@ export const generateDeviceId = (): string => {
     hash = hash & hash; // Convert to 32bit integer
   }
   
-  deviceId = `device_${Math.abs(hash)}_${Date.now()}`;
+  // Use hash only (no timestamp) so same browser always gets same ID
+  // Add a random component stored in localStorage for additional uniqueness
+  const randomComponent = Math.random().toString(36).substring(2, 15);
+  deviceId = `device_${Math.abs(hash)}_${randomComponent}`;
   localStorage.setItem('device_id', deviceId);
+  
+  console.log('🔑 Generated device ID:', deviceId.substring(0, 30) + '...');
   return deviceId;
 };
 
@@ -191,7 +205,39 @@ export const deactivateDeviceSession = async (userId: string, deviceId: string):
   }
 };
 
-// Deactivate oldest device sessions when limit is reached
+// Check if new device can be registered (strict enforcement)
+export const canRegisterNewDevice = async (userId: string, newDeviceId: string): Promise<boolean> => {
+  try {
+    const settings = await getDeviceLimitSettings();
+    if (!settings || !settings.enabled) {
+      // Device limits not enabled, allow all devices
+      return true;
+    }
+
+    const activeSessions = await getActiveDeviceSessions(userId);
+    
+    // Check if new device is already in active sessions
+    const existingSession = activeSessions.find(s => s.deviceId === newDeviceId);
+    if (existingSession) {
+      // Device already registered and active, allow it
+      return true;
+    }
+
+    // STRICT: If we're at or over the limit, REJECT new device
+    if (activeSessions.length >= settings.maxDevicesPerUser) {
+      console.log(`❌ Device limit reached: ${activeSessions.length}/${settings.maxDevicesPerUser} active devices`);
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Error checking device limit:', error);
+    // On error, allow registration to not block login
+    return true;
+  }
+};
+
+// Deactivate oldest device sessions when limit is reached (for existing devices)
 export const enforceDeviceLimit = async (userId: string, newDeviceId: string): Promise<void> => {
   try {
     const settings = await getDeviceLimitSettings();
@@ -207,7 +253,8 @@ export const enforceDeviceLimit = async (userId: string, newDeviceId: string): P
     if (existingSession) {
       // Update last active time for existing session
       await updateDoc(doc(db, 'deviceSessions', `${userId}_${newDeviceId}`), {
-        lastActiveAt: Timestamp.now()
+        lastActiveAt: Timestamp.now(),
+        isActive: true // Ensure it's active
       });
       return;
     }
@@ -272,7 +319,26 @@ export const isDeviceActive = async (userId: string, deviceId: string): Promise<
   }
 };
 
-// Deactivate all sessions for a user (on logout)
+// Deactivate only the current device session (on logout)
+export const deactivateCurrentDeviceSession = async (userId: string, deviceId: string): Promise<void> => {
+  try {
+    const sessionRef = doc(db, 'deviceSessions', `${userId}_${deviceId}`);
+    const sessionDoc = await getDoc(sessionRef);
+    
+    if (sessionDoc.exists()) {
+      await updateDoc(sessionRef, {
+        isActive: false,
+        lastActiveAt: Timestamp.now()
+      });
+      console.log(`✅ Deactivated current device session for user ${userId}`);
+    }
+  } catch (error) {
+    console.error('Error deactivating current device session:', error);
+    throw error;
+  }
+};
+
+// Deactivate all sessions for a user (on logout - for admin actions)
 export const deactivateAllUserSessions = async (userId: string): Promise<void> => {
   try {
     const activeSessions = await getActiveDeviceSessions(userId);
@@ -288,6 +354,7 @@ export const deactivateAllUserSessions = async (userId: string): Promise<void> =
     
     if (activeSessions.length > 0) {
       await batch.commit();
+      console.log(`✅ Deactivated all ${activeSessions.length} device session(s) for user ${userId}`);
     }
   } catch (error) {
     console.error('Error deactivating all user sessions:', error);
