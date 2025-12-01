@@ -61,8 +61,15 @@ export default function SideMenu({ isOpen, onClose }: SideMenuProps) {
               {/* Header */}
               <div className="flex items-center justify-between p-6 border-b border-dark-700/50">
                 <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 bg-primary-gradient rounded-lg flex items-center justify-center">
-                    <span className="text-white font-bold text-lg">R</span>
+                  <div className="w-10 h-10 relative flex items-center justify-center">
+                    <Image
+                      src="/Hotstream.png"
+                      alt="HotStream"
+                      width={40}
+                      height={40}
+                      className="w-10 h-10 object-contain drop-shadow-lg"
+                      priority
+                    />
                   </div>
                   <div>
                     <h2 className="text-lg font-bold text-gradient">HotStream</h2>
