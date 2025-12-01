@@ -5,7 +5,7 @@ import MainLayout from '@/components/MainLayout';
 import ProtectedRoute from '@/components/ProtectedRoute';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { Tv, Play, Star, Clock, Users, ArrowLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { Tv, Play, Star, Clock, Users, ArrowLeft, ChevronRight, ChevronDown, ChevronUp, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getSeriesById } from '@/lib/content';
 import { Series, Season, Episode } from '@/types';
@@ -24,6 +24,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
   const [error, setError] = useState<string | null>(null);
   const [expandedSeasons, setExpandedSeasons] = useState<Set<string>>(new Set());
   const [selectedEpisode, setSelectedEpisode] = useState<Episode | null>(null);
+  const [allEpisodes, setAllEpisodes] = useState<Episode[]>([]);
 
   // Unwrap params
   const resolvedParams = use(params);
@@ -64,6 +65,34 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     });
   };
 
+  // Get all episodes from the same season as current episode
+  const getEpisodesFromSameSeason = (episode: Episode): Episode[] => {
+    if (!series) return [];
+    const season = series.seasons?.find(s => s.id === episode.seasonId);
+    if (!season || !season.episodes) return [];
+    return [...season.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber);
+  };
+
+  // Get next episode
+  const getNextEpisode = (currentEpisode: Episode): Episode | null => {
+    const seasonEpisodes = getEpisodesFromSameSeason(currentEpisode);
+    const currentIndex = seasonEpisodes.findIndex(e => e.id === currentEpisode.id);
+    if (currentIndex < seasonEpisodes.length - 1) {
+      return seasonEpisodes[currentIndex + 1];
+    }
+    return null;
+  };
+
+  // Get previous episode
+  const getPreviousEpisode = (currentEpisode: Episode): Episode | null => {
+    const seasonEpisodes = getEpisodesFromSameSeason(currentEpisode);
+    const currentIndex = seasonEpisodes.findIndex(e => e.id === currentEpisode.id);
+    if (currentIndex > 0) {
+      return seasonEpisodes[currentIndex - 1];
+    }
+    return null;
+  };
+
   const handleEpisodePlay = async (episode: Episode) => {
     // CRITICAL: Refresh user data before checking access to ensure latest subscription status
     if (user) {
@@ -79,6 +108,24 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     }
 
     setSelectedEpisode(episode);
+    // Store all episodes from the same season for navigation
+    setAllEpisodes(getEpisodesFromSameSeason(episode));
+  };
+
+  const handleNextEpisode = async () => {
+    if (!selectedEpisode) return;
+    const nextEpisode = getNextEpisode(selectedEpisode);
+    if (nextEpisode) {
+      await handleEpisodePlay(nextEpisode);
+    }
+  };
+
+  const handlePreviousEpisode = async () => {
+    if (!selectedEpisode) return;
+    const prevEpisode = getPreviousEpisode(selectedEpisode);
+    if (prevEpisode) {
+      await handleEpisodePlay(prevEpisode);
+    }
   };
 
   const handleSeasonPlay = async (season: Season) => {
@@ -205,7 +252,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                       <h1 className="text-3xl sm:text-4xl font-bold text-white mb-2">
                         {series.title}
                       </h1>
-                      <p className="text-lg text-gray-200 mb-4 max-w-2xl">
+                      <p className="text-lg text-gray-200 mb-4 line-clamp-4 sm:line-clamp-none">
                         {series.description}
                       </p>
                       
@@ -318,19 +365,31 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                               className="overflow-hidden"
                             >
                               <div className="p-4 space-y-2">
-                                {season.episodes.map((episode, episodeIndex) => (
+                                {[...season.episodes].sort((a, b) => a.episodeNumber - b.episodeNumber).map((episode, episodeIndex) => (
                                   <div
                                     key={episode.id}
                                     className="flex items-center justify-between p-3 bg-dark-800/50 rounded-lg hover:bg-dark-700/50 transition-colors cursor-pointer"
                                     onClick={() => handleEpisodePlay(episode)}
                                   >
                                     <div className="flex items-center space-x-3">
-                                      <div className="w-8 h-8 bg-primary-500 rounded flex items-center justify-center text-white text-sm font-bold">
-                                        {episode.episodeNumber}
-                                      </div>
-                                      <div>
-                                        <h4 className="font-medium text-dark-100">
-                                          {episode.title}
+                                      {episode.thumbnailUrl ? (
+                                        <div className="w-16 h-10 rounded overflow-hidden flex-shrink-0">
+                                          <img
+                                            src={episode.thumbnailUrl}
+                                            alt={episode.title}
+                                            className="w-full h-full object-cover"
+                                          />
+                                        </div>
+                                      ) : (
+                                        <div className="w-16 h-10 bg-dark-700 rounded flex items-center justify-center flex-shrink-0">
+                                          <div className="w-8 h-8 bg-primary-500 rounded flex items-center justify-center text-white text-xs font-bold">
+                                            {episode.episodeNumber}
+                                          </div>
+                                        </div>
+                                      )}
+                                      <div className="flex-1 min-w-0">
+                                        <h4 className="font-medium text-dark-100 truncate">
+                                          Episode {episode.episodeNumber}: {episode.title}
                                         </h4>
                                         <div className="flex items-center space-x-4 text-sm text-dark-400">
                                           <div className="flex items-center space-x-1">
@@ -344,7 +403,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
                                         </div>
                                       </div>
                                     </div>
-                                    <Play size={20} className="text-dark-400" />
+                                    <Play size={20} className="text-dark-400 flex-shrink-0" />
                                   </div>
                                 ))}
                               </div>
@@ -406,35 +465,115 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
           </div>
         </div>
 
-        {/* Video Player Modal */}
+        {/* Video Player Modal with Episode Navigation */}
         <AnimatePresence>
           {selectedEpisode && (
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
-              onClick={() => setSelectedEpisode(null)}
+              className="fixed inset-0 bg-black/95 z-50 flex items-center justify-center"
+              onWheel={(e) => {
+                // Smooth scroll detection for next/previous episode (DramaBox style)
+                if (Math.abs(e.deltaY) > 50) {
+                  if (e.deltaY > 0) {
+                    // Scrolling down - next episode
+                    handleNextEpisode();
+                  } else {
+                    // Scrolling up - previous episode
+                    handlePreviousEpisode();
+                  }
+                }
+              }}
+              onTouchStart={(e) => {
+                const touch = e.touches[0];
+                (e.currentTarget as HTMLElement).setAttribute('data-touch-start-y', touch.clientY.toString());
+              }}
+              onTouchEnd={(e) => {
+                const startY = parseFloat((e.currentTarget as HTMLElement).getAttribute('data-touch-start-y') || '0');
+                const endY = e.changedTouches[0].clientY;
+                const diff = startY - endY;
+                
+                if (Math.abs(diff) > 50) {
+                  if (diff > 0) {
+                    // Swiped up - next episode
+                    handleNextEpisode();
+                  } else {
+                    // Swiped down - previous episode
+                    handlePreviousEpisode();
+                  }
+                }
+              }}
             >
               <motion.div
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.9, opacity: 0 }}
-                className="w-full max-w-4xl bg-dark-900 rounded-lg overflow-hidden"
-                onClick={(e) => e.stopPropagation()}
+                className="relative w-full h-full bg-black"
+                onClick={(e) => {
+                  // Close on background click, but not on video player
+                  if (e.target === e.currentTarget) {
+                    setSelectedEpisode(null);
+                  }
+                }}
               >
-                <div className="p-4 border-b border-dark-700 flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-dark-100">
-                    {selectedEpisode.title}
-                  </h3>
-                  <button
-                    onClick={() => setSelectedEpisode(null)}
-                    className="text-dark-400 hover:text-dark-100 transition-colors"
+                {/* Close Button */}
+                <button
+                  onClick={() => setSelectedEpisode(null)}
+                  className="absolute top-4 right-4 z-50 p-2 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors"
+                >
+                  <X size={24} />
+                </button>
+
+                {/* Previous Episode Button - Top */}
+                {getPreviousEpisode(selectedEpisode) && (
+                  <motion.button
+                    initial={{ opacity: 0, y: -20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={handlePreviousEpisode}
+                    className="absolute top-1/2 left-4 z-50 p-3 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors backdrop-blur-sm"
+                    title="Previous Episode (Scroll Up)"
                   >
-                    ✕
-                  </button>
+                    <ChevronUp size={24} />
+                  </motion.button>
+                )}
+
+                {/* Next Episode Button - Bottom */}
+                {getNextEpisode(selectedEpisode) && (
+                  <motion.button
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    whileHover={{ scale: 1.1 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={handleNextEpisode}
+                    className="absolute bottom-1/2 left-4 z-50 p-3 bg-black/50 text-white rounded-full hover:bg-black/70 transition-colors backdrop-blur-sm"
+                    title="Next Episode (Scroll Down)"
+                  >
+                    <ChevronDown size={24} />
+                  </motion.button>
+                )}
+
+                {/* Episode Info */}
+                <div className="absolute top-4 left-4 z-50 bg-black/50 backdrop-blur-sm rounded-lg p-3 text-white">
+                  <h3 className="text-lg font-semibold mb-1">
+                    Episode {selectedEpisode.episodeNumber}: {selectedEpisode.title}
+                  </h3>
+                  {getNextEpisode(selectedEpisode) && (
+                    <p className="text-xs text-gray-300">
+                      Scroll down for next episode
+                    </p>
+                  )}
+                  {getPreviousEpisode(selectedEpisode) && !getNextEpisode(selectedEpisode) && (
+                    <p className="text-xs text-gray-300">
+                      Scroll up for previous episode
+                    </p>
+                  )}
                 </div>
-                <div className="aspect-video">
+
+                {/* Video Player */}
+                <div className="w-full h-full">
                   <UniversalVideoPlayer
                     isOpen={true}
                     onClose={() => setSelectedEpisode(null)}

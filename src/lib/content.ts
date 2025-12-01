@@ -204,6 +204,9 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
             updatedAt: episodeDoc.data().updatedAt.toDate(),
           })) as Episode[];
 
+          // Sort episodes by episode number in ascending order (1, 2, 3...)
+          episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
+
           return {
             ...seasonData,
             id: seasonDoc.id,

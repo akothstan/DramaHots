@@ -409,7 +409,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
           <div className="flex items-center justify-between mb-6 sticky top-0 bg-dark-900 py-4">
             <div>
               <h3 className="text-xl font-bold text-dark-100">
-                {t('manageSeasons')} - {series.title}
+                {series.title}
               </h3>
               <p className="text-dark-400">
                 {t('addSeason')} na {t('addEpisode')} kwa mfululizo huu

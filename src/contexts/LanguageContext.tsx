@@ -321,7 +321,7 @@ const translations = {
   author: { en: 'Author', sw: 'Mwandishi' },
   
   // Seasons Management
-  manageSeasons: { en: 'Manage Seasons', sw: 'Simamia Majira' },
+  manageSeasons: { en: 'Manage Seasons', sw: 'Simamia Msimu' },
   addSeason: { en: 'Add Season', sw: 'Ongeza Msimu' },
   editSeason: { en: 'Edit Season', sw: 'Hariri Msimu' },
   deleteSeason: { en: 'Delete Season', sw: 'Futa Msimu' },
