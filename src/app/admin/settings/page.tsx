@@ -38,7 +38,7 @@ import {
   EyeOff,
   Clock,
   User,
-  Devices,
+  Monitor,
   LogOut
 } from 'lucide-react';
 import PackageManagement from '@/components/admin/PackageManagement';
@@ -1514,7 +1514,7 @@ export default function AdminSettingsPage() {
               <div className="mb-6 flex items-center justify-between">
                 <div>
                   <h2 className="text-responsive-xl font-semibold text-dark-50 flex items-center gap-2">
-                    <Devices size={24} className="text-primary-400" />
+                    <Monitor size={24} className="text-primary-400" />
                     Device Login Management
                   </h2>
                   <p className="text-sm text-dark-400 mt-1">
