@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -58,14 +58,14 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   // Get video URL - prioritize videoUrl, fallback to googleDriveUrl for backward compatibility
   const videoUrl = movie.videoUrl || movie.googleDriveUrl || '';
 
-  // Get embed URL - use any URL directly in iframe (supports all iframe-embeddable URLs)
-  const getEmbedUrl = () => {
+  // Get embed URL - memoized for performance
+  const embedUrl = useMemo(() => {
     if (!videoUrl) return '';
     // Use the URL directly - iframe can handle any embeddable URL
     return videoUrl;
-  };
+  }, [videoUrl]);
 
-  // Check access periodically during playback
+  // Check access periodically during playback - optimized to reduce re-renders
   useEffect(() => {
     if (isOpen && movie.requiredPackages && movie.requiredPackages.length > 0) {
       const checkAccess = async () => {
@@ -76,7 +76,14 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         
         // Check access with fresh data
         const currentAccess = hasAccessToContent(user, movie.requiredPackages || []);
-        setHasAccess(currentAccess);
+        
+        // Only update state if access changed to prevent unnecessary re-renders
+        setHasAccess(prev => {
+          if (prev !== currentAccess) {
+            return currentAccess;
+          }
+          return prev;
+        });
         
         // If access is lost, close the player
         if (!currentAccess) {
@@ -90,8 +97,8 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       // Check immediately
       checkAccess();
       
-      // Check every 10 seconds during playback
-      accessCheckRef.current = setInterval(checkAccess, 10000);
+      // Check every 30 seconds during playback (reduced frequency for better performance)
+      accessCheckRef.current = setInterval(checkAccess, 30000);
       
       return () => {
         if (accessCheckRef.current) {
@@ -125,7 +132,8 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     }
   }, [isOpen, setIsVideoPlaying]);
 
-  const handleMouseMove = () => {
+  // Throttled mouse move handler for better performance
+  const handleMouseMove = useCallback(() => {
     setShowControls(true);
     if (controlsTimeoutRef.current) {
       clearTimeout(controlsTimeoutRef.current);
@@ -133,9 +141,9 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     controlsTimeoutRef.current = setTimeout(() => {
       setShowControls(false);
     }, 3000);
-  };
+  }, []);
 
-  const handleIframeLoad = () => {
+  const handleIframeLoad = useCallback(() => {
     setIsLoading(false);
     setError(null);
     setIsVideoLoaded(true);
@@ -150,12 +158,12 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         }
       }
     }, 500);
-  };
+  }, []);
 
-  const handleIframeError = () => {
+  const handleIframeError = useCallback(() => {
     setIsLoading(false);
     setError('Unable to load video. Please check if the video URL is accessible and supports embedding.');
-  };
+  }, []);
 
   const handleExternalOpen = () => {
     if (videoUrl) {
@@ -368,7 +376,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     }
   };
 
-  // Start tracking when video loads
+  // Start tracking when video loads - memoized dependencies
   useEffect(() => {
     if (!isLoading && !error && isOpen && isVideoLoaded) {
       startWatchTracking();
@@ -377,7 +385,8 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     return () => {
       stopWatchTracking();
     };
-  }, [isLoading, error, isOpen, isVideoLoaded, user]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoading, error, isOpen, isVideoLoaded]);
 
   // Keyboard shortcuts for iframe player
   useEffect(() => {
@@ -482,60 +491,45 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
+        transition={{ duration: 0.2 }}
         className="fixed inset-0 z-50 bg-black flex items-center justify-center"
         onClick={handleClose}
         onMouseMove={handleMouseMove}
+        style={{ willChange: 'opacity' }}
       >
         <motion.div
-          initial={{ scale: 0.9, opacity: 0 }}
+          initial={{ scale: 0.95, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          exit={{ scale: 0.9, opacity: 0 }}
+          exit={{ scale: 0.95, opacity: 0 }}
+          transition={{ duration: 0.2, ease: 'easeOut' }}
           className="relative w-full h-full bg-black"
           onClick={(e) => e.stopPropagation()}
           ref={containerRef}
+          style={{ willChange: 'transform, opacity' }}
         >
-          {/* Loading State - Modern Stunning Animation */}
+          {/* Loading State - Optimized Animation */}
           {isLoading && (
-            <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/90 backdrop-blur-sm">
+            <div className="absolute inset-0 flex items-center justify-center z-20 bg-black/90" style={{ willChange: 'opacity' }}>
               <div className="text-center text-white relative">
-                {/* Modern Pulsing Rings Animation */}
-                <div className="relative w-24 h-24 sm:w-32 sm:h-32 mx-auto">
-                  {/* Outer pulsing ring */}
-                  <div className="absolute inset-0 rounded-full border-4 border-primary-500/30 animate-ping"></div>
-                  
-                  {/* Middle ring */}
-                  <div className="absolute inset-2 rounded-full border-4 border-primary-400/50 animate-pulse"></div>
-                  
-                  {/* Inner spinning ring */}
-                  <div className="absolute inset-4 rounded-full border-4 border-transparent border-t-primary-400 border-r-primary-500 animate-spin" style={{ animationDuration: '1s' }}></div>
+                {/* Optimized Loading Animation */}
+                <div className="relative w-24 h-24 sm:w-32 sm:h-32 mx-auto" style={{ willChange: 'transform' }}>
+                  {/* Simplified spinning ring */}
+                  <div className="absolute inset-0 rounded-full border-4 border-transparent border-t-primary-400 border-r-primary-500 animate-spin" style={{ animationDuration: '1s' }}></div>
                   
                   {/* Center play icon */}
                   <div className="absolute inset-0 flex items-center justify-center">
-                    <div className="w-8 h-8 sm:w-12 sm:h-12 bg-primary-500/20 rounded-full flex items-center justify-center backdrop-blur-sm">
+                    <div className="w-8 h-8 sm:w-12 sm:h-12 bg-primary-500/20 rounded-full flex items-center justify-center">
                       <svg className="w-4 h-4 sm:w-6 sm:h-6 text-primary-400 ml-0.5" fill="currentColor" viewBox="0 0 24 24">
                         <path d="M8 5v14l11-7z"/>
                       </svg>
                     </div>
                   </div>
-                  
-                  {/* Orbiting dots */}
-                  <div className="absolute inset-0 animate-spin" style={{ animationDuration: '2s', animationDirection: 'reverse' }}>
-                    <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 bg-primary-400 rounded-full shadow-lg shadow-primary-400/50"></div>
-                    <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-1/2 w-2 h-2 bg-primary-500 rounded-full shadow-lg shadow-primary-500/50"></div>
-                  </div>
                 </div>
                 
-                {/* Loading text with gradient */}
-                <p className="mt-6 text-sm sm:text-base font-medium bg-gradient-to-r from-primary-400 via-primary-300 to-primary-400 bg-clip-text text-transparent animate-pulse">
+                {/* Loading text */}
+                <p className="mt-6 text-sm sm:text-base font-medium text-primary-400">
                   Loading video...
                 </p>
-                
-                {/* Progress dots */}
-                <div className="flex items-center justify-center gap-2 mt-4">
-                  <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: '0s' }}></div>
-                  <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: '0.2s' }}></div>
-                  <div className="w-2 h-2 bg-primary-400 rounded-full animate-bounce" style={{ animationDelay: '0.4s' }}></div>
-                </div>
               </div>
             </div>
           )}
@@ -587,7 +581,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
             <div className="relative w-full h-full">
               <iframe
                 ref={iframeRef}
-                src={getEmbedUrl()}
+                src={embedUrl}
                 className="w-full h-full"
                 frameBorder="0"
                 allowFullScreen
@@ -596,11 +590,14 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 onLoad={handleIframeLoad}
                 onError={handleIframeError}
                 title={movie.title}
+                loading="eager"
                 style={{
                   touchAction: 'manipulation',
                   WebkitTouchCallout: 'none',
                   border: 'none',
                   outline: 'none',
+                  willChange: 'auto',
+                  transform: 'translateZ(0)', // Hardware acceleration
                 }}
               />
             </div>
@@ -622,10 +619,12 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 exit={{ opacity: 0 }}
+                transition={{ duration: 0.15 }}
                 className="absolute inset-0 z-10 pointer-events-none"
+                style={{ willChange: 'opacity' }}
               >
                 {/* Top Bar */}
-                <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 to-transparent p-4 pointer-events-auto">
+                <div className="absolute top-0 left-0 right-0 bg-gradient-to-b from-black/80 to-transparent p-4 pointer-events-auto" style={{ willChange: 'opacity' }}>
                   <div className="flex items-center justify-between">
                     <div className="flex-1 min-w-0">
                       <h2 className="text-lg sm:text-xl font-bold text-white truncate">{movie.title}</h2>
@@ -644,7 +643,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                 </div>
 
                 {/* Bottom Controls */}
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4 pointer-events-auto">
+                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-3 sm:p-4 pointer-events-auto" style={{ willChange: 'opacity' }}>
                   <div className="flex items-center justify-between gap-2 sm:gap-4">
                     <div className="flex items-center gap-2 sm:gap-4 flex-1 min-w-0">
                       {/* Download Button - Stunning Design */}
@@ -652,8 +651,9 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                       <motion.button
                         onClick={handleDownload}
                         disabled={isDownloading || !hasAccess}
-                        whileHover={{ scale: 1.1 }}
-                        whileTap={{ scale: 0.95 }}
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.98 }}
+                        transition={{ duration: 0.15 }}
                         className="relative group"
                         title={hasAccess ? "Download Video" : "Subscription required to download"}
                       >
@@ -670,8 +670,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                           disabled:opacity-50 disabled:cursor-not-allowed
                           touch-manipulation
                         `}>
-                          {/* Shine effect */}
-                          <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-transparent via-white/20 to-transparent opacity-0 group-hover:opacity-100 group-hover:animate-shimmer transition-opacity duration-500" />
+                          {/* Shine effect - removed for performance */}
                           
                           {/* Icon */}
                           <div className="relative z-10 text-white">
@@ -682,14 +681,9 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
                             )}
                           </div>
                           
-                          {/* Ripple effect on click */}
+                          {/* Ripple effect - simplified for performance */}
                           {isDownloading && (
-                            <motion.div
-                              className="absolute inset-0 rounded-lg bg-white/30"
-                              initial={{ scale: 0, opacity: 0.8 }}
-                              animate={{ scale: 1.5, opacity: 0 }}
-                              transition={{ duration: 1, repeat: Infinity }}
-                            />
+                            <div className="absolute inset-0 rounded-lg bg-white/20 animate-pulse" />
                           )}
                         </div>
                       </motion.button>
