@@ -283,11 +283,22 @@ export const subscribeToDeviceSessions = (
   userId: string,
   callback: (sessions: DeviceSession[]) => void
 ): (() => void) => {
-  const q = query(
-    collection(db, 'deviceSessions'),
-    where('userId', '==', userId),
-    orderBy('lastActiveAt', 'desc')
-  );
+  // Try with orderBy first, fallback to without if index doesn't exist
+  let q;
+  try {
+    q = query(
+      collection(db, 'deviceSessions'),
+      where('userId', '==', userId),
+      orderBy('lastActiveAt', 'desc')
+    );
+  } catch (error) {
+    // If orderBy fails (no index), use query without orderBy
+    console.warn('OrderBy index not available, using query without orderBy:', error);
+    q = query(
+      collection(db, 'deviceSessions'),
+      where('userId', '==', userId)
+    );
+  }
   
   return onSnapshot(q, (snapshot) => {
     const sessions: DeviceSession[] = [];
@@ -303,9 +314,52 @@ export const subscribeToDeviceSessions = (
         isActive: data.isActive !== false
       });
     });
+    
+    // Sort in memory if orderBy wasn't used
+    sessions.sort((a, b) => b.lastActiveAt.getTime() - a.lastActiveAt.getTime());
+    
+    console.log('📱 Device sessions updated:', {
+      userId,
+      totalSessions: sessions.length,
+      activeSessions: sessions.filter(s => s.isActive).length,
+      sessions: sessions.map(s => ({
+        deviceId: s.deviceId,
+        isActive: s.isActive,
+        lastActiveAt: s.lastActiveAt
+      }))
+    });
+    
     callback(sessions);
   }, (error) => {
     console.error('Error subscribing to device sessions:', error);
+    // If orderBy fails, try without it
+    if (error.code === 'failed-precondition') {
+      console.log('Retrying without orderBy...');
+      const qWithoutOrder = query(
+        collection(db, 'deviceSessions'),
+        where('userId', '==', userId)
+      );
+      return onSnapshot(qWithoutOrder, (snapshot) => {
+        const sessions: DeviceSession[] = [];
+        snapshot.forEach((doc) => {
+          const data = doc.data();
+          sessions.push({
+            deviceId: data.deviceId,
+            userId: data.userId,
+            userAgent: data.userAgent,
+            ipAddress: data.ipAddress,
+            lastActiveAt: data.lastActiveAt?.toDate() || new Date(),
+            createdAt: data.createdAt?.toDate() || new Date(),
+            isActive: data.isActive !== false
+          });
+        });
+        sessions.sort((a, b) => b.lastActiveAt.getTime() - a.lastActiveAt.getTime());
+        callback(sessions);
+      }, (retryError) => {
+        console.error('Error in retry subscription:', retryError);
+        callback([]);
+      });
+    }
     callback([]);
   });
 };

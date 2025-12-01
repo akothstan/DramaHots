@@ -126,13 +126,28 @@ export default function DeviceManagementPage() {
   useEffect(() => {
     if (!adminUser) return;
 
+    console.log('🔔 Subscribing to device sessions for admin:', adminUser.uid);
+    
     const unsubscribe = subscribeToDeviceSessions(adminUser.uid, (sessions) => {
+      console.log('📱 Received device sessions update:', {
+        total: sessions.length,
+        active: sessions.filter(s => s.isActive).length,
+        sessions: sessions.map(s => ({
+          deviceId: s.deviceId,
+          isActive: s.isActive,
+          userAgent: s.userAgent.substring(0, 50)
+        }))
+      });
+      
       setAllSessions(sessions);
       setActiveSessions(sessions.filter(s => s.isActive));
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      console.log('🔕 Unsubscribing from device sessions');
+      unsubscribe();
+    };
   }, [adminUser]);
 
   const handleSaveDeviceLimits = async () => {
