@@ -332,6 +332,60 @@ export default function AdminSettingsPage() {
     return () => unsubscribe();
   }, [adminUser]);
 
+  // Load device limit settings
+  useEffect(() => {
+    const loadDeviceSettings = async () => {
+      setDeviceLimitLoading(true);
+      try {
+        const settings = await getDeviceLimitSettings();
+        if (settings) {
+          setDeviceLimitSettings(settings);
+          setMaxDevices(settings.maxDevicesPerUser);
+          setDeviceLimitEnabled(settings.enabled);
+        } else {
+          // Default settings
+          setMaxDevices(1);
+          setDeviceLimitEnabled(false);
+        }
+      } catch (error) {
+        console.error('Error loading device limit settings:', error);
+      } finally {
+        setDeviceLimitLoading(false);
+      }
+    };
+
+    if (adminUser) {
+      loadDeviceSettings();
+    }
+  }, [adminUser]);
+
+  const handleSaveDeviceLimits = async () => {
+    if (!adminUser) return;
+    
+    setDeviceLimitSaving(true);
+    try {
+      await updateDeviceLimitSettings(
+        maxDevices,
+        deviceLimitEnabled,
+        adminUser.uid
+      );
+      setDeviceLimitSettings({
+        maxDevicesPerUser: maxDevices,
+        enabled: deviceLimitEnabled,
+        updatedAt: new Date(),
+        updatedBy: adminUser.uid
+      });
+      setStatusMessage('Device limit settings saved successfully! ✅');
+      setTimeout(() => setStatusMessage(null), 5000);
+    } catch (error) {
+      console.error('Error saving device limit settings:', error);
+      setStatusMessage('Failed to save device limit settings. Please try again.');
+      setTimeout(() => setStatusMessage(null), 5000);
+    } finally {
+      setDeviceLimitSaving(false);
+    }
+  };
+
   const deploymentSteps = useMemo(
     () => [
       {
