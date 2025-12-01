@@ -17,6 +17,12 @@ export async function GET() {
     "categories": ["entertainment", "video", "streaming"],
     "icons": [
       {
+        "src": "/Hotstream.png",
+        "sizes": "any",
+        "type": "image/png",
+        "purpose": "any"
+      },
+      {
         "src": "/icon-72x72.png",
         "sizes": "72x72",
         "type": "image/png",
