@@ -32,7 +32,15 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
 
   useEffect(() => {
     if (editData) {
-      setFormData(editData);
+      // Convert Date objects to strings for date inputs
+      const processedData = { ...editData };
+      if (type === 'movie' && processedData.releaseDate) {
+        const releaseDate = processedData.releaseDate instanceof Date 
+          ? processedData.releaseDate 
+          : new Date(processedData.releaseDate);
+        processedData.releaseDate = releaseDate.toISOString().split('T')[0];
+      }
+      setFormData(processedData);
     } else {
       // Initialize form with default values
       setFormData({
@@ -68,6 +76,53 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
     }
     setErrors({});
   }, [editData, type, isOpen]);
+
+  // Load packages from Firestore (only when form is open)
+  useEffect(() => {
+    if (!isOpen) {
+      setPackagesLoading(false);
+      return;
+    }
+
+    let unsubscribe: (() => void) | null = null;
+
+    const loadPackages = async () => {
+      try {
+        setPackagesLoading(true);
+        const allPackages = await getAllPackages();
+        // Filter to only subscription packages (days > 0) for content
+        const subscriptionPackages = allPackages.filter(pkg => pkg.isActive && pkg.days > 0);
+        setPackages(subscriptionPackages);
+        setPackagesLoading(false);
+      } catch (error) {
+        console.error('Error loading packages:', error);
+        setPackagesLoading(false);
+        // Set empty array on error to show "No packages available"
+        setPackages([]);
+      }
+    };
+
+    // Load initial packages
+    loadPackages();
+
+    // Subscribe to real-time package updates
+    try {
+      unsubscribe = subscribeToPackages((updatedPackages) => {
+        const subscriptionPackages = updatedPackages.filter(pkg => pkg.isActive && pkg.days > 0);
+        setPackages(subscriptionPackages);
+        setPackagesLoading(false);
+      });
+    } catch (error) {
+      console.error('Error setting up package subscription:', error);
+      setPackagesLoading(false);
+    }
+
+    return () => {
+      if (unsubscribe) {
+        unsubscribe();
+      }
+    };
+  }, [isOpen]);
 
   const validateForm = () => {
     const newErrors: Record<string, string> = {};
