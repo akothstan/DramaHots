@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Upload, Image as ImageIcon, Calendar, Clock, Star, Tag, Globe, Shield } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Movie, Series, Story, SubscriptionPackage } from '@/types';
+import { getAllPackages, subscribeToPackages, PackageConfig } from '@/lib/package-management';
 
 interface ContentFormProps {
   isOpen: boolean;
@@ -13,8 +14,6 @@ interface ContentFormProps {
   editData?: Movie | Series | Story | null;
   loading?: boolean;
 }
-
-const SUBSCRIPTION_PACKAGES: SubscriptionPackage[] = ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
 
 const GENRES = [
   'Action', 'Comedy', 'Drama', 'Horror', 'Romance', 'Thriller', 'Sci-Fi', 'Fantasy',
@@ -28,6 +27,8 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
   const [formData, setFormData] = useState<any>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [packages, setPackages] = useState<PackageConfig[]>([]);
+  const [packagesLoading, setPackagesLoading] = useState(true);
 
   useEffect(() => {
     if (editData) {
@@ -385,20 +386,27 @@ export default function ContentForm({ isOpen, onClose, onSubmit, type, editData,
                 <span>Required Subscription Packages *</span>
               </h4>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-                {SUBSCRIPTION_PACKAGES.map((pkg) => (
-                  <button
-                    key={pkg}
-                    type="button"
-                    onClick={() => handlePackageToggle(pkg)}
-                    className={`p-3 rounded-lg text-sm transition-colors ${
-                      formData.requiredPackages?.includes(pkg)
-                        ? 'bg-primary-500 text-white'
-                        : 'bg-dark-700 text-dark-300 hover:bg-dark-600'
-                    }`}
-                  >
-                    {pkg}
-                  </button>
-                ))}
+                {packagesLoading ? (
+                  <div className="text-dark-400 text-sm">Loading packages...</div>
+                ) : packages.length === 0 ? (
+                  <div className="text-dark-400 text-sm">No packages available</div>
+                ) : (
+                  packages.map((pkg) => (
+                    <button
+                      key={pkg.id}
+                      type="button"
+                      onClick={() => handlePackageToggle(pkg.id as SubscriptionPackage)}
+                      className={`p-3 rounded-lg text-sm transition-colors flex items-center gap-2 ${
+                        formData.requiredPackages?.includes(pkg.id)
+                          ? 'bg-primary-500 text-white'
+                          : 'bg-dark-700 text-dark-300 hover:bg-dark-600'
+                      }`}
+                    >
+                      <span>{pkg.icon}</span>
+                      <span>{pkg.name}</span>
+                    </button>
+                  ))
+                )}
               </div>
               {errors.requiredPackages && <p className="text-red-400 text-sm">{errors.requiredPackages}</p>}
             </div>

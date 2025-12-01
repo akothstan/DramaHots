@@ -118,14 +118,46 @@ export function AuthProvider({ children }: AuthProviderProps) {
           if (adminDoc.exists()) {
             const adminData = adminDoc.data();
             const adminUser: AdminUser = {
-              ...adminData,
-              createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : new Date(),
-              lastLoginAt: adminData.lastLoginAt?.toDate ? adminData.lastLoginAt.toDate() : new Date(),
-            } as AdminUser;
+              uid: adminData.uid || firebaseUser.uid,
+              email: adminData.email || firebaseUser.email || '',
+              displayName: adminData.displayName || '',
+              profilePhotoURL: adminData.profilePhotoURL || null,
+              role: adminData.role || 'admin',
+              permissions: adminData.permissions || [],
+              createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : (adminData.createdAt ? new Date(adminData.createdAt) : new Date()),
+              lastLoginAt: adminData.lastLoginAt?.toDate ? adminData.lastLoginAt.toDate() : (adminData.lastLoginAt ? new Date(adminData.lastLoginAt) : new Date()),
+              isActive: adminData.isActive !== false
+            };
             
             setAdminUser(adminUser);
             setUser(null);
-            console.log('Admin user loaded:', adminUser.uid);
+            console.log('Admin user loaded:', adminUser.uid, 'DisplayName:', adminUser.displayName, 'PhotoURL:', adminUser.profilePhotoURL);
+            
+            // Set up real-time listener for admin data updates
+            const adminRef = doc(db, 'admins', firebaseUser.uid);
+            const unsubscribeAdmin = onSnapshot(adminRef, (snapshot) => {
+              if (snapshot.exists()) {
+                const updatedAdminData = snapshot.data();
+                const updatedAdmin: AdminUser = {
+                  uid: updatedAdminData.uid || firebaseUser.uid,
+                  email: updatedAdminData.email || firebaseUser.email || '',
+                  displayName: updatedAdminData.displayName || '',
+                  profilePhotoURL: updatedAdminData.profilePhotoURL || null,
+                  role: updatedAdminData.role || 'admin',
+                  permissions: updatedAdminData.permissions || [],
+                  createdAt: updatedAdminData.createdAt?.toDate ? updatedAdminData.createdAt.toDate() : (updatedAdminData.createdAt ? new Date(updatedAdminData.createdAt) : new Date()),
+                  lastLoginAt: updatedAdminData.lastLoginAt?.toDate ? updatedAdminData.lastLoginAt.toDate() : (updatedAdminData.lastLoginAt ? new Date(updatedAdminData.lastLoginAt) : new Date()),
+                  isActive: updatedAdminData.isActive !== false
+                };
+                setAdminUser(updatedAdmin);
+                console.log('🔄 Admin data updated in real-time:', updatedAdmin.displayName, 'PhotoURL:', updatedAdmin.profilePhotoURL);
+              }
+            }, (error) => {
+              console.error('Error in admin data listener:', error);
+            });
+            
+            // Store unsubscribe function for cleanup
+            unsubscribeUser = unsubscribeAdmin;
           } else {
             // Regular user
             console.log('Looking up user document for UID:', firebaseUser.uid);
