@@ -504,30 +504,71 @@ export function AuthProvider({ children }: AuthProviderProps) {
       
       console.log('Firebase Auth successful, UID:', firebaseUser.uid);
 
-      // For now, let's create a simple admin user without checking Firestore first
-      // This will work for any authenticated Firebase user
-      const newAdminData: AdminUser = {
-        uid: firebaseUser.uid,
-        email: firebaseUser.email || email,
-        displayName: firebaseUser.displayName || email.split('@')[0],
-        role: 'admin',
-        permissions: ['manage_content', 'manage_users', 'view_analytics', 'manage_subscriptions'],
-        createdAt: new Date(),
-        lastLoginAt: new Date(),
-        isActive: true
-      };
-
-      // Always create/update admin document
-      const firestoreData = {
-        ...newAdminData,
-        createdAt: Timestamp.now(),
-        lastLoginAt: Timestamp.now()
-      };
-      await setDoc(doc(db, 'admins', firebaseUser.uid), firestoreData);
-      console.log('Admin document created/updated successfully');
+      // Check if admin document already exists in Firestore
+      const adminRef = doc(db, 'admins', firebaseUser.uid);
+      const adminDoc = await getDocFromServer(adminRef);
       
-      setAdminUser({ ...newAdminData, lastLoginAt: new Date() });
-      console.log('Admin login successful');
+      if (adminDoc.exists()) {
+        // Admin exists - only update lastLoginAt to preserve existing data
+        console.log('✅ Admin document exists, preserving existing data');
+        const existingData = adminDoc.data();
+        console.log('📥 Existing admin data:', {
+          displayName: existingData.displayName,
+          profilePhotoURL: existingData.profilePhotoURL
+        });
+        
+        // Only update lastLoginAt, preserve all other fields
+        await updateDoc(adminRef, {
+          lastLoginAt: Timestamp.now()
+        });
+        
+        // Load the admin data from Firestore (already has the updated lastLoginAt from the listener)
+        const adminData = adminDoc.data();
+        const adminUser: AdminUser = {
+          uid: adminData.uid || firebaseUser.uid,
+          email: adminData.email || firebaseUser.email || email,
+          displayName: adminData.displayName || firebaseUser.displayName || email.split('@')[0],
+          profilePhotoURL: adminData.profilePhotoURL === null 
+            ? null 
+            : (adminData.profilePhotoURL || null),
+          role: adminData.role || 'admin',
+          permissions: adminData.permissions || ['manage_content', 'manage_users', 'view_analytics', 'manage_subscriptions'],
+          createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : (adminData.createdAt ? new Date(adminData.createdAt) : new Date()),
+          lastLoginAt: new Date(),
+          isActive: adminData.isActive !== false
+        };
+        
+        setAdminUser(adminUser);
+        console.log('✅ Admin login successful - existing data preserved:', {
+          displayName: adminUser.displayName,
+          profilePhotoURL: adminUser.profilePhotoURL
+        });
+      } else {
+        // Admin doesn't exist - create new admin document
+        console.log('📝 Creating new admin document');
+        const newAdminData: AdminUser = {
+          uid: firebaseUser.uid,
+          email: firebaseUser.email || email,
+          displayName: firebaseUser.displayName || email.split('@')[0],
+          profilePhotoURL: null,
+          role: 'admin',
+          permissions: ['manage_content', 'manage_users', 'view_analytics', 'manage_subscriptions'],
+          createdAt: new Date(),
+          lastLoginAt: new Date(),
+          isActive: true
+        };
+
+        const firestoreData = {
+          ...newAdminData,
+          createdAt: Timestamp.now(),
+          lastLoginAt: Timestamp.now()
+        };
+        await setDoc(adminRef, firestoreData);
+        console.log('✅ Admin document created successfully');
+        
+        setAdminUser({ ...newAdminData, lastLoginAt: new Date() });
+        console.log('✅ Admin login successful - new admin created');
+      }
       
     } catch (error: any) {
       console.error('Admin sign in error:', error);
