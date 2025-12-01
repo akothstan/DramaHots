@@ -95,6 +95,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
     duration: 0,
     quality: ['HD']
   });
+  const [episodeFormErrors, setEpisodeFormErrors] = useState<Record<string, string>>({});
 
   // Load seasons when component mounts
   useEffect(() => {
@@ -235,10 +236,12 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
   const handleAddEpisode = (seasonId: string) => {
     setSelectedSeasonId(seasonId);
     setEditingEpisode(null);
+    setEpisodeFormErrors({});
     setEpisodeForm({
       episodeNumber: (episodes[seasonId]?.length || 0) + 1,
       title: '',
       description: '',
+      videoUrl: '',
       googleDriveUrl: '',
       thumbnailUrl: '',
       duration: 0,
@@ -250,6 +253,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
   const handleEditEpisode = (episode: Episode) => {
     setSelectedSeasonId(episode.seasonId);
     setEditingEpisode(episode);
+    setEpisodeFormErrors({});
     setEpisodeForm({
       episodeNumber: episode.episodeNumber,
       title: episode.title,
@@ -284,12 +288,50 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
     }
   };
 
+  const validateEpisodeForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!episodeForm.title?.trim()) {
+      errors.title = 'Episode title is required';
+    }
+
+    if (!episodeForm.description?.trim()) {
+      errors.description = 'Episode description is required';
+    }
+
+    if (!episodeForm.thumbnailUrl?.trim()) {
+      errors.thumbnailUrl = 'Thumbnail URL is required';
+    }
+
+    if (!episodeForm.videoUrl?.trim() && !episodeForm.googleDriveUrl?.trim()) {
+      errors.videoUrl = 'Video URL is required';
+    }
+
+    if (!episodeForm.duration || episodeForm.duration < 1) {
+      errors.duration = 'Duration must be greater than or equal to 1 (in seconds)';
+    }
+
+    if (!episodeForm.episodeNumber || episodeForm.episodeNumber < 1) {
+      errors.episodeNumber = 'Episode number must be greater than or equal to 1';
+    }
+
+    setEpisodeFormErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
   const handleEpisodeSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedSeasonId) return;
 
+    // Validate form before submission
+    if (!validateEpisodeForm()) {
+      setError('Please fix the errors in the form');
+      return;
+    }
+
     setActionLoading('episode-form');
     setError(null);
+    setEpisodeFormErrors({});
 
     try {
       const episodeData = {
@@ -319,6 +361,7 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
         setShowEpisodeForm(false);
         setEditingEpisode(null);
         setSelectedSeasonId(null);
+        setEpisodeFormErrors({});
         setEpisodeForm({
           episodeNumber: 1,
           title: '',
@@ -651,67 +694,155 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                 <form onSubmit={handleEpisodeSubmit} className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="form-label">{t('episodeNumber')}</label>
+                      <label className="form-label">{t('episodeNumber')} <span className="text-red-400">*</span></label>
                       <input
                         type="number"
                         value={episodeForm.episodeNumber}
-                        onChange={(e) => setEpisodeForm(prev => ({ ...prev, episodeNumber: parseInt(e.target.value) || 1 }))}
-                        className="form-input"
+                        onChange={(e) => {
+                          const value = parseInt(e.target.value) || 1;
+                          setEpisodeForm(prev => ({ ...prev, episodeNumber: value }));
+                          if (episodeFormErrors.episodeNumber) {
+                            setEpisodeFormErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors.episodeNumber;
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        className={`form-input ${episodeFormErrors.episodeNumber ? 'border-red-500' : ''}`}
                         min="1"
+                        required
                       />
+                      {episodeFormErrors.episodeNumber && (
+                        <p className="text-red-400 text-xs mt-1">{episodeFormErrors.episodeNumber}</p>
+                      )}
                     </div>
                     <div>
-                      <label className="form-label">{t('episodeDuration')}</label>
+                      <label className="form-label">{t('episodeDuration')} (seconds) <span className="text-red-400">*</span></label>
                       <input
                         type="number"
                         value={episodeForm.duration}
-                        onChange={(e) => setEpisodeForm(prev => ({ ...prev, duration: parseInt(e.target.value) || 0 }))}
-                        className="form-input"
+                        onChange={(e) => {
+                          const value = parseInt(e.target.value) || 0;
+                          setEpisodeForm(prev => ({ ...prev, duration: value }));
+                          if (episodeFormErrors.duration) {
+                            setEpisodeFormErrors(prev => {
+                              const newErrors = { ...prev };
+                              delete newErrors.duration;
+                              return newErrors;
+                            });
+                          }
+                        }}
+                        className={`form-input ${episodeFormErrors.duration ? 'border-red-500' : ''}`}
                         min="1"
+                        required
+                        placeholder="e.g., 3600 for 1 hour"
                       />
+                      {episodeFormErrors.duration && (
+                        <p className="text-red-400 text-xs mt-1">{episodeFormErrors.duration}</p>
+                      )}
+                      {!episodeFormErrors.duration && (
+                        <p className="text-xs text-dark-400 mt-1">
+                          Duration in seconds (e.g., 3600 = 1 hour, 1800 = 30 minutes)
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div>
-                    <label className="form-label">{t('episodeTitle')}</label>
+                    <label className="form-label">{t('episodeTitle')} <span className="text-red-400">*</span></label>
                     <input
                       type="text"
                       value={episodeForm.title}
-                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, title: e.target.value }))}
-                      className="form-input"
+                      onChange={(e) => {
+                        setEpisodeForm(prev => ({ ...prev, title: e.target.value }));
+                        if (episodeFormErrors.title) {
+                          setEpisodeFormErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors.title;
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      className={`form-input ${episodeFormErrors.title ? 'border-red-500' : ''}`}
                       placeholder={t('episodeTitle')}
+                      required
                     />
+                    {episodeFormErrors.title && (
+                      <p className="text-red-400 text-xs mt-1">{episodeFormErrors.title}</p>
+                    )}
                   </div>
                   <div>
-                    <label className="form-label">{t('episodeDescription')}</label>
+                    <label className="form-label">{t('episodeDescription')} <span className="text-red-400">*</span></label>
                     <textarea
                       value={episodeForm.description}
-                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, description: e.target.value }))}
-                      className="form-input min-h-[100px]"
+                      onChange={(e) => {
+                        setEpisodeForm(prev => ({ ...prev, description: e.target.value }));
+                        if (episodeFormErrors.description) {
+                          setEpisodeFormErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors.description;
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      className={`form-input min-h-[100px] ${episodeFormErrors.description ? 'border-red-500' : ''}`}
                       placeholder={t('episodeDescription')}
+                      required
                     />
+                    {episodeFormErrors.description && (
+                      <p className="text-red-400 text-xs mt-1">{episodeFormErrors.description}</p>
+                    )}
                   </div>
                   <div>
-                    <label className="form-label">Video URL</label>
+                    <label className="form-label">Video URL <span className="text-red-400">*</span></label>
                     <input
                       type="url"
                       value={episodeForm.videoUrl || episodeForm.googleDriveUrl || ''}
-                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }))}
-                      className="form-input"
+                      onChange={(e) => {
+                        setEpisodeForm(prev => ({ ...prev, videoUrl: e.target.value, googleDriveUrl: e.target.value }));
+                        if (episodeFormErrors.videoUrl) {
+                          setEpisodeFormErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors.videoUrl;
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      className={`form-input ${episodeFormErrors.videoUrl ? 'border-red-500' : ''}`}
                       placeholder="https://iframe.mediadelivery.net/play/155292/d0a47428-434e-4f6d-805a-f88caaeb7877"
+                      required
                     />
-                    <p className="text-xs text-dark-400 mt-1">
-                      Supports Bunny.net (MediaDelivery), Google Drive, YouTube, Vimeo, or direct video URLs
-                    </p>
+                    {episodeFormErrors.videoUrl && (
+                      <p className="text-red-400 text-xs mt-1">{episodeFormErrors.videoUrl}</p>
+                    )}
+                    {!episodeFormErrors.videoUrl && (
+                      <p className="text-xs text-dark-400 mt-1">
+                        Supports Bunny.net (MediaDelivery), Google Drive, YouTube, Vimeo, or direct video URLs
+                      </p>
+                    )}
                   </div>
                   <div>
-                    <label className="form-label">{t('thumbnailUrl')}</label>
+                    <label className="form-label">{t('thumbnailUrl')} <span className="text-red-400">*</span></label>
                     <input
                       type="url"
                       value={episodeForm.thumbnailUrl}
-                      onChange={(e) => setEpisodeForm(prev => ({ ...prev, thumbnailUrl: e.target.value }))}
-                      className="form-input"
+                      onChange={(e) => {
+                        setEpisodeForm(prev => ({ ...prev, thumbnailUrl: e.target.value }));
+                        if (episodeFormErrors.thumbnailUrl) {
+                          setEpisodeFormErrors(prev => {
+                            const newErrors = { ...prev };
+                            delete newErrors.thumbnailUrl;
+                            return newErrors;
+                          });
+                        }
+                      }}
+                      className={`form-input ${episodeFormErrors.thumbnailUrl ? 'border-red-500' : ''}`}
                       placeholder="https://example.com/thumbnail.jpg"
+                      required
                     />
+                    {episodeFormErrors.thumbnailUrl && (
+                      <p className="text-red-400 text-xs mt-1">{episodeFormErrors.thumbnailUrl}</p>
+                    )}
                   </div>
                   <div className="flex space-x-3">
                     <button
