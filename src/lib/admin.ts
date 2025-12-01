@@ -1392,7 +1392,15 @@ export const updateAdminProfile = async (
       if (profileData.profilePhotoURL !== null && typeof profileData.profilePhotoURL !== 'string') {
         throw new Error('Profile photo URL must be a valid URL string or null');
       }
-      updateData.profilePhotoURL = profileData.profilePhotoURL;
+      // Explicitly set to null if provided, or the string value
+      // Use FieldValue.delete() equivalent by setting to null (Firestore will store null)
+      updateData.profilePhotoURL = profileData.profilePhotoURL === null ? null : profileData.profilePhotoURL;
+      console.log('📸 Profile photo URL update:', {
+        provided: profileData.profilePhotoURL,
+        type: typeof profileData.profilePhotoURL,
+        isNull: profileData.profilePhotoURL === null,
+        willSave: updateData.profilePhotoURL
+      });
     }
 
     // Get old admin data before update
