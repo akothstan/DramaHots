@@ -709,6 +709,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
               throw new Error('DEVICE_LIMIT_REACHED');
             }
             
+            // Set up real-time listener for device status
+            const unsubscribeDevice = subscribeToDeviceStatus(firebaseUser.uid, deviceId, (isActive) => {
+              if (!isActive) {
+                console.log('🔄 Device was deactivated, logging out...');
+                firebaseSignOut(auth).catch(console.error);
+              }
+            });
+            
+            // Store unsubscribe function
+            (window as any).deviceUnsubscribe = unsubscribeDevice;
+            
+            // Update device last active time periodically
             const updateInterval = setInterval(() => {
               updateDeviceLastActive(firebaseUser.uid, deviceId).catch(console.error);
             }, 60000);
