@@ -38,13 +38,13 @@ export default function AdminHeader({ onMenuClick }: AdminHeaderProps) {
 
           {/* Logo */}
           <Link href="/admin" className="flex items-center space-x-3 group">
-            <div className="w-10 h-10 relative flex items-center justify-center bg-white rounded-lg p-1 shadow-md">
+            <div className="w-10 h-10 relative flex items-center justify-center">
               <Image
                 src="/Hotstream.png"
                 alt="HotStream Admin"
                 width={40}
                 height={40}
-                className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
+                className="w-10 h-10 object-contain drop-shadow-lg group-hover:scale-105 transition-transform duration-300 opacity-90"
                 priority
               />
             </div>
