@@ -58,7 +58,7 @@ async function generateIcons(sourcePath, outputDir = 'public') {
         await sharp(sourcePath)
           .resize(size, size, {
             fit: 'contain',
-            background: { r: 255, g: 255, b: 255, alpha: 1 } // White background for PWA icons
+            background: { r: 30, g: 64, b: 175, alpha: 1 } // Primary blue background
           })
           .png()
           .toFile(outputPath);
@@ -76,7 +76,7 @@ async function generateIcons(sourcePath, outputDir = 'public') {
         await sharp(sourcePath)
           .resize(512, 512, {
             fit: 'contain',
-            background: { r: 255, g: 255, b: 255, alpha: 1 } // White background
+            background: { r: 30, g: 64, b: 175, alpha: 1 }
           })
           .png()
           .toFile(logoPath);

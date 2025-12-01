@@ -86,13 +86,13 @@ export default function Header() {
 
             {/* Logo */}
             <Link href="/" className="flex items-center space-x-3 group">
-              <div className="w-12 h-12 relative flex items-center justify-center">
+              <div className="w-12 h-12 relative flex items-center justify-center bg-white rounded-lg p-1.5 shadow-md">
                 <Image
                   src="/Hotstream.png"
                   alt="HotStream"
                   width={48}
                   height={48}
-                  className="w-12 h-12 object-contain drop-shadow-lg group-hover:scale-105 transition-transform duration-300"
+                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-300"
                   priority
                   onError={(e) => {
                     // Fallback if logo fails to load

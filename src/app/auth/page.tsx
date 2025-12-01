@@ -131,21 +131,23 @@ export default function AuthPage() {
         <div className="text-center mb-10">
           <div className="w-32 h-32 mx-auto mb-6 flex items-center justify-center relative">
             <div className="absolute inset-0 bg-primary-gradient rounded-full blur-xl opacity-30 animate-pulse"></div>
-            <Image
-              src="/Hotstream.png"
-              alt="HotStream"
-              width={128}
-              height={128}
-              className="w-32 h-32 object-contain relative z-10 drop-shadow-2xl"
-              priority
-              onError={(e) => {
-                // Fallback if logo fails to load
-                e.currentTarget.style.display = 'none';
-                e.currentTarget.nextElementSibling?.classList.remove('hidden');
-              }}
-            />
-            <div className="w-32 h-32 bg-primary-gradient rounded-full flex items-center justify-center text-white font-bold text-4xl hidden absolute">
-              H
+            <div className="relative z-10 bg-white rounded-2xl p-4 shadow-2xl">
+              <Image
+                src="/Hotstream.png"
+                alt="HotStream"
+                width={128}
+                height={128}
+                className="w-24 h-24 object-contain"
+                priority
+                onError={(e) => {
+                  // Fallback if logo fails to load
+                  e.currentTarget.style.display = 'none';
+                  e.currentTarget.nextElementSibling?.classList.remove('hidden');
+                }}
+              />
+              <div className="w-24 h-24 bg-primary-gradient rounded-lg flex items-center justify-center text-white font-bold text-4xl hidden absolute inset-0">
+                H
+              </div>
             </div>
           </div>
           <h1 className="text-4xl font-bold text-gradient mb-2 tracking-tight">HotStream</h1>
