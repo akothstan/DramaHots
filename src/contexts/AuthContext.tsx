@@ -121,7 +121,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
               uid: adminData.uid || firebaseUser.uid,
               email: adminData.email || firebaseUser.email || '',
               displayName: adminData.displayName || '',
-              profilePhotoURL: adminData.profilePhotoURL || null,
+              // Handle both null and empty string - preserve null if it's null, otherwise use value or null
+              profilePhotoURL: adminData.profilePhotoURL === null 
+                ? null 
+                : (adminData.profilePhotoURL || null),
               role: adminData.role || 'admin',
               permissions: adminData.permissions || [],
               createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : (adminData.createdAt ? new Date(adminData.createdAt) : new Date()),
@@ -131,7 +134,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
             
             setAdminUser(adminUser);
             setUser(null);
-            console.log('Admin user loaded:', adminUser.uid, 'DisplayName:', adminUser.displayName, 'PhotoURL:', adminUser.profilePhotoURL);
+            console.log('Admin user loaded from Firestore:', {
+              uid: adminUser.uid,
+              displayName: adminUser.displayName,
+              profilePhotoURL: adminUser.profilePhotoURL,
+              rawData: {
+                displayName: adminData.displayName,
+                profilePhotoURL: adminData.profilePhotoURL
+              }
+            });
             
             // Set up real-time listener for admin data updates
             const adminRef = doc(db, 'admins', firebaseUser.uid);
@@ -142,7 +153,10 @@ export function AuthProvider({ children }: AuthProviderProps) {
                   uid: updatedAdminData.uid || firebaseUser.uid,
                   email: updatedAdminData.email || firebaseUser.email || '',
                   displayName: updatedAdminData.displayName || '',
-                  profilePhotoURL: updatedAdminData.profilePhotoURL || null,
+                  // Handle both null and empty string - preserve null if it's null, otherwise use value or null
+                  profilePhotoURL: updatedAdminData.profilePhotoURL === null 
+                    ? null 
+                    : (updatedAdminData.profilePhotoURL || null),
                   role: updatedAdminData.role || 'admin',
                   permissions: updatedAdminData.permissions || [],
                   createdAt: updatedAdminData.createdAt?.toDate ? updatedAdminData.createdAt.toDate() : (updatedAdminData.createdAt ? new Date(updatedAdminData.createdAt) : new Date()),
@@ -150,7 +164,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
                   isActive: updatedAdminData.isActive !== false
                 };
                 setAdminUser(updatedAdmin);
-                console.log('🔄 Admin data updated in real-time:', updatedAdmin.displayName, 'PhotoURL:', updatedAdmin.profilePhotoURL);
+                console.log('🔄 Admin data updated in real-time:', {
+                  displayName: updatedAdmin.displayName,
+                  profilePhotoURL: updatedAdmin.profilePhotoURL,
+                  rawData: updatedAdminData.profilePhotoURL
+                });
               }
             }, (error) => {
               console.error('Error in admin data listener:', error);

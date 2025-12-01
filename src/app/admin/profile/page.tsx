@@ -68,20 +68,17 @@ export default function AdminProfilePage() {
         displayName: editData.displayName.trim()
       };
 
-      // Handle profile photo URL update
+      // Handle profile photo URL update - always include it to ensure it's saved
       const currentPhotoURL = adminUser.profilePhotoURL || '';
       const newPhotoURL = photoURL;
       
-      // Only update if it changed
-      if (newPhotoURL !== currentPhotoURL) {
-        if (newPhotoURL) {
-          // User provided a new URL
-          updatePayload.profilePhotoURL = newPhotoURL;
-        } else if (currentPhotoURL) {
-          // User cleared the field and there was an existing photo - remove it
-          updatePayload.profilePhotoURL = null;
-        }
-        // If both are empty, don't include profilePhotoURL in update
+      // Always include profilePhotoURL in update to ensure changes are saved
+      if (newPhotoURL) {
+        // User provided a new URL
+        updatePayload.profilePhotoURL = newPhotoURL;
+      } else {
+        // User cleared the field - explicitly set to null to remove photo
+        updatePayload.profilePhotoURL = null;
       }
 
       console.log('Updating profile with payload:', updatePayload);

@@ -1403,6 +1403,16 @@ export const updateAdminProfile = async (
     console.log('Updating admin profile:', { adminId, updateData });
     await updateDoc(adminRef, updateData);
     console.log('✅ Admin profile document updated in Firestore');
+    
+    // Verify the update was saved correctly
+    const verifyDoc = await getDoc(adminRef);
+    if (verifyDoc.exists()) {
+      const verifiedData = verifyDoc.data();
+      console.log('✅ Verified saved data:', {
+        displayName: verifiedData.displayName,
+        profilePhotoURL: verifiedData.profilePhotoURL
+      });
+    }
 
     // Get updated admin data
     const adminDocAfter = await getDoc(adminRef);
