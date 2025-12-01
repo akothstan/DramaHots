@@ -13,6 +13,7 @@ import {
   Download
 } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useVideoPlayer } from '@/contexts/VideoPlayerContext';
 import { watchHistoryService } from '@/lib/userFeatures';
 import { downloadVideo, isDownloadableUrl as checkDownloadableUrl, getBestDownloadUrl } from '@/lib/videoDownloadUtils';
 import { hasAccessToContent } from '@/lib/subscriptions';
@@ -37,6 +38,7 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
   movie
 }) => {
   const { user, refreshUserData } = useAuth();
+  const { setIsVideoPlaying } = useVideoPlayer();
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showControls, setShowControls] = useState(true);
@@ -107,15 +109,21 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
       setIsLoading(true);
       setError(null);
       setIsVideoLoaded(false);
+      setIsVideoPlaying(true); // Hide navigation when video opens
       
       // Auto-hide controls after 3 seconds
       const timeout = setTimeout(() => {
         setShowControls(false);
       }, 3000);
       
-      return () => clearTimeout(timeout);
+      return () => {
+        clearTimeout(timeout);
+        setIsVideoPlaying(false); // Show navigation when video closes
+      };
+    } else {
+      setIsVideoPlaying(false); // Show navigation when video closes
     }
-  }, [isOpen]);
+  }, [isOpen, setIsVideoPlaying]);
 
   const handleMouseMove = () => {
     setShowControls(true);

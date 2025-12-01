@@ -5,6 +5,7 @@ import { LanguageProvider } from '@/contexts/LanguageContext';
 import { AuthProvider } from '@/contexts/AuthContext';
 import { PlatformControlProvider } from '@/contexts/PlatformControlContext';
 import { ThemeProvider } from '@/contexts/ThemeContext';
+import { VideoPlayerProvider } from '@/contexts/VideoPlayerContext';
 import PWAInstaller from '@/components/PWAInstaller';
 import { AuthLoading } from '@/components/AuthLoading';
 import MaintenanceGate from '@/components/MaintenanceGate';
@@ -85,13 +86,15 @@ export default function RootLayout({
           <LanguageProvider>
             <PlatformControlProvider>
               <AuthProvider>
-                <AuthLoading />
-                <MaintenanceGate>
-                  <div className="min-h-screen bg-main-gradient">
-                    {children}
-                  </div>
-                </MaintenanceGate>
-                <PWAInstaller />
+                <VideoPlayerProvider>
+                  <AuthLoading />
+                  <MaintenanceGate>
+                    <div className="min-h-screen bg-main-gradient">
+                      {children}
+                    </div>
+                  </MaintenanceGate>
+                  <PWAInstaller />
+                </VideoPlayerProvider>
               </AuthProvider>
             </PlatformControlProvider>
           </LanguageProvider>
