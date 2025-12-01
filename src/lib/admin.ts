@@ -3,6 +3,7 @@ import {
   doc, 
   getDocs, 
   getDoc,
+  getDocFromServer,
   addDoc, 
   updateDoc, 
   deleteDoc, 
@@ -1426,8 +1427,9 @@ export const updateAdminProfile = async (
     }
     
     // Verify the update was saved correctly - wait a bit for Firestore to propagate
+    // Use getDocFromServer to force a server read and bypass cache
     await new Promise(resolve => setTimeout(resolve, 500));
-    const verifyDoc = await getDoc(adminRef);
+    const verifyDoc = await getDocFromServer(adminRef);
     if (verifyDoc.exists()) {
       const verifiedData = verifyDoc.data();
       console.log('✅ Verified saved data from Firestore:', {

@@ -113,8 +113,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
         
         if (firebaseUser) {
           
-          // Check if user is admin
-          const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
+          // Check if user is admin - use getDocFromServer to bypass cache on initial load
+          const adminDoc = await getDocFromServer(doc(db, 'admins', firebaseUser.uid));
           if (adminDoc.exists()) {
             const adminData = adminDoc.data();
             const adminUser: AdminUser = {
@@ -645,7 +645,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
       
       console.log('🔄 Refreshing admin data from Firestore for:', firebaseUser.uid);
-      const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
+      // Use getDocFromServer to force a server read and bypass cache
+      const adminDoc = await getDocFromServer(doc(db, 'admins', firebaseUser.uid));
       
       if (adminDoc.exists()) {
         const adminData = adminDoc.data();
