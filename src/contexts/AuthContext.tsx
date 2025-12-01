@@ -24,6 +24,14 @@ import {
 import { auth, db } from '@/lib/firebase';
 import { usePlatformControls } from './PlatformControlContext';
 import { User, AdminUser, AuthContextType } from '@/types';
+import { 
+  generateDeviceId, 
+  registerDeviceSession, 
+  enforceDeviceLimit, 
+  isDeviceActive,
+  updateDeviceLastActive,
+  deactivateAllUserSessions
+} from '@/lib/device-management';
 
 // Create a Firebase user with custom UID
 const createFirebaseUser = async (uid: string, phoneNumber: string): Promise<void> => {
@@ -424,6 +432,33 @@ export function AuthProvider({ children }: AuthProviderProps) {
           lastLoginAt: Timestamp.fromDate(newUser.lastLoginAt)
         });
 
+        // Device management for new users
+        if (typeof window !== 'undefined') {
+          try {
+            const deviceId = generateDeviceId();
+            const userAgent = navigator.userAgent;
+            await registerDeviceSession(userId, deviceId, userAgent);
+            await enforceDeviceLimit(userId, deviceId);
+            
+            const deviceStillActive = await isDeviceActive(userId, deviceId);
+            if (!deviceStillActive) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            const updateInterval = setInterval(() => {
+              updateDeviceLastActive(userId, deviceId).catch(console.error);
+            }, 60000);
+            
+            (window as any).deviceUpdateInterval = updateInterval;
+          } catch (error: any) {
+            if (error.message === 'DEVICE_LIMIT_REACHED') {
+              throw new Error('You have reached the maximum number of devices. Please log out from another device first.');
+            }
+            console.error('Device management error:', error);
+          }
+        }
+
         // Store user info for persistence
         await createFirebaseUser(userId, phoneNumber);
 
@@ -480,6 +515,42 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await updateDoc(doc(db, 'users', user.uid), {
           lastLoginAt: Timestamp.now()
         });
+
+        // Device management - register device and enforce limits
+        if (typeof window !== 'undefined') {
+          try {
+            const deviceId = generateDeviceId();
+            const userAgent = navigator.userAgent;
+            
+            // Register this device session
+            await registerDeviceSession(user.uid, deviceId, userAgent);
+            
+            // Enforce device limits (will logout oldest device if limit reached)
+            await enforceDeviceLimit(user.uid, deviceId);
+            
+            // Check if current device is still active (might have been logged out)
+            const deviceStillActive = await isDeviceActive(user.uid, deviceId);
+            if (!deviceStillActive) {
+              // Device was logged out due to limit, sign out user
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            // Update device last active time periodically
+            const updateInterval = setInterval(() => {
+              updateDeviceLastActive(user.uid, deviceId).catch(console.error);
+            }, 60000); // Every minute
+            
+            // Store interval ID to clear on logout
+            (window as any).deviceUpdateInterval = updateInterval;
+          } catch (error: any) {
+            if (error.message === 'DEVICE_LIMIT_REACHED') {
+              throw new Error('You have reached the maximum number of devices. Please log out from another device first.');
+            }
+            console.error('Device management error:', error);
+            // Don't block login if device management fails
+          }
+        }
 
         // Store user info for persistence
         await createFirebaseUser(user.uid, user.phoneNumber);
@@ -538,6 +609,62 @@ export function AuthProvider({ children }: AuthProviderProps) {
           isActive: adminData.isActive !== false
         };
         
+        // Device management for admin
+        if (typeof window !== 'undefined') {
+          try {
+            const deviceId = generateDeviceId();
+            const userAgent = navigator.userAgent;
+            
+            await registerDeviceSession(firebaseUser.uid, deviceId, userAgent);
+            await enforceDeviceLimit(firebaseUser.uid, deviceId);
+            
+            const deviceStillActive = await isDeviceActive(firebaseUser.uid, deviceId);
+            if (!deviceStillActive) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            const updateInterval = setInterval(() => {
+              updateDeviceLastActive(firebaseUser.uid, deviceId).catch(console.error);
+            }, 60000);
+            
+            (window as any).deviceUpdateInterval = updateInterval;
+          } catch (error: any) {
+            if (error.message === 'DEVICE_LIMIT_REACHED') {
+              throw new Error('You have reached the maximum number of devices. Please log out from another device first.');
+            }
+            console.error('Device management error:', error);
+          }
+        }
+        
+        // Device management for admin
+        if (typeof window !== 'undefined') {
+          try {
+            const deviceId = generateDeviceId();
+            const userAgent = navigator.userAgent;
+            
+            await registerDeviceSession(firebaseUser.uid, deviceId, userAgent);
+            await enforceDeviceLimit(firebaseUser.uid, deviceId);
+            
+            const deviceStillActive = await isDeviceActive(firebaseUser.uid, deviceId);
+            if (!deviceStillActive) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            const updateInterval = setInterval(() => {
+              updateDeviceLastActive(firebaseUser.uid, deviceId).catch(console.error);
+            }, 60000);
+            
+            (window as any).deviceUpdateInterval = updateInterval;
+          } catch (error: any) {
+            if (error.message === 'DEVICE_LIMIT_REACHED') {
+              throw new Error('You have reached the maximum number of devices. Please log out from another device first.');
+            }
+            console.error('Device management error:', error);
+          }
+        }
+        
         setAdminUser(adminUser);
         console.log('✅ Admin login successful - existing data preserved:', {
           displayName: adminUser.displayName,
@@ -566,6 +693,34 @@ export function AuthProvider({ children }: AuthProviderProps) {
         await setDoc(adminRef, firestoreData);
         console.log('✅ Admin document created successfully');
         
+        // Device management for new admin
+        if (typeof window !== 'undefined') {
+          try {
+            const deviceId = generateDeviceId();
+            const userAgent = navigator.userAgent;
+            
+            await registerDeviceSession(firebaseUser.uid, deviceId, userAgent);
+            await enforceDeviceLimit(firebaseUser.uid, deviceId);
+            
+            const deviceStillActive = await isDeviceActive(firebaseUser.uid, deviceId);
+            if (!deviceStillActive) {
+              await firebaseSignOut(auth);
+              throw new Error('DEVICE_LIMIT_REACHED');
+            }
+            
+            const updateInterval = setInterval(() => {
+              updateDeviceLastActive(firebaseUser.uid, deviceId).catch(console.error);
+            }, 60000);
+            
+            (window as any).deviceUpdateInterval = updateInterval;
+          } catch (error: any) {
+            if (error.message === 'DEVICE_LIMIT_REACHED') {
+              throw new Error('You have reached the maximum number of devices. Please log out from another device first.');
+            }
+            console.error('Device management error:', error);
+          }
+        }
+        
         setAdminUser({ ...newAdminData, lastLoginAt: new Date() });
         console.log('✅ Admin login successful - new admin created');
       }
@@ -590,6 +745,23 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signOut = async () => {
     try {
+      // Clear device update interval if exists
+      if (typeof window !== 'undefined' && (window as any).deviceUpdateInterval) {
+        clearInterval((window as any).deviceUpdateInterval);
+        delete (window as any).deviceUpdateInterval;
+      }
+      
+      // Deactivate all device sessions for current user
+      const currentUser = user || adminUser;
+      if (currentUser) {
+        try {
+          await deactivateAllUserSessions(currentUser.uid);
+        } catch (error) {
+          console.error('Error deactivating device sessions:', error);
+          // Don't block logout
+        }
+      }
+      
       await firebaseSignOut(auth);
       // Clear localStorage
       localStorage.removeItem('firebase_uid');
