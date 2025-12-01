@@ -135,14 +135,14 @@ export const registerDeviceSession = async (
 // Get active device sessions for a user
 export const getActiveDeviceSessions = async (userId: string): Promise<DeviceSession[]> => {
   try {
+    // Query without orderBy and isActive filter to avoid index requirement
+    // We'll filter and sort in memory
     const q = query(
       collection(db, 'deviceSessions'),
-      where('userId', '==', userId),
-      where('isActive', '==', true),
-      orderBy('lastActiveAt', 'asc')
+      where('userId', '==', userId)
     );
     const snapshot = await getDocs(q);
-    return snapshot.docs.map(doc => {
+    const allSessions = snapshot.docs.map(doc => {
       const data = doc.data();
       return {
         deviceId: data.deviceId,
@@ -154,8 +154,25 @@ export const getActiveDeviceSessions = async (userId: string): Promise<DeviceSes
         isActive: data.isActive !== false
       };
     });
-  } catch (error) {
-    console.error('Error getting active device sessions:', error);
+    
+    // Filter active sessions and sort by lastActiveAt ascending (oldest first)
+    const activeSessions = allSessions
+      .filter(s => s.isActive)
+      .sort((a, b) => a.lastActiveAt.getTime() - b.lastActiveAt.getTime());
+    
+    console.log('📱 Retrieved active device sessions:', {
+      userId,
+      totalSessions: allSessions.length,
+      activeSessions: activeSessions.length,
+      sessions: activeSessions.map(s => ({
+        deviceId: s.deviceId.substring(0, 20) + '...',
+        lastActiveAt: s.lastActiveAt.toISOString()
+      }))
+    });
+    
+    return activeSessions;
+  } catch (error: any) {
+    console.error('❌ Error getting active device sessions:', error);
     return [];
   }
 };

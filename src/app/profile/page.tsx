@@ -4,9 +4,15 @@ import React, { useState, useEffect } from 'react';
 import MainLayout from '@/components/MainLayout';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
-import { User, Edit2, Camera, Phone, Globe, LogOut, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
+import { User, Edit2, Camera, Phone, Globe, LogOut, Loader2, CheckCircle2, AlertCircle, Monitor, Smartphone } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
+import { 
+  subscribeToDeviceSessions, 
+  deactivateDeviceSession,
+  generateDeviceId,
+  DeviceSession 
+} from '@/lib/device-management';
 
 export default function ProfilePage() {
   const { t, language, setLanguage } = useLanguage();
@@ -20,6 +26,9 @@ export default function ProfilePage() {
     username: '',
     profilePhotoURL: '',
   });
+  const [deviceSessions, setDeviceSessions] = useState<DeviceSession[]>([]);
+  const [deviceSessionsLoading, setDeviceSessionsLoading] = useState(true);
+  const [currentDeviceId, setCurrentDeviceId] = useState<string | null>(null);
 
   // Update edit data when user data changes
   useEffect(() => {
@@ -30,6 +39,27 @@ export default function ProfilePage() {
         profilePhotoURL: user.profilePhotoURL || '',
       });
     }
+  }, [user]);
+
+  // Get current device ID
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const deviceId = generateDeviceId();
+      setCurrentDeviceId(deviceId);
+    }
+  }, []);
+
+  // Subscribe to device sessions for regular users
+  useEffect(() => {
+    if (!user) return;
+
+    setDeviceSessionsLoading(true);
+    const unsubscribe = subscribeToDeviceSessions(user.uid, (sessions) => {
+      setDeviceSessions(sessions);
+      setDeviceSessionsLoading(false);
+    });
+
+    return () => unsubscribe();
   }, [user]);
 
   const handleSave = async () => {
@@ -122,6 +152,48 @@ export default function ProfilePage() {
     } catch (error) {
       console.error('Error signing out:', error);
     }
+  };
+
+  const handleLogoutDevice = async (deviceId: string) => {
+    if (!user) return;
+    
+    try {
+      await deactivateDeviceSession(user.uid, deviceId);
+      setStatusMessage('Device logged out successfully! ✅');
+      setTimeout(() => setStatusMessage(null), 3000);
+    } catch (error) {
+      console.error('Error logging out device:', error);
+      setStatusMessage('Failed to log out device. Please try again.');
+      setTimeout(() => setStatusMessage(null), 5000);
+    }
+  };
+
+  const getDeviceType = (userAgent: string): string => {
+    const ua = userAgent.toLowerCase();
+    if (ua.includes('mobile') || ua.includes('android') || ua.includes('iphone')) {
+      return 'Mobile Device';
+    }
+    if (ua.includes('tablet') || ua.includes('ipad')) {
+      return 'Tablet';
+    }
+    return 'Desktop/Laptop';
+  };
+
+  const getBrowserName = (userAgent: string): string => {
+    const ua = userAgent.toLowerCase();
+    if (ua.includes('chrome') && !ua.includes('edg')) {
+      return 'Chrome Browser';
+    }
+    if (ua.includes('firefox')) {
+      return 'Firefox Browser';
+    }
+    if (ua.includes('safari') && !ua.includes('chrome')) {
+      return 'Safari Browser';
+    }
+    if (ua.includes('edg')) {
+      return 'Edge Browser';
+    }
+    return 'Unknown Browser';
   };
 
 
@@ -462,6 +534,91 @@ export default function ProfilePage() {
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* Device Management Section - For Regular Users */}
+        {!isAdmin && user && (
+          <div className="glass-effect rounded-xl p-8">
+            <div className="flex items-center mb-6">
+              <div className="w-12 h-12 bg-primary-gradient rounded-full flex items-center justify-center mr-4">
+                <Monitor size={24} className="text-white" />
+              </div>
+              <div>
+                <h2 className="text-2xl font-bold text-dark-100">
+                  Active Devices
+                </h2>
+                <p className="text-dark-400">Manage devices logged into your account</p>
+              </div>
+            </div>
+
+            {deviceSessionsLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 size={32} className="animate-spin text-primary-500" />
+              </div>
+            ) : deviceSessions.length === 0 ? (
+              <div className="text-center py-12">
+                <p className="text-dark-400">No active devices found</p>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                {deviceSessions.map((session) => {
+                  const isCurrentDevice = session.deviceId === currentDeviceId;
+                  const deviceType = getDeviceType(session.userAgent);
+                  const browserName = getBrowserName(session.userAgent);
+                  
+                  return (
+                    <div
+                      key={session.deviceId}
+                      className={`p-6 rounded-xl border ${
+                        isCurrentDevice
+                          ? 'border-primary-500/50 bg-primary-500/10'
+                          : 'border-dark-700 bg-dark-900/50'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <div className="flex items-center space-x-3 mb-2">
+                            {deviceType.includes('Mobile') ? (
+                              <Smartphone size={20} className="text-primary-400" />
+                            ) : (
+                              <Monitor size={20} className="text-primary-400" />
+                            )}
+                            <h3 className="font-semibold text-dark-100">
+                              {deviceType}
+                            </h3>
+                            {isCurrentDevice && (
+                              <span className="px-2 py-1 text-xs font-semibold bg-primary-500/20 text-primary-400 border border-primary-500/30 rounded-full">
+                                Current Device
+                              </span>
+                            )}
+                            {!session.isActive && (
+                              <span className="px-2 py-1 text-xs font-semibold bg-red-500/20 text-red-400 border border-red-500/30 rounded-full">
+                                Inactive
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-sm text-dark-400 mb-1">
+                            {browserName}
+                          </p>
+                          <p className="text-xs text-dark-500">
+                            Last active: {session.lastActiveAt.toLocaleString()}
+                          </p>
+                        </div>
+                        {!isCurrentDevice && session.isActive && (
+                          <button
+                            onClick={() => handleLogoutDevice(session.deviceId)}
+                            className="px-4 py-2 text-sm font-semibold bg-red-500/20 text-red-400 border border-red-500/30 rounded-lg hover:bg-red-500/30 transition-colors"
+                          >
+                            Logout
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         )}
 
