@@ -639,46 +639,51 @@ export function AuthProvider({ children }: AuthProviderProps) {
   const refreshAdminData = async () => {
     try {
       const firebaseUser = auth.currentUser;
-      if (firebaseUser) {
-        console.log('🔄 Refreshing admin data for:', firebaseUser.uid);
-        const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
-        if (adminDoc.exists()) {
-          const adminData = adminDoc.data();
-          console.log('📥 Raw admin data from Firestore:', {
-            displayName: adminData.displayName,
-            profilePhotoURL: adminData.profilePhotoURL,
-            profilePhotoURLType: typeof adminData.profilePhotoURL,
-            profilePhotoURLIsNull: adminData.profilePhotoURL === null,
-            profilePhotoURLIsUndefined: adminData.profilePhotoURL === undefined
-          });
-          
-          const updatedAdmin: AdminUser = {
-            uid: adminData.uid || adminDoc.id,
-            email: adminData.email,
-            displayName: adminData.displayName,
-            // Preserve null explicitly, otherwise use value or null
-            profilePhotoURL: adminData.profilePhotoURL === null 
-              ? null 
-              : (adminData.profilePhotoURL || null),
-            role: adminData.role || 'admin',
-            permissions: adminData.permissions || [],
-            createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : new Date(adminData.createdAt),
-            lastLoginAt: adminData.lastLoginAt?.toDate ? adminData.lastLoginAt.toDate() : new Date(adminData.lastLoginAt),
-            isActive: adminData.isActive !== false
-          };
-          setAdminUser(updatedAdmin);
-          console.log('✅ Admin data refreshed and set:', {
-            displayName: updatedAdmin.displayName,
-            profilePhotoURL: updatedAdmin.profilePhotoURL
-          });
-        } else {
-          console.error('❌ Admin document does not exist in Firestore');
-        }
+      if (!firebaseUser) {
+        console.warn('⚠️ No Firebase user found when refreshing admin data');
+        return;
+      }
+      
+      console.log('🔄 Refreshing admin data from Firestore for:', firebaseUser.uid);
+      const adminDoc = await getDoc(doc(db, 'admins', firebaseUser.uid));
+      
+      if (adminDoc.exists()) {
+        const adminData = adminDoc.data();
+        console.log('📥 Raw admin data from Firestore:', {
+          displayName: adminData.displayName,
+          profilePhotoURL: adminData.profilePhotoURL,
+          profilePhotoURLType: typeof adminData.profilePhotoURL,
+          profilePhotoURLIsNull: adminData.profilePhotoURL === null,
+          profilePhotoURLEmpty: adminData.profilePhotoURL === '',
+          allFields: Object.keys(adminData)
+        });
+        
+        const updatedAdmin: AdminUser = {
+          uid: adminData.uid || adminDoc.id,
+          email: adminData.email,
+          displayName: adminData.displayName,
+          // Handle both null and empty string - preserve null if it's null, otherwise use value or null
+          profilePhotoURL: adminData.profilePhotoURL === null 
+            ? null 
+            : (adminData.profilePhotoURL || null),
+          role: adminData.role || 'admin',
+          permissions: adminData.permissions || [],
+          createdAt: adminData.createdAt?.toDate ? adminData.createdAt.toDate() : new Date(adminData.createdAt),
+          lastLoginAt: adminData.lastLoginAt?.toDate ? adminData.lastLoginAt.toDate() : new Date(adminData.lastLoginAt),
+          isActive: adminData.isActive !== false
+        };
+        
+        setAdminUser(updatedAdmin);
+        console.log('✅ Admin data refreshed and set in context:', {
+          displayName: updatedAdmin.displayName,
+          profilePhotoURL: updatedAdmin.profilePhotoURL
+        });
       } else {
-        console.error('❌ No Firebase user found when refreshing admin data');
+        console.error('❌ Admin document does not exist in Firestore!');
       }
     } catch (error) {
       console.error('❌ Error refreshing admin data:', error);
+      throw error;
     }
   };
 

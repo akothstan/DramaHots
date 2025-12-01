@@ -91,9 +91,9 @@ export default function AdminProfilePage() {
       });
       
       await updateAdminProfile(adminUser.uid, updatePayload);
-      console.log('✅ updateAdminProfile completed successfully');
+      console.log('✅ updateAdminProfile completed');
       
-      // Wait a moment for Firestore to sync
+      // Wait a moment for Firestore to propagate
       await new Promise(resolve => setTimeout(resolve, 1000));
       
       // Refresh admin data to get updated info
@@ -102,6 +102,13 @@ export default function AdminProfilePage() {
         await refreshAdminData();
         console.log('✅ Admin data refreshed');
       }
+      
+      // Double-check the data was updated
+      const { adminUser: updatedAdmin } = useAuth();
+      console.log('📊 Final admin data after update:', {
+        displayName: updatedAdmin?.displayName,
+        profilePhotoURL: updatedAdmin?.profilePhotoURL
+      });
       
       setIsEditing(false);
       setStatusMessage('Profile updated successfully! ✅');

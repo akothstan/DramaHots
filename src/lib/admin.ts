@@ -1400,45 +1400,60 @@ export const updateAdminProfile = async (
     const oldAdminData = adminDocBefore.exists() ? adminDocBefore.data() : null;
     const oldDisplayName = oldAdminData?.displayName;
 
-    console.log('📝 Updating admin profile:', { adminId, updateData });
+    console.log('📝 Updating admin profile:', { 
+      adminId, 
+      updateData,
+      updateDataKeys: Object.keys(updateData),
+      updateDataValues: updateData
+    });
     
-    // Perform the update
     try {
       await updateDoc(adminRef, updateData);
-      console.log('✅ Admin profile document updated in Firestore');
-    } catch (updateError) {
-      console.error('❌ Error during updateDoc:', updateError);
+      console.log('✅ updateDoc completed successfully');
+    } catch (updateError: any) {
+      console.error('❌ updateDoc failed:', updateError);
+      console.error('Error code:', updateError?.code);
+      console.error('Error message:', updateError?.message);
       throw updateError;
     }
     
-    // Verify the update was saved correctly - wait a bit for Firestore to sync
+    // Verify the update was saved correctly - wait a bit for Firestore to propagate
     await new Promise(resolve => setTimeout(resolve, 500));
-    
     const verifyDoc = await getDoc(adminRef);
     if (verifyDoc.exists()) {
       const verifiedData = verifyDoc.data();
-      console.log('✅ Verified saved data in Firestore:', {
+      console.log('✅ Verified saved data from Firestore:', {
         displayName: verifiedData.displayName,
         profilePhotoURL: verifiedData.profilePhotoURL,
-        updatedAt: verifiedData.updatedAt
+        profilePhotoURLType: typeof verifiedData.profilePhotoURL,
+        profilePhotoURLIsNull: verifiedData.profilePhotoURL === null,
+        profilePhotoURLEmpty: verifiedData.profilePhotoURL === '',
+        allFields: {
+          uid: verifiedData.uid,
+          email: verifiedData.email,
+          displayName: verifiedData.displayName,
+          profilePhotoURL: verifiedData.profilePhotoURL,
+          role: verifiedData.role
+        }
       });
       
-      // Double-check the values match what we tried to save
-      if (profileData.displayName !== undefined && verifiedData.displayName !== updateData.displayName) {
-        console.error('⚠️ WARNING: displayName mismatch!', {
+      // Check if the update actually took effect
+      if (updateData.displayName && verifiedData.displayName !== updateData.displayName) {
+        console.error('⚠️ WARNING: displayName was not saved correctly!', {
           expected: updateData.displayName,
           actual: verifiedData.displayName
         });
       }
-      if (profileData.profilePhotoURL !== undefined && verifiedData.profilePhotoURL !== updateData.profilePhotoURL) {
-        console.error('⚠️ WARNING: profilePhotoURL mismatch!', {
+      if (updateData.profilePhotoURL !== undefined && verifiedData.profilePhotoURL !== updateData.profilePhotoURL) {
+        console.error('⚠️ WARNING: profilePhotoURL was not saved correctly!', {
           expected: updateData.profilePhotoURL,
-          actual: verifiedData.profilePhotoURL
+          actual: verifiedData.profilePhotoURL,
+          expectedType: typeof updateData.profilePhotoURL,
+          actualType: typeof verifiedData.profilePhotoURL
         });
       }
     } else {
-      console.error('❌ ERROR: Admin document does not exist after update!');
-      throw new Error('Admin document not found after update');
+      console.error('❌ CRITICAL: Admin document does not exist after update!');
     }
 
     // Get updated admin data
