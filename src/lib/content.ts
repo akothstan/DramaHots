@@ -202,6 +202,9 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
             id: episodeDoc.id,
             createdAt: episodeDoc.data().createdAt.toDate(),
             updatedAt: episodeDoc.data().updatedAt.toDate(),
+            // Inherit subscription requirements and adult flag from parent series
+            requiredPackages: episodeDoc.data().requiredPackages || data.requiredPackages || [],
+            isAdult: episodeDoc.data().isAdult !== undefined ? episodeDoc.data().isAdult : (data.isAdult || false),
           })) as Episode[];
 
           // Sort episodes by episode number in ascending order (1, 2, 3...)
@@ -220,13 +223,23 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
       // Sort seasons by season number in memory
       seasons.sort((a, b) => a.seasonNumber - b.seasonNumber);
       
-      return {
+      const seriesData = {
         ...data,
         id: docSnap.id,
         seasons,
         createdAt: data.createdAt.toDate(),
         updatedAt: data.updatedAt.toDate(),
       } as Series;
+      
+      // Log series data for debugging
+      console.log('📺 Series loaded:', {
+        seriesId: seriesData.id,
+        title: seriesData.title,
+        requiredPackages: seriesData.requiredPackages,
+        normalizedRequiredPackages: seriesData.requiredPackages?.map(p => (p || '').toUpperCase().trim()) || []
+      });
+      
+      return seriesData;
     }
     return null;
   } catch (error) {

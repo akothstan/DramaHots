@@ -100,12 +100,35 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     }
     
     // Check if user has access to this content - always validates expiry in real-time
-    const accessCheck = checkContentAccess(user, episode.requiredPackages);
+    // Use episode requiredPackages, fallback to series requiredPackages
+    const requiredPackages = episode.requiredPackages && episode.requiredPackages.length > 0 
+      ? episode.requiredPackages 
+      : (series?.requiredPackages || []);
+    
+    console.log('🔍 Episode access check:', {
+      episodeId: episode.id,
+      episodeTitle: episode.title,
+      episodeRequiredPackages: episode.requiredPackages,
+      seriesRequiredPackages: series?.requiredPackages,
+      finalRequiredPackages: requiredPackages,
+      userSubscriptions: user?.subscription ? [user.subscription.packageType] : [],
+      userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || []
+    });
+    
+    const accessCheck = checkContentAccess(user, requiredPackages);
     if (!accessCheck.hasAccess) {
       // Show access denied message or redirect to subscription
+      console.log('❌ Access denied:', {
+        hasAccess: accessCheck.hasAccess,
+        messageKey: accessCheck.messageKey,
+        requiredPackages,
+        userPackage: user?.subscription?.packageType
+      });
       alert('You need a subscription to watch this content');
       return;
     }
+    
+    console.log('✅ Access granted for episode');
 
     setSelectedEpisode(episode);
     // Store all episodes from the same season for navigation
@@ -137,11 +160,30 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     const videoUrl = season.videoUrl || season.googleDriveUrl;
     if (videoUrl) {
       // Check if user has access to this content - always validates expiry in real-time
-      const accessCheck = checkContentAccess(user, series?.requiredPackages || []);
+      const requiredPackages = series?.requiredPackages || [];
+      
+      console.log('🔍 Season access check:', {
+        seasonId: season.id,
+        seasonTitle: season.title,
+        seriesRequiredPackages: series?.requiredPackages,
+        finalRequiredPackages: requiredPackages,
+        userSubscriptions: user?.subscription ? [user.subscription.packageType] : [],
+        userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || []
+      });
+      
+      const accessCheck = checkContentAccess(user, requiredPackages);
       if (!accessCheck.hasAccess) {
+        console.log('❌ Access denied for season:', {
+          hasAccess: accessCheck.hasAccess,
+          messageKey: accessCheck.messageKey,
+          requiredPackages,
+          userPackage: user?.subscription?.packageType
+        });
         alert('You need a subscription to watch this content');
         return;
       }
+      
+      console.log('✅ Access granted for season');
 
       // Create a temporary episode object for the season
       const seasonEpisode: Episode = {
