@@ -7,7 +7,9 @@ import {
   where, 
   getDocs,
   getDoc,
-  Timestamp 
+  Timestamp,
+  onSnapshot,
+  orderBy
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { 
@@ -180,6 +182,78 @@ export const preloadPackageCache = async (): Promise<void> => {
     console.log('✅ Package cache preloaded');
   } catch (error) {
     console.error('Error preloading package cache:', error);
+  }
+};
+
+// Set up real-time listener for package changes
+// This invalidates the cache immediately when packages are added/removed/updated
+let packageListenerUnsubscribe: (() => void) | null = null;
+
+export const setupPackageRealtimeListener = (): (() => void) => {
+  // If listener already exists, return existing unsubscribe function
+  if (packageListenerUnsubscribe) {
+    return packageListenerUnsubscribe;
+  }
+
+  console.log('🔔 Setting up real-time package listener...');
+  
+  const packagesRef = collection(db, 'subscriptionPackages');
+  const q = query(packagesRef, orderBy('order', 'asc'));
+  
+  packageListenerUnsubscribe = onSnapshot(q, async (snapshot) => {
+    console.log('📦 Package collection changed - updating cache immediately');
+    
+    // Immediately update cache with fresh data from snapshot
+    try {
+      const { getAllPackages } = await import('./package-management');
+      const packages = await getAllPackages();
+      const packagesMap = new Map<SubscriptionPackage, PackageConfig>();
+      
+      packages.forEach(pkg => {
+        if (pkg.isActive) {
+          packagesMap.set(pkg.id as SubscriptionPackage, pkg);
+        }
+      });
+      
+      // Update cache immediately (bypass cache duration check)
+      packagesCache = packagesMap;
+      packagesCacheTime = Date.now();
+      
+      // Update hierarchy cache
+      const allPackages = Array.from(packagesMap.values())
+        .filter(pkg => pkg.isActive)
+        .sort((a, b) => {
+          if (a.days > 0 && b.days > 0) {
+            return a.order - b.order;
+          }
+          if (a.days > 0) return -1;
+          if (b.days > 0) return 1;
+          return a.order - b.order;
+        })
+        .map(pkg => pkg.id as SubscriptionPackage);
+      
+      packageHierarchyCache = allPackages;
+      console.log('✅ Package cache updated in real-time:', allPackages);
+    } catch (error) {
+      console.error('Error updating package cache from real-time listener:', error);
+      // Fallback: just invalidate cache
+      invalidatePackageCache();
+    }
+  }, (error) => {
+    console.error('Error in package real-time listener:', error);
+  });
+
+  console.log('✅ Real-time package listener set up');
+  
+  return packageListenerUnsubscribe;
+};
+
+// Cleanup function to remove listener
+export const cleanupPackageRealtimeListener = (): void => {
+  if (packageListenerUnsubscribe) {
+    console.log('🧹 Cleaning up package real-time listener');
+    packageListenerUnsubscribe();
+    packageListenerUnsubscribe = null;
   }
 };
 
@@ -581,11 +655,29 @@ export const hasAccessToContent = (
         return hasAccess;
       }
       
-      // If one or both packages not in hierarchy, no access (exact match already checked above)
-      console.log(`❌ No match: ${userPackage} not in hierarchy or doesn't match ${normalizedRequired}`, {
+      // If one or both packages not in hierarchy
+      const userInHierarchy = userPackageIndex !== -1;
+      const requiredInHierarchy = requiredPackageIndex !== -1;
+      
+      // SPECIAL CASE: If required package is not in hierarchy (old/removed package),
+      // allow access if user has ANY active subscription (since old packages were replaced)
+      if (!requiredInHierarchy && userInHierarchy) {
+        // Required package doesn't exist anymore (old hardcoded package removed)
+        // User has a valid subscription package, so grant access
+        console.log(`✅ Legacy package access: Required package ${normalizedRequired} not in hierarchy (old/removed), but user has active subscription ${userPackage}`);
+        return true;
+      }
+      
+      // If user package not in hierarchy but required is, or both not in hierarchy, deny access
+      console.log(`❌ No match: ${userPackage} doesn't match ${normalizedRequired}`, {
         userPackage,
         requiredPackage: normalizedRequired,
-        hierarchy: normalizedHierarchy
+        userInHierarchy,
+        requiredInHierarchy,
+        userPackageIndex,
+        requiredPackageIndex,
+        hierarchy: normalizedHierarchy,
+        hierarchyLength: normalizedHierarchy.length
       });
       return false;
     });
@@ -605,6 +697,8 @@ export const hasAccessToContent = (
     normalizedRequiredPackages: requiredPackages.map(p => (p || '').toUpperCase().trim()),
     hasRequiredPackage,
     hierarchy: hierarchy,
+    hierarchyLength: hierarchy.length,
+    hierarchyDetails: hierarchy.map((pkg, index) => ({ package: pkg, index, position: index + 1 })),
     now: now.toISOString()
   });
 

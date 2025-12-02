@@ -336,6 +336,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     };
   }, []);
 
+  // Set up real-time package listener to invalidate cache when packages change
+  useEffect(() => {
+    const { setupPackageRealtimeListener, cleanupPackageRealtimeListener } = require('@/lib/subscriptions');
+    const unsubscribe = setupPackageRealtimeListener();
+    
+    return () => {
+      cleanupPackageRealtimeListener();
+    };
+  }, []);
+
   // Periodic subscription expiry check (every minute)
   useEffect(() => {
     if (!user) return;

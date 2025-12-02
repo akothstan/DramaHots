@@ -87,13 +87,13 @@ export default function RootLayout({
             <PlatformControlProvider>
               <AuthProvider>
                 <VideoPlayerProvider>
-                  <AuthLoading />
-                  <MaintenanceGate>
-                    <div className="min-h-screen bg-main-gradient">
-                      {children}
-                    </div>
-                  </MaintenanceGate>
-                  <PWAInstaller />
+                <AuthLoading />
+                <MaintenanceGate>
+                  <div className="min-h-screen bg-main-gradient">
+                    {children}
+                  </div>
+                </MaintenanceGate>
+                <PWAInstaller />
                 </VideoPlayerProvider>
               </AuthProvider>
             </PlatformControlProvider>

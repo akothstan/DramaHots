@@ -62,18 +62,18 @@ export default function PWAInstaller() {
       const shouldShowPrompt = !localStorage.getItem('pwa-install-dismissed');
       
       if (shouldShowPrompt) {
-        e.preventDefault();
-        setDeferredPrompt(e as BeforeInstallPromptEvent);
-        
-        // Show install prompt after a shorter delay
-        setTimeout(() => {
-          if (!localStorage.getItem('pwa-install-dismissed')) {
-            setShowInstallPrompt(true);
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      
+      // Show install prompt after a shorter delay
+      setTimeout(() => {
+        if (!localStorage.getItem('pwa-install-dismissed')) {
+          setShowInstallPrompt(true);
           } else {
             // If dismissed while waiting, clear deferred prompt to avoid warning
             setDeferredPrompt(null);
-          }
-        }, 3000); // Show after 3 seconds
+        }
+      }, 3000); // Show after 3 seconds
       }
     };
 

@@ -32,7 +32,7 @@ interface MovieDetailPageProps {
 
 export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => {
   const { t } = useLanguage();
-  const { user, refreshUserData } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const [movie, setMovie] = useState<Movie | null>(null);
   const [loading, setLoading] = useState(true);
@@ -78,34 +78,13 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
     }
   }, [movieId]);
 
-  // Refresh user data when component mounts to ensure latest subscription status
-  useEffect(() => {
-    if (user) {
-      console.log('Refreshing user data for movie access check');
-      refreshUserData();
-    }
-  }, [user, refreshUserData]);
-
-  // Force refresh user data every 10 seconds to catch subscription updates
-  useEffect(() => {
-    if (user) {
-      const interval = setInterval(() => {
-        console.log('Periodic user data refresh');
-        refreshUserData();
-      }, 10000);
-
-      return () => clearInterval(interval);
-    }
-  }, [user, refreshUserData]);
+  // Real-time access check - reacts immediately to user subscription changes
+  // AuthContext already has onSnapshot listener, so user updates in real-time
+  // No need for periodic polling - just react to user changes
 
   const handlePlay = async () => {
-    // CRITICAL: Refresh user data before checking access to ensure we have latest subscription status
-    // This catches admin removals or expirations immediately
-    if (user) {
-      await refreshUserData();
-    }
-    
-    // Re-check access with fresh data - always validates expiry in real-time
+    // Check access with current user data (which updates in real-time via AuthContext)
+    // No need to refresh - AuthContext onSnapshot listener already keeps user data up-to-date
     const currentAccess = hasAccessToContent(user, movie?.requiredPackages || []);
     
     if (currentAccess) {
@@ -117,12 +96,7 @@ export const MovieDetailPage: React.FC<MovieDetailPageProps> = ({ movieId }) => 
   };
 
   const handleDownload = async () => {
-    // Refresh user data before checking access
-    if (user) {
-      await refreshUserData();
-    }
-    
-    // Re-check access with fresh data
+    // Check access with current user data (which updates in real-time via AuthContext)
     const currentAccess = hasAccessToContent(user, movie?.requiredPackages || []);
     if (!movie || !currentAccess) return;
     

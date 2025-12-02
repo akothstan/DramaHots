@@ -17,7 +17,7 @@ import { UniversalVideoPlayer } from '@/components/UniversalVideoPlayer';
 
 export default function SeriesDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { t } = useLanguage();
-  const { user, refreshUserData } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const router = useRouter();
   const [series, setSeries] = useState<Series | null>(null);
   const [loading, setLoading] = useState(true);
@@ -52,6 +52,28 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
 
     loadSeries();
   }, [resolvedParams.id]);
+
+  // Real-time access check for currently playing episode
+  // If user subscription changes while watching, close the player
+  useEffect(() => {
+    if (selectedEpisode && user) {
+      const episodeRequiredPkgs = Array.isArray(selectedEpisode.requiredPackages) && selectedEpisode.requiredPackages.length > 0
+        ? selectedEpisode.requiredPackages.map(p => (p || '').toUpperCase().trim())
+        : [];
+      const seriesRequiredPkgs = Array.isArray(series?.requiredPackages) && series.requiredPackages.length > 0
+        ? series.requiredPackages.map(p => (p || '').toUpperCase().trim())
+        : [];
+      const requiredPackages = episodeRequiredPkgs.length > 0 ? episodeRequiredPkgs : seriesRequiredPkgs;
+      
+      const accessCheck = checkContentAccess(user, requiredPackages);
+      if (!accessCheck.hasAccess) {
+        console.log('❌ Access lost in real-time - closing episode player');
+        alert('Your subscription has expired or been removed. Please subscribe to continue watching.');
+        setSelectedEpisode(null);
+        setAllEpisodes([]);
+      }
+    }
+  }, [selectedEpisode, user, series]);
 
   const toggleSeasonExpansion = (seasonId: string) => {
     setExpandedSeasons(prev => {
@@ -94,12 +116,16 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const handleEpisodePlay = async (episode: Episode) => {
-    // CRITICAL: Refresh user data before checking access to ensure latest subscription status
-    if (user) {
-      await refreshUserData();
+    // Check if user is logged in
+    if (!user) {
+      console.log('❌ User not logged in - redirecting to auth');
+      alert('Please log in to watch this content');
+      router.push('/auth');
+      return;
     }
     
-    // Check if user has access to this content - always validates expiry in real-time
+    // Check access with current user data (which updates in real-time via AuthContext)
+    // No need to refresh - AuthContext onSnapshot listener already keeps user data up-to-date
     // Use episode requiredPackages, fallback to series requiredPackages
     // Normalize to ensure consistency
     const episodeRequiredPkgs = Array.isArray(episode.requiredPackages) && episode.requiredPackages.length > 0
@@ -111,7 +137,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     
     const requiredPackages = episodeRequiredPkgs.length > 0 ? episodeRequiredPkgs : seriesRequiredPkgs;
     
-    console.log('🔍 Episode access check:', {
+    console.log('🔍 Episode access check (real-time):', {
       episodeId: episode.id,
       episodeTitle: episode.title,
       episodeRequiredPackages: episode.requiredPackages,
@@ -119,6 +145,7 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
       seriesRequiredPackages: series?.requiredPackages,
       normalizedSeriesRequiredPackages: seriesRequiredPkgs,
       finalRequiredPackages: requiredPackages,
+      userId: user?.uid,
       userSubscriptions: user?.subscription ? [user.subscription.packageType] : [],
       userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || [],
       userCurrentPackage: user?.subscription?.packageType ? (user.subscription.packageType.toUpperCase().trim()) : null
@@ -131,9 +158,18 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
         hasAccess: accessCheck.hasAccess,
         messageKey: accessCheck.messageKey,
         requiredPackages,
-        userPackage: user?.subscription?.packageType
+        userPackage: user?.subscription?.packageType,
+        userId: user?.uid,
+        userHasSubscription: !!user?.subscription,
+        userSubscriptionActive: user?.subscription?.isActive
       });
-      alert('You need a subscription to watch this content');
+      
+      if (accessCheck.messageKey === 'loginRequired') {
+        alert('Please log in to watch this content');
+        router.push('/auth');
+      } else {
+        alert('You need a subscription to watch this content');
+      }
       return;
     }
     
@@ -161,25 +197,30 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
   };
 
   const handleSeasonPlay = async (season: Season) => {
-    // CRITICAL: Refresh user data before checking access to ensure latest subscription status
-    if (user) {
-      await refreshUserData();
+    // Check if user is logged in
+    if (!user) {
+      console.log('❌ User not logged in - redirecting to auth');
+      alert('Please log in to watch this content');
+      router.push('/auth');
+      return;
     }
     
+    // Check access with current user data (which updates in real-time via AuthContext)
+    // No need to refresh - AuthContext onSnapshot listener already keeps user data up-to-date
     const videoUrl = season.videoUrl || season.googleDriveUrl;
     if (videoUrl) {
-      // Check if user has access to this content - always validates expiry in real-time
       // Normalize requiredPackages to ensure consistency
       const requiredPackages = Array.isArray(series?.requiredPackages) && series.requiredPackages.length > 0
         ? series.requiredPackages.map(p => (p || '').toUpperCase().trim())
         : [];
       
-      console.log('🔍 Season access check:', {
+      console.log('🔍 Season access check (real-time):', {
         seasonId: season.id,
         seasonTitle: season.title,
         seriesRequiredPackages: series?.requiredPackages,
         normalizedRequiredPackages: requiredPackages,
         finalRequiredPackages: requiredPackages,
+        userId: user?.uid,
         userSubscriptions: user?.subscription ? [user.subscription.packageType] : [],
         userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || [],
         userCurrentPackage: user?.subscription?.packageType ? (user.subscription.packageType.toUpperCase().trim()) : null

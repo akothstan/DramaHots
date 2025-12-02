@@ -211,7 +211,7 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
             
             return {
               ...episodeData,
-              id: episodeDoc.id,
+            id: episodeDoc.id,
               createdAt: episodeData.createdAt.toDate(),
               updatedAt: episodeData.updatedAt.toDate(),
               // Inherit subscription requirements and adult flag from parent series

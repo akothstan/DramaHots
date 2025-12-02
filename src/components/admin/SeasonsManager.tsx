@@ -816,9 +816,9 @@ export default function SeasonsManager({ isOpen, onClose, series }: SeasonsManag
                       <p className="text-red-400 text-xs mt-1">{episodeFormErrors.videoUrl}</p>
                     )}
                     {!episodeFormErrors.videoUrl && (
-                      <p className="text-xs text-dark-400 mt-1">
-                        Supports Bunny.net (MediaDelivery), Google Drive, YouTube, Vimeo, or direct video URLs
-                      </p>
+                    <p className="text-xs text-dark-400 mt-1">
+                      Supports Bunny.net (MediaDelivery), Google Drive, YouTube, Vimeo, or direct video URLs
+                    </p>
                     )}
                   </div>
                   <div>

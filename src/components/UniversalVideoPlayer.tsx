@@ -65,51 +65,40 @@ export const UniversalVideoPlayer: React.FC<UniversalVideoPlayerProps> = ({
     return videoUrl;
   }, [videoUrl]);
 
-  // Check access periodically during playback - optimized to reduce re-renders
+  // Real-time access check - reacts immediately to user subscription changes
+  // AuthContext already has onSnapshot listener, so user updates in real-time
   useEffect(() => {
     if (isOpen && movie.requiredPackages && movie.requiredPackages.length > 0) {
-      const checkAccess = async () => {
-        // Refresh user data to get latest subscription status
-        if (user) {
-          await refreshUserData();
-        }
-        
-        // Check access with fresh data
-        const currentAccess = hasAccessToContent(user, movie.requiredPackages || []);
-        
-        // Only update state if access changed to prevent unnecessary re-renders
-        setHasAccess(prev => {
-          if (prev !== currentAccess) {
-            return currentAccess;
-          }
-          return prev;
-        });
-        
-        // If access is lost, close the player
-        if (!currentAccess) {
-          setError('Your subscription has expired or been removed. Please subscribe to continue watching.');
-          setTimeout(() => {
-            onClose();
-          }, 3000);
-        }
-      };
+      // Check access with current user data (which updates in real-time via AuthContext)
+      const currentAccess = hasAccessToContent(user, movie.requiredPackages || []);
       
-      // Check immediately
-      checkAccess();
-      
-      // Check every 30 seconds during playback (reduced frequency for better performance)
-      accessCheckRef.current = setInterval(checkAccess, 30000);
-      
-      return () => {
-        if (accessCheckRef.current) {
-          clearInterval(accessCheckRef.current);
+      // Only update state if access changed to prevent unnecessary re-renders
+      setHasAccess(prev => {
+        if (prev !== currentAccess) {
+          console.log('🔄 Access changed in real-time:', {
+            previous: prev,
+            current: currentAccess,
+            userPackage: user?.subscription?.packageType,
+            requiredPackages: movie.requiredPackages
+          });
+          return currentAccess;
         }
-      };
+        return prev;
+      });
+      
+      // If access is lost, close the player immediately
+      if (!currentAccess) {
+        console.log('❌ Access lost in real-time - closing player');
+        setError('Your subscription has expired or been removed. Please subscribe to continue watching.');
+        setTimeout(() => {
+          onClose();
+        }, 3000);
+      }
     } else {
       // No package requirement means free content
       setHasAccess(true);
     }
-  }, [isOpen, user, movie.requiredPackages, refreshUserData, onClose]);
+  }, [isOpen, user, movie.requiredPackages, onClose]);
 
   useEffect(() => {
     if (isOpen) {

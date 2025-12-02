@@ -43,8 +43,8 @@ export default function Header() {
       // Check if PWAInstaller is mounted (it will handle the prompt)
       const pwaInstallerExists = document.querySelector('[data-pwa-installer]');
       if (!pwaInstallerExists) {
-        e.preventDefault();
-        setDeferredPrompt(e as BeforeInstallPromptEvent);
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
       }
     };
 

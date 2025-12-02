@@ -59,28 +59,33 @@ export default function GameDetailPage() {
   useEffect(() => {
     if (!gameId) return;
 
-    // Load game and check access
+    // Load game
     const loadGame = async () => {
       const result = await getGameById(gameId);
       if (result.success && result.data) {
         setGame(result.data);
         incrementGameViews(gameId);
-        
-        // Check game-specific access
-        if (user) {
-          setCheckingAccess(true);
-          const access = await hasAccessToGame(user, gameId, result.data.requiredPackages);
-          setHasGameAccess(access);
-          setCheckingAccess(false);
-        } else {
-          setCheckingAccess(false);
-        }
       }
       setLoading(false);
     };
 
     loadGame();
-  }, [gameId, user]);
+  }, [gameId]);
+
+  // Real-time access check - reacts immediately to user subscription changes
+  // AuthContext already has onSnapshot listener, so user updates in real-time
+  useEffect(() => {
+    if (game && user) {
+      setCheckingAccess(true);
+      hasAccessToGame(user, gameId, game.requiredPackages).then(access => {
+        setHasGameAccess(access);
+        setCheckingAccess(false);
+      });
+    } else if (!user) {
+      setHasGameAccess(false);
+      setCheckingAccess(false);
+    }
+  }, [game, user, gameId]);
 
   // Timeout for iframe loading
   useEffect(() => {
@@ -147,7 +152,7 @@ export default function GameDetailPage() {
       return;
     }
 
-    // Re-check access before download
+    // Check access with current user data (which updates in real-time via AuthContext)
     if (game) {
       const access = await hasAccessToGame(user, game.id, game.requiredPackages);
       setHasGameAccess(access);

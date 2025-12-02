@@ -82,8 +82,8 @@ export default function AdminUsersPage() {
           const currentPackageExists = allPackages.some(p => p.id === selectedPackage);
           if (!selectedPackage || !currentPackageExists) {
             const firstActive = activeSubscriptionPackages.sort((a, b) => a.order - b.order)[0];
-            if (firstActive) {
-              setSelectedPackage(firstActive.id as SubscriptionPackage);
+          if (firstActive) {
+            setSelectedPackage(firstActive.id as SubscriptionPackage);
             }
           }
         }
@@ -633,12 +633,12 @@ export default function AdminUsersPage() {
                       <>
                         {!selectedPackage && <option value="">Select a package...</option>}
                         {packages
-                          .filter(pkg => pkg.isActive && pkg.days > 0)
-                          .sort((a, b) => a.order - b.order)
-                          .map((pkg) => (
-                            <option key={pkg.id} value={pkg.id}>
+                        .filter(pkg => pkg.isActive && pkg.days > 0)
+                        .sort((a, b) => a.order - b.order)
+                        .map((pkg) => (
+                          <option key={pkg.id} value={pkg.id}>
                               {pkg.icon} {pkg.name} - {pkg.days} days - TSH {pkg.price.toLocaleString()}
-                            </option>
+                          </option>
                           ))}
                       </>
                     )}

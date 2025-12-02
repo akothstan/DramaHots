@@ -34,7 +34,7 @@ interface StoryDetailPageProps {
 
 export default function StoryDetailPage({ params }: StoryDetailPageProps) {
   const { t } = useLanguage();
-  const { user, refreshUserData } = useAuth();
+  const { user } = useAuth();
   const router = useRouter();
   const [story, setStory] = useState<Story | null>(null);
   const [loading, setLoading] = useState(true);
@@ -86,25 +86,9 @@ export default function StoryDetailPage({ params }: StoryDetailPageProps) {
     }
   }, [resolvedParams.id]);
 
-  // Refresh user data when component mounts to ensure latest subscription status
-  useEffect(() => {
-    if (user) {
-      console.log('Refreshing user data for story access check');
-      refreshUserData();
-    }
-  }, [user, refreshUserData]);
-
-  // Force refresh user data every 10 seconds to catch subscription updates
-  useEffect(() => {
-    if (user) {
-      const interval = setInterval(() => {
-        console.log('Periodic user data refresh');
-        refreshUserData();
-      }, 10000);
-
-      return () => clearInterval(interval);
-    }
-  }, [user, refreshUserData]);
+  // Real-time access check - reacts immediately to user subscription changes
+  // AuthContext already has onSnapshot listener, so user updates in real-time
+  // No need for periodic polling - just react to user changes
 
   const handleRead = () => {
     if (!hasAccess) {
