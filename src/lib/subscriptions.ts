@@ -94,16 +94,18 @@ const getPackagesFromFirestore = async (): Promise<Map<SubscriptionPackage, Pack
     // Only return game packages as fallback if needed
     const fallbackMap = new Map<SubscriptionPackage, PackageConfig>();
     Object.entries(FALLBACK_PACKAGES).forEach(([id, config]) => {
-      fallbackMap.set(id as SubscriptionPackage, {
-        id: id as SubscriptionPackage,
-        name: config.name,
-        price: config.price,
-        days: config.days,
-        isActive: true,
-        createdAt: new Date(),
-        updatedAt: new Date(),
-        order: 0
-      });
+      if (config) {
+        fallbackMap.set(id as SubscriptionPackage, {
+          id: id as SubscriptionPackage,
+          name: config.name,
+          price: config.price,
+          days: config.days,
+          isActive: true,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+          order: 0
+        });
+      }
     });
     return fallbackMap;
   }
