@@ -239,14 +239,16 @@ export const addManualSubscription = async (
   adminId: string
 ): Promise<void> => {
   try {
-    console.log('💰 MANUAL PAYMENT: Starting addManualSubscription for user:', userId, 'package:', packageType);
+    // Normalize packageType to uppercase to match Firestore package IDs
+    const normalizedPackageType = (packageType || '').toUpperCase().trim() as SubscriptionPackage;
+    console.log('💰 MANUAL PAYMENT: Starting addManualSubscription for user:', userId, 'package:', normalizedPackageType, '(original:', packageType, ')');
     const user = await getUserById(userId);
     if (!user) throw new Error('User not found');
 
     // Create a manual payment record for tracking
     const paymentData = {
       userId,
-      packageType,
+      packageType: normalizedPackageType, // Store as uppercase
       amount: 0, // Manual subscription
       phoneNumber: user.phoneNumber,
       status: 'completed' as const,
@@ -258,8 +260,8 @@ export const addManualSubscription = async (
 
     const paymentRef = await addDoc(collection(db, 'payments'), paymentData);
     
-    // Process the subscription
-    await processSubscription(user, packageType, paymentRef.id, true, adminId);
+    // Process the subscription with normalized packageType
+    await processSubscription(user, normalizedPackageType, paymentRef.id, true, adminId);
   } catch (error) {
     console.error('Error adding manual subscription:', error);
     throw error;
@@ -275,24 +277,26 @@ export const addDirectSubscription = async (
   const adminDoc = await getDoc(doc(db, 'admins', adminId));
   const adminName = adminDoc.exists() ? adminDoc.data().displayName : undefined;
   try {
-    console.log('🚀 DIRECT SUBSCRIPTION: Starting addDirectSubscription for user:', userId, 'package:', packageType);
+    // Normalize packageType to uppercase to match Firestore package IDs
+    const normalizedPackageType = (packageType || '').toUpperCase().trim() as SubscriptionPackage;
+    console.log('🚀 DIRECT SUBSCRIPTION: Starting addDirectSubscription for user:', userId, 'package:', normalizedPackageType, '(original:', packageType, ')');
     const user = await getUserById(userId);
     if (!user) throw new Error('User not found');
 
     // Import subscription functions
     const { getPackageConfig, calculateSubscriptionEndDate, isUpgrade, calculateDoubledDuration } = await import('./subscriptions');
     
-    const packageConfig = await getPackageConfig(packageType);
+    const packageConfig = await getPackageConfig(normalizedPackageType);
     const now = new Date();
     
     // Determine subscription type and calculate end date
     const isRenewal = user.subscription && 
-      user.subscription.packageType === packageType && 
+      (user.subscription.packageType || '').toUpperCase().trim() === normalizedPackageType && 
       user.subscription.isActive;
     
     const isUpgradeTransaction = user.subscription && 
       user.subscription.isActive && 
-      await isUpgrade(user.subscription.packageType, packageType);
+      await isUpgrade((user.subscription.packageType || '').toUpperCase().trim() as SubscriptionPackage, normalizedPackageType);
 
     let endDate: Date;
     let isRenewalFlag = false;
@@ -318,10 +322,10 @@ export const addDirectSubscription = async (
       endDate = await calculateSubscriptionEndDate(user, packageType);
     }
     
-    // Create new subscription directly
+    // Create new subscription directly - use normalized packageType
     const newSubscription = {
       id: `sub_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      packageType,
+      packageType: normalizedPackageType, // Store as uppercase to match Firestore package IDs
       startDate: Timestamp.fromDate(now),
       endDate: Timestamp.fromDate(endDate),
       isActive: true,
@@ -329,7 +333,7 @@ export const addDirectSubscription = async (
       amount: packageConfig.price, // Use actual package price
       isRenewal: isRenewalFlag,
       isUpgrade: isUpgradeFlag,
-      previousPackage: user.subscription?.packageType || null,
+      previousPackage: user.subscription?.packageType ? (user.subscription.packageType.toUpperCase().trim() as SubscriptionPackage) : null,
       createdAt: Timestamp.fromDate(now),
       addedBy: adminId
     };
@@ -354,16 +358,16 @@ export const addDirectSubscription = async (
       }))
     });
 
-    console.log('✅ DIRECT SUBSCRIPTION: Successfully added for user', userId, 'by admin', adminId, 'Package:', packageType, 'Amount:', packageConfig.price);
+    console.log('✅ DIRECT SUBSCRIPTION: Successfully added for user', userId, 'by admin', adminId, 'Package:', normalizedPackageType, 'Amount:', packageConfig.price);
     
     // Log activity
     await logActivity(
       'Direct subscription added',
-      `${packageType} subscription added for user ${user.displayName || user.phoneNumber || userId}`,
+      `${normalizedPackageType} subscription added for user ${user.displayName || user.phoneNumber || userId}`,
       'subscription',
       adminId,
       adminName,
-      { userId, userPhone: user.phoneNumber, packageType, amount: packageConfig.price }
+      { userId, userPhone: user.phoneNumber, packageType: normalizedPackageType, amount: packageConfig.price }
     );
     
     // Force refresh user data in real-time

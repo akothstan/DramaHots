@@ -113,34 +113,37 @@ const getPackagesFromFirestore = async (): Promise<Map<SubscriptionPackage, Pack
 
 // Get package config (with fallback)
 export const getPackageConfig = async (packageType: SubscriptionPackage): Promise<{ days: number; price: number; name: string }> => {
+  // Normalize packageType to uppercase to match Firestore package IDs
+  const normalizedPackageType = (packageType || '').toUpperCase().trim() as SubscriptionPackage;
+  
   try {
     const packages = await getPackagesFromFirestore();
-    const pkg = packages.get(packageType);
+    const pkg = packages.get(normalizedPackageType);
     
     if (pkg) {
-      console.log(`📦 Package config for ${packageType}:`, { days: pkg.days, price: pkg.price, name: pkg.name });
+      console.log(`📦 Package config for ${normalizedPackageType} (original: ${packageType}):`, { days: pkg.days, price: pkg.price, name: pkg.name });
       return {
         days: pkg.days,
         price: pkg.price,
         name: pkg.name
       };
     } else {
-      console.warn(`⚠️ Package ${packageType} not found in Firestore, using fallback`);
+      console.warn(`⚠️ Package ${normalizedPackageType} (original: ${packageType}) not found in Firestore, using fallback`);
     }
   } catch (error) {
     console.error('Error getting package config:', error);
   }
   
-  // Fallback to hardcoded packages (only for game packages)
-  const fallback = FALLBACK_PACKAGES[packageType];
+  // Fallback to hardcoded packages (only for game packages) - also normalize
+  const fallback = FALLBACK_PACKAGES[normalizedPackageType];
   if (fallback) {
-    console.log(`📦 Using fallback config for ${packageType}:`, fallback);
+    console.log(`📦 Using fallback config for ${normalizedPackageType}:`, fallback);
     return fallback;
   }
   
   // If no fallback available, throw error - package must be configured in Firestore
-  console.error(`❌ Package ${packageType} not found in Firestore and no fallback available`);
-  throw new Error(`Package ${packageType} is not configured. Please add it in the admin panel.`);
+  console.error(`❌ Package ${normalizedPackageType} (original: ${packageType}) not found in Firestore and no fallback available`);
+  throw new Error(`Package ${normalizedPackageType} is not configured. Please add it in the admin panel.`);
 };
 
 // Legacy SUBSCRIPTION_PACKAGES export for backward compatibility
@@ -248,17 +251,23 @@ export const processSubscription = async (
   isManuallyCompleted: boolean = false,
   completedBy?: string
 ): Promise<UserSubscription> => {
-  const packageConfig = await getPackageConfig(packageType);
+  // Normalize packageType to uppercase to match Firestore package IDs
+  const normalizedPackageType = (packageType || '').toUpperCase().trim() as SubscriptionPackage;
+  console.log('📦 Processing subscription - Original:', packageType, 'Normalized:', normalizedPackageType);
+  
+  const packageConfig = await getPackageConfig(normalizedPackageType);
   const now = new Date();
   
-  // Determine if this is a renewal or upgrade
+  // Determine if this is a renewal or upgrade - normalize existing subscription packageType for comparison
+  const existingPackageType = user.subscription?.packageType ? (user.subscription.packageType.toUpperCase().trim() as SubscriptionPackage) : null;
   const isRenewal = user.subscription && 
-    user.subscription.packageType === packageType && 
+    existingPackageType === normalizedPackageType && 
     user.subscription.isActive;
   
   const isUpgradeTransaction = user.subscription && 
     user.subscription.isActive && 
-    await isUpgrade(user.subscription.packageType, packageType);
+    existingPackageType &&
+    await isUpgrade(existingPackageType, normalizedPackageType);
 
   let endDate: Date;
   let amount = packageConfig.price;
@@ -281,10 +290,10 @@ export const processSubscription = async (
     endDate = await calculateSubscriptionEndDate(user, packageType);
   }
 
-  // Create new subscription record
+  // Create new subscription record - use normalized packageType
   const newSubscription: UserSubscription = {
     id: `sub_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-    packageType,
+    packageType: normalizedPackageType, // Store as uppercase to match Firestore package IDs
     startDate: now,
     endDate,
     isActive: true,
@@ -292,7 +301,7 @@ export const processSubscription = async (
     amount,
     isRenewal: !!isRenewal,
     isUpgrade: !!isUpgradeTransaction,
-    previousPackage: user.subscription?.packageType || null,
+    previousPackage: existingPackageType,
     createdAt: now
   };
 
@@ -584,13 +593,18 @@ export const hasAccessToContent = (
 
   console.log('✅ Subscription check result:', { 
     userId: user.uid,
+    userPhone: user.phoneNumber,
     validSubscriptions: validSubscriptions.map(sub => ({
+      id: sub.id,
       packageType: sub.packageType,
+      normalizedPackageType: (sub.packageType || '').toUpperCase().trim(),
       endDate: (sub.endDate instanceof Date ? sub.endDate : new Date(sub.endDate)).toISOString(),
       isActive: sub.isActive
     })),
-    requiredPackages, 
+    requiredPackages,
+    normalizedRequiredPackages: requiredPackages.map(p => (p || '').toUpperCase().trim()),
     hasRequiredPackage,
+    hierarchy: hierarchy,
     now: now.toISOString()
   });
 
@@ -658,11 +672,13 @@ export const initiatePayment = async (
   packageType: string,
   phoneNumber: string
 ): Promise<PaymentRequest> => {
-  const packageConfig = await getPackageConfig(packageType as SubscriptionPackage);
+  // Normalize packageType to uppercase to match Firestore package IDs
+  const normalizedPackageType = (packageType || '').toUpperCase().trim() as SubscriptionPackage;
+  const packageConfig = await getPackageConfig(normalizedPackageType);
   
   const paymentRequest: Omit<PaymentRequest, 'id'> = {
     userId: user.uid,
-    packageType: packageType as SubscriptionPackage,
+    packageType: normalizedPackageType, // Store as uppercase
     amount: packageConfig.price,
     phoneNumber,
     status: 'pending',
@@ -1004,8 +1020,10 @@ export const completePayment = async (
         
         console.log('Game access created successfully:', accessResult.id);
       } else if (payment.packageType) {
+        // Normalize packageType from payment (safety measure - should already be normalized, but handle legacy data)
+        const normalizedPackageType = (payment.packageType || '').toUpperCase().trim() as SubscriptionPackage;
         // Process the subscription
-        const newSubscription = await processSubscription(user, payment.packageType, paymentId, isManuallyCompleted, completedBy);
+        const newSubscription = await processSubscription(user, normalizedPackageType, paymentId, isManuallyCompleted, completedBy);
         console.log('Subscription processed successfully:', newSubscription);
       } else {
         console.error('Invalid payment - no package type or game ID');

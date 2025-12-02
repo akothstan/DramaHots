@@ -21,8 +21,14 @@ import { Movie, Series, Story, Season, Episode, SubscriptionPackage } from '@/ty
 // Movies Management
 export const addMovie = async (movieData: Omit<Movie, 'id' | 'createdAt' | 'updatedAt' | 'views'>) => {
   try {
-    const docRef = await addDoc(collection(db, 'movies'), {
+    // Normalize requiredPackages to uppercase to match Firestore package IDs
+    const normalizedData = {
       ...movieData,
+      requiredPackages: movieData.requiredPackages?.map(pkg => (pkg || '').toUpperCase().trim()) || []
+    };
+    
+    const docRef = await addDoc(collection(db, 'movies'), {
+      ...normalizedData,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       views: 0,
@@ -37,9 +43,14 @@ export const addMovie = async (movieData: Omit<Movie, 'id' | 'createdAt' | 'upda
 
 export const updateMovie = async (movieId: string, movieData: Partial<Movie>) => {
   try {
+    // Normalize requiredPackages to uppercase if provided
+    const normalizedData = movieData.requiredPackages 
+      ? { ...movieData, requiredPackages: movieData.requiredPackages.map(pkg => (pkg || '').toUpperCase().trim()) }
+      : movieData;
+    
     const movieRef = doc(db, 'movies', movieId);
     await updateDoc(movieRef, {
-      ...movieData,
+      ...normalizedData,
       updatedAt: serverTimestamp()
     });
     return { success: true };
@@ -104,8 +115,14 @@ export const subscribeToMovies = (callback: (movies: Movie[]) => void) => {
 // Series Management
 export const addSeries = async (seriesData: Omit<Series, 'id' | 'createdAt' | 'updatedAt' | 'views'>) => {
   try {
-    const docRef = await addDoc(collection(db, 'series'), {
+    // Normalize requiredPackages to uppercase to match Firestore package IDs
+    const normalizedData = {
       ...seriesData,
+      requiredPackages: seriesData.requiredPackages?.map(pkg => (pkg || '').toUpperCase().trim()) || []
+    };
+    
+    const docRef = await addDoc(collection(db, 'series'), {
+      ...normalizedData,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
       views: 0,
@@ -120,9 +137,14 @@ export const addSeries = async (seriesData: Omit<Series, 'id' | 'createdAt' | 'u
 
 export const updateSeries = async (seriesId: string, seriesData: Partial<Series>) => {
   try {
+    // Normalize requiredPackages to uppercase if provided
+    const normalizedData = seriesData.requiredPackages 
+      ? { ...seriesData, requiredPackages: seriesData.requiredPackages.map(pkg => (pkg || '').toUpperCase().trim()) }
+      : seriesData;
+    
     const seriesRef = doc(db, 'series', seriesId);
     await updateDoc(seriesRef, {
-      ...seriesData,
+      ...normalizedData,
       updatedAt: serverTimestamp()
     });
     return { success: true };
