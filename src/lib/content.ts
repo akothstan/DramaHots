@@ -186,6 +186,11 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
       );
       const seasonsSnapshot = await getDocs(seasonsQuery);
       
+      // Get series requiredPackages once (normalize to ensure consistency)
+      const seriesRequiredPackages = Array.isArray(data.requiredPackages) && data.requiredPackages.length > 0
+        ? data.requiredPackages.map(pkg => (pkg || '').toUpperCase().trim())
+        : [];
+      
       const seasons = await Promise.all(
         seasonsSnapshot.docs.map(async (seasonDoc) => {
           const seasonData = seasonDoc.data();
@@ -197,15 +202,23 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
           );
           const episodesSnapshot = await getDocs(episodesQuery);
           
-          const episodes = episodesSnapshot.docs.map(episodeDoc => ({
-            ...episodeDoc.data(),
-            id: episodeDoc.id,
-            createdAt: episodeDoc.data().createdAt.toDate(),
-            updatedAt: episodeDoc.data().updatedAt.toDate(),
-            // Inherit subscription requirements and adult flag from parent series
-            requiredPackages: episodeDoc.data().requiredPackages || data.requiredPackages || [],
-            isAdult: episodeDoc.data().isAdult !== undefined ? episodeDoc.data().isAdult : (data.isAdult || false),
-          })) as Episode[];
+          const episodes = episodesSnapshot.docs.map(episodeDoc => {
+            const episodeData = episodeDoc.data();
+            // Check if episode has its own requiredPackages (non-empty array)
+            const episodeRequiredPackages = Array.isArray(episodeData.requiredPackages) && episodeData.requiredPackages.length > 0
+              ? episodeData.requiredPackages.map(pkg => (pkg || '').toUpperCase().trim())
+              : seriesRequiredPackages; // Fallback to series requiredPackages
+            
+            return {
+              ...episodeData,
+              id: episodeDoc.id,
+              createdAt: episodeData.createdAt.toDate(),
+              updatedAt: episodeData.updatedAt.toDate(),
+              // Inherit subscription requirements and adult flag from parent series
+              requiredPackages: episodeRequiredPackages,
+              isAdult: episodeData.isAdult !== undefined ? episodeData.isAdult : (data.isAdult || false),
+            } as Episode;
+          });
 
           // Sort episodes by episode number in ascending order (1, 2, 3...)
           episodes.sort((a, b) => a.episodeNumber - b.episodeNumber);
@@ -223,10 +236,16 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
       // Sort seasons by season number in memory
       seasons.sort((a, b) => a.seasonNumber - b.seasonNumber);
       
+      // Normalize series requiredPackages
+      const normalizedSeriesRequiredPackages = Array.isArray(data.requiredPackages) && data.requiredPackages.length > 0
+        ? data.requiredPackages.map(pkg => (pkg || '').toUpperCase().trim())
+        : [];
+      
       const seriesData = {
         ...data,
         id: docSnap.id,
         seasons,
+        requiredPackages: normalizedSeriesRequiredPackages, // Ensure normalized
         createdAt: data.createdAt.toDate(),
         updatedAt: data.updatedAt.toDate(),
       } as Series;
@@ -235,8 +254,11 @@ export const getSeriesById = async (id: string): Promise<Series | null> => {
       console.log('📺 Series loaded:', {
         seriesId: seriesData.id,
         title: seriesData.title,
-        requiredPackages: seriesData.requiredPackages,
-        normalizedRequiredPackages: seriesData.requiredPackages?.map(p => (p || '').toUpperCase().trim()) || []
+        rawRequiredPackages: data.requiredPackages,
+        normalizedRequiredPackages: seriesData.requiredPackages,
+        totalSeasons: seriesData.seasons.length,
+        totalEpisodes: seriesData.seasons.reduce((sum, s) => sum + (s.episodes?.length || 0), 0),
+        firstEpisodeRequiredPackages: seriesData.seasons[0]?.episodes?.[0]?.requiredPackages || []
       });
       
       return seriesData;

@@ -101,18 +101,27 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     
     // Check if user has access to this content - always validates expiry in real-time
     // Use episode requiredPackages, fallback to series requiredPackages
-    const requiredPackages = episode.requiredPackages && episode.requiredPackages.length > 0 
-      ? episode.requiredPackages 
-      : (series?.requiredPackages || []);
+    // Normalize to ensure consistency
+    const episodeRequiredPkgs = Array.isArray(episode.requiredPackages) && episode.requiredPackages.length > 0
+      ? episode.requiredPackages.map(p => (p || '').toUpperCase().trim())
+      : [];
+    const seriesRequiredPkgs = Array.isArray(series?.requiredPackages) && series.requiredPackages.length > 0
+      ? series.requiredPackages.map(p => (p || '').toUpperCase().trim())
+      : [];
+    
+    const requiredPackages = episodeRequiredPkgs.length > 0 ? episodeRequiredPkgs : seriesRequiredPkgs;
     
     console.log('🔍 Episode access check:', {
       episodeId: episode.id,
       episodeTitle: episode.title,
       episodeRequiredPackages: episode.requiredPackages,
+      normalizedEpisodeRequiredPackages: episodeRequiredPkgs,
       seriesRequiredPackages: series?.requiredPackages,
+      normalizedSeriesRequiredPackages: seriesRequiredPkgs,
       finalRequiredPackages: requiredPackages,
       userSubscriptions: user?.subscription ? [user.subscription.packageType] : [],
-      userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || []
+      userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || [],
+      userCurrentPackage: user?.subscription?.packageType ? (user.subscription.packageType.toUpperCase().trim()) : null
     });
     
     const accessCheck = checkContentAccess(user, requiredPackages);
@@ -160,15 +169,20 @@ export default function SeriesDetailPage({ params }: { params: Promise<{ id: str
     const videoUrl = season.videoUrl || season.googleDriveUrl;
     if (videoUrl) {
       // Check if user has access to this content - always validates expiry in real-time
-      const requiredPackages = series?.requiredPackages || [];
+      // Normalize requiredPackages to ensure consistency
+      const requiredPackages = Array.isArray(series?.requiredPackages) && series.requiredPackages.length > 0
+        ? series.requiredPackages.map(p => (p || '').toUpperCase().trim())
+        : [];
       
       console.log('🔍 Season access check:', {
         seasonId: season.id,
         seasonTitle: season.title,
         seriesRequiredPackages: series?.requiredPackages,
+        normalizedRequiredPackages: requiredPackages,
         finalRequiredPackages: requiredPackages,
         userSubscriptions: user?.subscription ? [user.subscription.packageType] : [],
-        userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || []
+        userSubscriptionHistory: user?.subscriptionHistory?.map(s => s.packageType) || [],
+        userCurrentPackage: user?.subscription?.packageType ? (user.subscription.packageType.toUpperCase().trim()) : null
       });
       
       const accessCheck = checkContentAccess(user, requiredPackages);
