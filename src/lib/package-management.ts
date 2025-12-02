@@ -236,16 +236,14 @@ export const initializeDefaultPackages = async (): Promise<void> => {
       return;
     }
     
+    // No default packages - admins must create packages via admin panel
+    // This ensures all packages are managed through the admin interface
     const defaultPackages: Omit<PackageConfig, 'createdAt' | 'updatedAt'>[] = [
-      { id: 'FEDHA', name: 'FEDHA', price: 2000, days: 3, isActive: true, order: 1 },
-      { id: 'CHUMA', name: 'CHUMA', price: 4000, days: 7, isActive: true, order: 2 },
-      { id: 'DHAHABU', name: 'DHAHABU', price: 5000, days: 14, isActive: true, order: 3 },
-      { id: 'ALMASI', name: 'ALMASI', price: 10000, days: 30, isActive: true, order: 4 },
-      { id: 'MALKIA', name: 'MALKIA', price: 15000, days: 180, isActive: true, order: 5 },
-      { id: 'KITONGA', name: 'KITONGA', price: 1000, days: 0, isActive: true, order: 6 },
-      { id: 'SWALA', name: 'SWALA', price: 5000, days: 0, isActive: true, order: 7 },
-      { id: 'ZEBRA', name: 'ZEBRA', price: 8000, days: 0, isActive: true, order: 8 },
-      { id: 'SIMBA', name: 'SIMBA', price: 9000, days: 0, isActive: true, order: 9 }
+      // Only game packages as optional defaults (can be removed if not needed)
+      { id: 'KITONGA', name: 'KITONGA', price: 1000, days: 0, isActive: true, order: 1 },
+      { id: 'SWALA', name: 'SWALA', price: 5000, days: 0, isActive: true, order: 2 },
+      { id: 'ZEBRA', name: 'ZEBRA', price: 8000, days: 0, isActive: true, order: 3 },
+      { id: 'SIMBA', name: 'SIMBA', price: 9000, days: 0, isActive: true, order: 4 }
     ];
     
     const batch = writeBatch(db);

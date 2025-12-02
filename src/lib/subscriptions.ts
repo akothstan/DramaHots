@@ -20,12 +20,8 @@ import {
 import { getAllPackages, getPackage, PackageConfig, initializeDefaultPackages } from './package-management';
 
 // Fallback packages (used if Firestore packages are not available)
-const FALLBACK_PACKAGES: Record<SubscriptionPackage, { days: number; price: number; name: string }> = {
-  FEDHA: { days: 3, price: 2000, name: 'FEDHA' },
-  CHUMA: { days: 7, price: 4000, name: 'CHUMA' },
-  DHAHABU: { days: 14, price: 5000, name: 'DHAHABU' },
-  ALMASI: { days: 30, price: 10000, name: 'ALMASI' },
-  MALKIA: { days: 180, price: 15000, name: 'MALKIA' },
+// Only game packages remain as fallback - subscription packages must come from Firestore
+const FALLBACK_PACKAGES: Partial<Record<SubscriptionPackage, { days: number; price: number; name: string }>> = {
   KITONGA: { days: 0, price: 1000, name: 'KITONGA' },
   SWALA: { days: 0, price: 5000, name: 'SWALA' },
   ZEBRA: { days: 0, price: 8000, name: 'ZEBRA' },
@@ -37,11 +33,15 @@ let packagesCache: Map<SubscriptionPackage, PackageConfig> | null = null;
 let packagesCacheTime: number = 0;
 const CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
+// Cache for package hierarchy (sorted by order)
+let packageHierarchyCache: SubscriptionPackage[] | null = null;
+
 // Function to invalidate package cache (call this when packages are updated)
 export const invalidatePackageCache = (): void => {
   console.log('🔄 Invalidating package cache...');
   packagesCache = null;
   packagesCacheTime = 0;
+  packageHierarchyCache = null; // Also invalidate hierarchy cache
   console.log('✅ Package cache invalidated');
 };
 
@@ -67,10 +67,31 @@ const getPackagesFromFirestore = async (): Promise<Map<SubscriptionPackage, Pack
     packagesCache = packagesMap;
     packagesCacheTime = now;
     
+    // Update hierarchy cache - include ALL active packages (both subscription and game packages)
+    // Sort by order for hierarchy, but also include game packages (days = 0) for exact matching
+    const allPackages = Array.from(packagesMap.values())
+      .filter(pkg => pkg.isActive)
+      .sort((a, b) => {
+        // Subscription packages (days > 0) first, sorted by order
+        if (a.days > 0 && b.days > 0) {
+          return a.order - b.order;
+        }
+        // Game packages (days = 0) after subscription packages
+        if (a.days > 0) return -1;
+        if (b.days > 0) return 1;
+        // Both are game packages, sort by order
+        return a.order - b.order;
+      })
+      .map(pkg => pkg.id as SubscriptionPackage);
+    
+    packageHierarchyCache = allPackages;
+    console.log('📦 Updated package hierarchy cache:', allPackages);
+    
     return packagesMap;
   } catch (error) {
-    console.error('Error fetching packages from Firestore, using fallback:', error);
-    // Return fallback packages
+    console.error('Error fetching packages from Firestore:', error);
+    // Return empty map - packages must be configured in Firestore
+    // Only return game packages as fallback if needed
     const fallbackMap = new Map<SubscriptionPackage, PackageConfig>();
     Object.entries(FALLBACK_PACKAGES).forEach(([id, config]) => {
       fallbackMap.set(id as SubscriptionPackage, {
@@ -108,10 +129,16 @@ export const getPackageConfig = async (packageType: SubscriptionPackage): Promis
     console.error('Error getting package config:', error);
   }
   
-  // Fallback to hardcoded packages
-  const fallback = FALLBACK_PACKAGES[packageType] || FALLBACK_PACKAGES.FEDHA;
-  console.log(`📦 Using fallback config for ${packageType}:`, fallback);
-  return fallback;
+  // Fallback to hardcoded packages (only for game packages)
+  const fallback = FALLBACK_PACKAGES[packageType];
+  if (fallback) {
+    console.log(`📦 Using fallback config for ${packageType}:`, fallback);
+    return fallback;
+  }
+  
+  // If no fallback available, throw error - package must be configured in Firestore
+  console.error(`❌ Package ${packageType} not found in Firestore and no fallback available`);
+  throw new Error(`Package ${packageType} is not configured. Please add it in the admin panel.`);
 };
 
 // Legacy SUBSCRIPTION_PACKAGES export for backward compatibility
@@ -126,14 +153,28 @@ export const getPackageHierarchy = async (): Promise<SubscriptionPackage[]> => {
   try {
     const packages = await getPackagesFromFirestore();
     // Return only subscription packages (with days > 0), sorted by order
-    return Array.from(packages.values())
+    const hierarchy = Array.from(packages.values())
       .filter(pkg => pkg.days > 0 && pkg.isActive)
       .sort((a, b) => a.order - b.order)
       .map(pkg => pkg.id as SubscriptionPackage);
+    
+    // Update cache
+    packageHierarchyCache = hierarchy;
+    return hierarchy;
   } catch (error) {
     console.error('Error getting package hierarchy:', error);
-    // Fallback
-    return ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'] as SubscriptionPackage[];
+    // Return empty array - packages must be configured in Firestore
+    return [] as SubscriptionPackage[];
+  }
+};
+
+// Preload package cache to ensure hierarchy is available
+export const preloadPackageCache = async (): Promise<void> => {
+  try {
+    await getPackagesFromFirestore();
+    console.log('✅ Package cache preloaded');
+  } catch (error) {
+    console.error('Error preloading package cache:', error);
   }
 };
 
@@ -464,21 +505,78 @@ export const hasAccessToContent = (
   }
 
   // Check if user has access to ANY of the required packages
-  // Higher packages grant access to lower packages (e.g., ALMASI grants access to FEDHA, CHUMA, DHAHABU)
-  // Use fallback hierarchy for synchronous access check
-  const fallbackHierarchy: SubscriptionPackage[] = ['FEDHA', 'CHUMA', 'DHAHABU', 'ALMASI', 'MALKIA'];
-  const hasRequiredPackage = requiredPackages.some(requiredPkg => {
-    return validSubscriptions.some(sub => {
-      const userPackageIndex = fallbackHierarchy.indexOf(sub.packageType);
-      const requiredPackageIndex = fallbackHierarchy.indexOf(requiredPkg);
+  // Use dynamic hierarchy from Firestore cache, fallback to hardcoded if cache not available
+  const getHierarchy = (): SubscriptionPackage[] => {
+    // Try to use cached hierarchy first
+    if (packageHierarchyCache && packageHierarchyCache.length > 0) {
+      return packageHierarchyCache;
+    }
+    
+    // Try to get from packages cache and build hierarchy
+    if (packagesCache && packagesCache.size > 0) {
+      const hierarchy = Array.from(packagesCache.values())
+        .filter(pkg => pkg.isActive)
+        .sort((a, b) => {
+          if (a.days > 0 && b.days > 0) return a.order - b.order;
+          if (a.days > 0) return -1;
+          if (b.days > 0) return 1;
+          return a.order - b.order;
+        })
+        .map(pkg => pkg.id as SubscriptionPackage);
       
-      // If package not found in hierarchy (e.g., game packages), check for exact match
-      if (userPackageIndex === -1 || requiredPackageIndex === -1) {
-        return sub.packageType === requiredPkg;
+      if (hierarchy.length > 0) {
+        packageHierarchyCache = hierarchy;
+        return hierarchy;
+      }
+    }
+    
+    // No packages available - return empty array
+    // Packages must be configured in Firestore via admin panel
+    console.warn('⚠️ No packages found in cache or Firestore. Please configure packages in admin panel.');
+    return [];
+  };
+  
+  const hierarchy = getHierarchy();
+  
+  const hasRequiredPackage = requiredPackages.some(requiredPkg => {
+    // Normalize required package to uppercase
+    const normalizedRequired = (requiredPkg || '').toUpperCase().trim();
+    
+    return validSubscriptions.some(sub => {
+      // Normalize user's package type to uppercase for comparison
+      const userPackage = (sub.packageType || '').toUpperCase().trim();
+      
+      // First, check for exact match (works for all packages including new ones like "umande")
+      if (userPackage === normalizedRequired) {
+        console.log(`✅ Exact match found: ${userPackage} === ${normalizedRequired}`);
+        return true;
       }
       
-      // User has access if their package is equal to or higher than required package
-      return userPackageIndex >= requiredPackageIndex;
+      // Then check hierarchy for subscription packages (days > 0)
+      // Normalize hierarchy packages for comparison
+      const normalizedHierarchy = hierarchy.map(p => (p || '').toUpperCase().trim());
+      const userPackageIndex = normalizedHierarchy.indexOf(userPackage);
+      const requiredPackageIndex = normalizedHierarchy.indexOf(normalizedRequired);
+      
+      // If both packages are in hierarchy, use hierarchy logic
+      if (userPackageIndex !== -1 && requiredPackageIndex !== -1) {
+        // User has access if their package is equal to or higher than required package
+        const hasAccess = userPackageIndex >= requiredPackageIndex;
+        if (hasAccess) {
+          console.log(`✅ Hierarchy match: ${userPackage} (index ${userPackageIndex}) >= ${normalizedRequired} (index ${requiredPackageIndex})`);
+        } else {
+          console.log(`❌ Hierarchy check failed: ${userPackage} (index ${userPackageIndex}) < ${normalizedRequired} (index ${requiredPackageIndex})`);
+        }
+        return hasAccess;
+      }
+      
+      // If one or both packages not in hierarchy, no access (exact match already checked above)
+      console.log(`❌ No match: ${userPackage} not in hierarchy or doesn't match ${normalizedRequired}`, {
+        userPackage,
+        requiredPackage: normalizedRequired,
+        hierarchy: normalizedHierarchy
+      });
+      return false;
     });
   });
 

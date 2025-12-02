@@ -29,7 +29,9 @@ export interface UserSubscription {
   createdAt: Date;
 }
 
-export type SubscriptionPackage = 'FEDHA' | 'CHUMA' | 'DHAHABU' | 'ALMASI' | 'MALKIA' | 'KITONGA' | 'ZEBRA' | 'SIMBA' | 'SWALA';
+// SubscriptionPackage is now dynamic - packages are managed in Firestore via admin panel
+// This type allows any string to support admin-created packages
+export type SubscriptionPackage = string;
 
 export interface SubscriptionPlan {
   id: SubscriptionPackage;
