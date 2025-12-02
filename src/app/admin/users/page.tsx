@@ -47,7 +47,7 @@ export default function AdminUsersPage() {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [showUserModal, setShowUserModal] = useState(false);
   const [showSubscriptionModal, setShowSubscriptionModal] = useState(false);
-  const [selectedPackage, setSelectedPackage] = useState<SubscriptionPackage>('FEDHA');
+  const [selectedPackage, setSelectedPackage] = useState<SubscriptionPackage | ''>('');
   const [actionLoading, setActionLoading] = useState<string | null>(null);
   const [packages, setPackages] = useState<PackageConfig[]>([]);
   const [packagesLoading, setPackagesLoading] = useState(true);
@@ -74,10 +74,17 @@ export default function AdminUsersPage() {
         setPackagesLoading(true);
         const allPackages = await getAllPackages();
         setPackages(allPackages);
-        if (allPackages.length > 0 && !selectedPackage) {
-          const firstActive = allPackages.find(p => p.isActive && p.days > 0);
-          if (firstActive) {
-            setSelectedPackage(firstActive.id as SubscriptionPackage);
+        
+        // Set the first active subscription package as default if none selected
+        const activeSubscriptionPackages = allPackages.filter(p => p.isActive && p.days > 0);
+        if (activeSubscriptionPackages.length > 0) {
+          // If no package selected, or selected package doesn't exist, set to first active
+          const currentPackageExists = allPackages.some(p => p.id === selectedPackage);
+          if (!selectedPackage || !currentPackageExists) {
+            const firstActive = activeSubscriptionPackages.sort((a, b) => a.order - b.order)[0];
+            if (firstActive) {
+              setSelectedPackage(firstActive.id as SubscriptionPackage);
+            }
           }
         }
       } catch (error) {
@@ -91,10 +98,21 @@ export default function AdminUsersPage() {
     // Subscribe to real-time package updates
     const unsubscribe = subscribeToPackages((updatedPackages) => {
       setPackages(updatedPackages);
+      // Validate selected package still exists
+      const activeSubscriptionPackages = updatedPackages.filter(p => p.isActive && p.days > 0);
+      if (activeSubscriptionPackages.length > 0) {
+        const currentPackageExists = updatedPackages.some(p => p.id === selectedPackage);
+        if (!selectedPackage || !currentPackageExists) {
+          const firstActive = activeSubscriptionPackages.sort((a, b) => a.order - b.order)[0];
+          if (firstActive) {
+            setSelectedPackage(firstActive.id as SubscriptionPackage);
+          }
+        }
+      }
     });
 
     return () => unsubscribe();
-  }, []);
+  }, [selectedPackage]);
 
   useEffect(() => {
     filterUsers();
@@ -179,6 +197,11 @@ export default function AdminUsersPage() {
 
   const handleAddSubscription = async () => {
     if (!selectedUser || !adminUser) return;
+    
+    if (!selectedPackage) {
+      alert('Please select a subscription package');
+      return;
+    }
 
     console.log('🎯 ADMIN PANEL: Adding subscription via + button for user:', selectedUser.uid, 'package:', selectedPackage);
     setActionLoading('subscription');
@@ -600,20 +623,31 @@ export default function AdminUsersPage() {
                     value={selectedPackage}
                     onChange={(e) => setSelectedPackage(e.target.value as SubscriptionPackage)}
                     className="form-input relative z-50"
+                    disabled={packagesLoading || packages.filter(pkg => pkg.isActive && pkg.days > 0).length === 0}
                   >
                     {packagesLoading ? (
                       <option>Loading packages...</option>
+                    ) : packages.filter(pkg => pkg.isActive && pkg.days > 0).length === 0 ? (
+                      <option value="">No subscription packages available</option>
                     ) : (
-                      packages
-                        .filter(pkg => pkg.isActive && pkg.days > 0)
-                        .sort((a, b) => a.order - b.order)
-                        .map((pkg) => (
-                          <option key={pkg.id} value={pkg.id}>
-                            {pkg.name} - {pkg.days} days - TSH {pkg.price.toLocaleString()}
-                          </option>
-                        ))
+                      <>
+                        {!selectedPackage && <option value="">Select a package...</option>}
+                        {packages
+                          .filter(pkg => pkg.isActive && pkg.days > 0)
+                          .sort((a, b) => a.order - b.order)
+                          .map((pkg) => (
+                            <option key={pkg.id} value={pkg.id}>
+                              {pkg.icon} {pkg.name} - {pkg.days} days - TSH {pkg.price.toLocaleString()}
+                            </option>
+                          ))}
+                      </>
                     )}
                   </select>
+                  {!packagesLoading && packages.filter(pkg => pkg.isActive && pkg.days > 0).length === 0 && (
+                    <p className="text-red-400 text-sm mt-1">
+                      No active subscription packages found. Please create packages in Package Management first.
+                    </p>
+                  )}
                 </div>
 
                 <div className="p-4 bg-blue-500/20 border border-blue-500/50 rounded-lg relative z-10">

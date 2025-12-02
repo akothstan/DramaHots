@@ -57,15 +57,24 @@ export default function PWAInstaller() {
 
     // Listen for beforeinstallprompt event
     const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      // Only prevent default if we're going to show our custom prompt
+      // This prevents the browser warning about preventDefault without prompt()
+      const shouldShowPrompt = !localStorage.getItem('pwa-install-dismissed');
       
-      // Show install prompt after a shorter delay
-      setTimeout(() => {
-        if (!localStorage.getItem('pwa-install-dismissed')) {
-          setShowInstallPrompt(true);
-        }
-      }, 3000); // Show after 3 seconds
+      if (shouldShowPrompt) {
+        e.preventDefault();
+        setDeferredPrompt(e as BeforeInstallPromptEvent);
+        
+        // Show install prompt after a shorter delay
+        setTimeout(() => {
+          if (!localStorage.getItem('pwa-install-dismissed')) {
+            setShowInstallPrompt(true);
+          } else {
+            // If dismissed while waiting, clear deferred prompt to avoid warning
+            setDeferredPrompt(null);
+          }
+        }, 3000); // Show after 3 seconds
+      }
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
@@ -118,6 +127,10 @@ export default function PWAInstaller() {
   const handleDismiss = () => {
     setShowInstallPrompt(false);
     localStorage.setItem('pwa-install-dismissed', 'true');
+    // Clear deferred prompt if dismissed to prevent browser warning
+    if (deferredPrompt) {
+      setDeferredPrompt(null);
+    }
   };
 
   // Check if we should show iOS instructions
@@ -139,6 +152,7 @@ export default function PWAInstaller() {
     <AnimatePresence>
       {showInstallPrompt && (
         <motion.div
+          data-pwa-installer
           initial={{ opacity: 0, y: 100 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 100 }}

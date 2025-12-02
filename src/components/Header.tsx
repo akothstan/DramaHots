@@ -36,9 +36,16 @@ export default function Header() {
     }
 
     // Listen for beforeinstallprompt event
+    // Note: We only store the prompt here, PWAInstaller component handles the actual prompt
+    // Don't prevent default here to avoid conflicts with PWAInstaller
     const handleBeforeInstallPrompt = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
+      // Only prevent if PWAInstaller isn't handling it
+      // Check if PWAInstaller is mounted (it will handle the prompt)
+      const pwaInstallerExists = document.querySelector('[data-pwa-installer]');
+      if (!pwaInstallerExists) {
+        e.preventDefault();
+        setDeferredPrompt(e as BeforeInstallPromptEvent);
+      }
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
